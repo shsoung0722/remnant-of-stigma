@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#070b12" />
   <title>성흔의 잔영 — 흑성 대요새 회전</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 30,10 30,22 16,30 2,22 2,10' fill='%230b111c' stroke='%23f2c94c' stroke-width='2.5'/%3E%3Cpolygon points='16,7 24,16 16,25 8,16' fill='%23f2c94c'/%3E%3C/svg%3E" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     @property --fade-start {
@@ -207,8 +208,16 @@
       border-color: #38bdf8 !important;
       box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
     }
+    .ctb-slot-swap {
+      border-color: #34d399 !important;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+    }
+    .ctb-slot-intercept {
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.72);
+    }
 
-    /* Floating Contextual Unit Command Menu (War of Genesis × Modern SRPG) */
+    /* Deploy Micro-Pill Wrapper */
     .unit-cmd-menu {
       position: absolute;
       top: 0;
@@ -225,46 +234,218 @@
       visibility: hidden;
     }
 
-    .cmd-blade {
+    /* v8 Character-Centered 6-Petal Hexagonal Radial Menu (Hover-Bloom + Spin-Morph Sub-Ring) */
+    #hex-radial-menu {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 31;
+      width: 224px;
+      height: 224px;
+      transform: translate(-50%, -50%) scale(1) rotate(0deg);
+      opacity: 1;
+      transform-origin: center center;
+      pointer-events: none;
+      transition:
+        opacity 170ms ease-out,
+        transform 210ms var(--ease-out-expo),
+        visibility 210ms step-start;
+      will-change: transform, opacity;
+    }
+
+    #hex-radial-menu.hex-hidden {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.84) rotate(-26deg);
+      pointer-events: none !important;
+      visibility: hidden;
+      transition:
+        opacity 130ms ease-in,
+        transform 150ms ease-in,
+        visibility 150ms step-end;
+    }
+
+    #hex-wheel-rotor {
       position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
       width: 100%;
-      min-block-size: 38px;
-      padding: 5px 11px 5px 10px;
-      background: rgba(11, 17, 29, 0.93);
-      border: 1px solid rgba(148, 174, 214, 0.22);
-      border-left-width: 3px;
-      color: #f8fafc;
-      text-align: left;
-      cursor: pointer;
-      overflow: hidden;
-      clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
-      transition: transform 130ms var(--ease-out-expo), background-color 130ms ease, border-color 130ms ease, opacity 130ms ease;
+      height: 100%;
+      transform-origin: center center;
+      pointer-events: none;
     }
 
-    @media (pointer: coarse) {
-      .cmd-blade { min-block-size: 42px; padding: 7px 12px 7px 11px; }
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      .cmd-blade:hover:not(:disabled) {
-        background: rgba(24, 36, 56, 0.96);
-        transform: translateX(3px);
+    @keyframes hex-whirl-in {
+      0% {
+        opacity: 0.12;
+        transform: rotate(-118deg) scale(0.84);
+        filter: blur(1.5px);
+      }
+      100% {
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+        filter: blur(0px);
       }
     }
 
-    .cmd-blade:active:not(:disabled) { transform: scale(0.97); }
-    .cmd-blade:disabled { opacity: 0.36; cursor: not-allowed; }
-    .cmd-blade:focus-visible { outline: 2px solid var(--tac-gold); outline-offset: 2px; }
+    @keyframes hex-whirl-back {
+      0% {
+        opacity: 0.12;
+        transform: rotate(118deg) scale(0.84);
+        filter: blur(1.5px);
+      }
+      100% {
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+        filter: blur(0px);
+      }
+    }
 
-    .cmd-ult-ready {
-      border-left-color: #f2c94c !important;
-      border-color: rgba(242, 201, 76, 0.72) !important;
-      background: linear-gradient(90deg, rgba(184, 135, 40, 0.36), rgba(16, 22, 34, 0.95)) !important;
-      box-shadow: 0 0 18px rgba(242, 201, 76, 0.25);
+    .hex-whirl-in {
+      animation: hex-whirl-in 235ms var(--ease-out-expo) both;
+    }
+    .hex-whirl-back {
+      animation: hex-whirl-back 235ms var(--ease-out-expo) both;
+    }
+
+    .hex-guide-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .hex-center-hub {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46px;
+      height: 46px;
+      transform: translate(-50%, -50%);
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 13, 22, 0.88);
+      color: #f2c94c;
+      border: none;
+      box-shadow: inset 0 0 0 1.5px rgba(242, 201, 76, 0.55);
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: transform 130ms var(--ease-out-expo), background-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .hex-center-hub:active {
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+    .hex-center-hub:focus-visible {
+      box-shadow: inset 0 0 0 2.5px #fde047;
+      outline: none;
+    }
+
+    .hex-petal {
+      position: absolute;
+      width: 78px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      clip-path: polygon(14% 0%, 86% 0%, 100% 50%, 86% 100%, 14% 100%, 0% 50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 2px 10px;
+      background: linear-gradient(180deg, rgba(16, 24, 38, 0.96), rgba(8, 13, 22, 0.96));
+      color: #f8fafc;
+      border: none;
+      box-shadow: inset 0 0 0 1.5px var(--petal-accent, rgba(148, 174, 214, 0.48));
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      overflow: hidden;
+      transition: transform 140ms var(--ease-out-expo), background-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+    }
+
+    .hex-petal-wide {
+      width: 92px;
+      height: 48px;
+      padding: 2px 11px;
+    }
+
+    @media (max-width: 520px), (max-height: 500px) {
+      #hex-radial-menu {
+        width: 196px;
+        height: 196px;
+      }
+      .hex-petal {
+        width: 70px;
+        height: 40px;
+        padding: 2px 8px;
+      }
+      .hex-petal-wide {
+        width: 82px;
+        height: 42px;
+        padding: 2px 9px;
+      }
+      .hex-center-hub {
+        width: 42px;
+        height: 42px;
+      }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .hex-petal:hover:not(:disabled) {
+        transform: translate(-50%, -50%) scale(1.07);
+        background: linear-gradient(180deg, rgba(28, 42, 66, 0.98), rgba(14, 21, 35, 0.98));
+        box-shadow: inset 0 0 0 2px var(--petal-accent, #f2c94c);
+      }
+      .hex-center-hub:hover {
+        transform: translate(-50%, -50%) scale(1.08);
+        background: rgba(24, 34, 52, 0.96);
+        box-shadow: inset 0 0 0 2px #fde047;
+      }
+    }
+
+    .hex-petal:active:not(:disabled) {
+      transform: translate(-50%, -50%) scale(0.94);
+    }
+    .hex-petal:disabled {
+      opacity: 0.92;
+      background: linear-gradient(180deg, rgba(10, 15, 25, 0.92), rgba(6, 10, 18, 0.94));
+      box-shadow: inset 0 0 0 1.25px rgba(148, 163, 184, 0.28);
+      cursor: not-allowed;
+    }
+    .hex-petal:disabled > span {
+      opacity: 0.54;
+      filter: grayscale(0.45);
+    }
+    .hex-petal:focus-visible {
+      box-shadow: inset 0 0 0 2.5px #fde047;
+      outline: none;
+    }
+
+    .hex-petal-ult {
+      background: linear-gradient(180deg, rgba(160, 114, 28, 0.48), rgba(16, 20, 32, 0.96)) !important;
+      box-shadow: inset 0 0 0 2px #f2c94c !important;
+    }
+
+    .hex-petal-glow {
+      box-shadow: inset 0 0 0 2px #f2c94c, 0 0 14px rgba(242, 201, 76, 0.32);
+    }
+
+    /* Initiative Intercept Floating Pill */
+    #intercept-bar {
+      transition: opacity 160ms ease, transform 180ms var(--ease-out-expo);
+    }
+    #intercept-bar.intercept-hidden {
+      opacity: 0;
+      transform: translate(-50%, -8px);
+      pointer-events: none !important;
+      visibility: hidden;
     }
 
     /* BOTTOM 1/5 CHARACTER INFO SHEET (Opens ONLY on explicit character inspect/select!) */
@@ -489,7 +670,6 @@
         --safe-bottom: max(6px, env(safe-area-inset-bottom, 0px));
         --target-size: 36px;
       }
-      .cmd-blade { min-block-size: 32px; padding: 4px 9px; }
       #minimap-shell.mobile-closed { display: none !important; }
       #btn-minimap-toggle { display: inline-flex !important; }
       #btn-minimap-close { display: inline-flex !important; }
@@ -511,7 +691,10 @@
     @media (prefers-reduced-motion: reduce) {
       .cutin-banner, .cutin-banner.active, .cutin-inner { transform: none; }
       .cutin-banner { transition: opacity 180ms ease; }
-      .tac-btn:active:not(:disabled), .cmd-blade:hover:not(:disabled), .cmd-blade:active:not(:disabled) { transform: none; }
+      .tac-btn:active:not(:disabled) { transform: none; }
+      #hex-radial-menu, #hex-radial-menu.hex-hidden { transform: translate(-50%, -50%); transition: opacity 120ms ease, visibility 120ms step-end; }
+      .hex-whirl-in, .hex-whirl-back { animation: pop-fade 120ms ease-out both; }
+      .hex-petal:hover:not(:disabled), .hex-petal:active:not(:disabled), .hex-center-hub:hover, .hex-center-hub:active { transform: translate(-50%, -50%); }
       .hp-preview-chunk, .dlg-caret { animation: none; }
     }
   </style>
@@ -523,7 +706,7 @@
       id="battle-canvas"
       tabindex="0"
       aria-label="성흔의 잔영 32×32 전장"
-      class="block w-full h-full cursor-grab active:cursor-grabbing outline-none"
+      class="block w-full h-full outline-none"
     ></canvas>
 
     <!-- TOP-LEFT: Angled Turn Crest + 8-Visible Scrollable CTB Turn Order Ribbon (Allies + Alerted Enemies) -->
@@ -549,10 +732,10 @@
 
     <!-- TOP-RIGHT: Icon-Only Utilities + Native Gear Popover + End Turn / Facing Seal -->
     <div class="hud-top-right fixed z-20 flex items-center gap-1.5 pointer-events-auto">
-      <button id="btn-zoc" type="button" aria-label="4방향 배제선 표시 전환" aria-pressed="true" class="tac-btn tac-glass tac-chamfer w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#38bdf8] border-[#38bdf8]/60 cursor-pointer">
+      <button id="btn-zoc" type="button" aria-label="전술 영역 표시 전환" aria-pressed="true" class="tac-btn tac-glass tac-chamfer w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#38bdf8] border-[#38bdf8]/60 cursor-pointer">
         <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <path d="M10 2v4M10 14v4M2 10h4M14 10h4"/>
-          <path d="M7.5 7.5l5 5M12.5 7.5l-5 5" stroke-width="1.6"/>
+          <polygon points="10,2.5 17.5,10 10,17.5 2.5,10" />
+          <circle cx="10" cy="10" r="2.2" fill="currentColor" stroke="none" />
         </svg>
       </button>
 
@@ -587,6 +770,15 @@
           재시작
         </button>
       </div>
+    </div>
+
+    <!-- v8 ENEMY INITIATIVE INTERCEPT FLOATING PILL (Visible ONLY when an enemy & ally tie within 8 CT!) -->
+    <div id="intercept-bar" class="intercept-hidden fixed z-30 left-1/2 -translate-x-1/2 pointer-events-auto flex items-center gap-1.5 tac-solid tac-chamfer-lg px-2.5 py-1.5 border-[#f59e0b]/75 max-w-[94vw]" style="top: calc(var(--safe-top) + var(--target-size) + 10px);">
+      <span id="intercept-enemy-label" class="text-[11px] font-bold text-rose-300 whitespace-nowrap pr-1">적 선공 임박</span>
+      <div id="intercept-actions" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+      <button id="btn-intercept-pass" type="button" class="tac-btn tac-chamfer px-3 py-1 bg-slate-900/90 border border-slate-600/80 text-xs font-bold text-slate-200 cursor-pointer shrink-0">
+        진행
+      </button>
     </div>
 
     <!-- BOTTOM-LEFT COMPACT ACTIVE ACTOR CHIP (Only shown while Character Info Sheet is closed during battle) -->
@@ -652,60 +844,22 @@
       <div id="tip-sub" class="text-[10px] text-slate-300 mt-0.5 hidden"></div>
     </div>
 
-    <!-- FLOATING CONTEXTUAL UNIT COMMAND MENU (Action / Skill / Ultimate / Item / Wait-Facing) -->
-    <div id="unit-cmd-menu" class="unit-cmd-menu cmd-hidden pointer-events-auto flex items-start gap-1.5">
-      <!-- Primary Blades: 공격 / 기술 ▸ / ★초필살 / 아이템 ▸ / 대기 (+CT) -->
-      <div id="cmd-root-list" class="flex flex-col gap-1 w-[148px] sm:w-[158px]">
-        <button id="cmd-attack" type="button" class="cmd-blade" style="border-left-color: #f43f5e;">
-          <span class="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold">
-            <svg class="w-3.5 h-3.5 text-[#fb7185] shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3l2 2-9.5 9.5L4 16l1.5-3.5L15 3z"/></svg>
-            공격
-          </span>
-          <span id="cmd-attack-cost" class="font-mono text-[10px] text-[#7dd3fc] font-bold tabular-nums">38 AP</span>
-        </button>
-
-        <button id="cmd-skill-toggle" type="button" class="cmd-blade" style="border-left-color: #38bdf8;">
-          <span class="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold">
-            <svg class="w-3.5 h-3.5 text-[#38bdf8] shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2l2.2 5.8L18 10l-5.8 2.2L10 18l-2.2-5.8L2 10l5.8-2.2z"/></svg>
-            기술
-          </span>
-          <span id="cmd-skill-arrow" class="text-[11px] text-[#7dd3fc]">▸</span>
-        </button>
-
-        <button id="cmd-ultimate" type="button" class="cmd-blade" style="border-left-color: #f2c94c;">
-          <span id="cmd-ult-fill" class="absolute inset-y-0 left-0 bg-[#f2c94c]/20 pointer-events-none transition-[width] duration-200" style="width: 50%;"></span>
-          <span class="relative flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#fde047] truncate">
-            <span>★</span>
-            <span id="cmd-ult-name" class="truncate">초필살</span>
-          </span>
-          <span id="cmd-ult-sp" class="relative font-mono text-[10px] font-bold text-[#fde047] tabular-nums shrink-0">50%</span>
-        </button>
-
-        <button id="cmd-item-toggle" type="button" class="cmd-blade" style="border-left-color: #10b981;">
-          <span class="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold">
-            <svg class="w-3.5 h-3.5 text-[#34d399] shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3h4v3l3 4.5a4 4 0 0 1-3.3 6.2H8.3A4 4 0 0 1 5 10.5L8 6V3z"/></svg>
-            아이템
-          </span>
-          <span id="cmd-item-arrow" class="text-[11px] text-[#34d399]">▸</span>
-        </button>
-
-        <button id="cmd-wait" type="button" class="cmd-blade" style="border-left-color: #94a3b8;">
-          <span class="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold text-slate-200">
-            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3l3 3-3 3M10 17l-3-3 3-3M3 10l3-3v6zM17 10l-3-3v6z"/></svg>
-            대기
-          </span>
-          <span id="cmd-wait-ct" class="font-mono text-[10px] font-bold text-[#38bdf8] tabular-nums">+0 CT</span>
+    <!-- v8 CHARACTER-CENTERED 6-PETAL HEXAGONAL RADIAL MENU (공격 / 기술(+초필살) / 도구 / 대기 / 물약 / 정보) -->
+    <div id="hex-radial-menu" class="hex-hidden" role="menu" aria-label="캐릭터 행동 6각 메뉴" data-ring="root">
+      <div id="hex-wheel-rotor">
+        <svg class="hex-guide-svg" viewBox="0 0 224 224" fill="none" aria-hidden="true">
+          <polygon points="112,26 186,69 186,155 112,198 38,155 38,69" stroke="rgba(242, 201, 76, 0.34)" stroke-width="1.3" stroke-dasharray="5 4" />
+          <polygon points="112,48 167,80 167,144 112,176 57,144 57,80" stroke="rgba(56, 189, 248, 0.16)" stroke-width="1" />
+        </svg>
+        <div id="hex-petals-layer" class="absolute inset-0 pointer-events-none"></div>
+        <button id="hex-center-hub" type="button" class="hex-center-hub" aria-label="메뉴 닫기">
+          <span id="hex-hub-icon" class="text-sm font-black leading-none">✦</span>
+          <span id="hex-hub-label" class="text-[9px] font-bold text-slate-300 leading-none mt-0.5">닫기</span>
         </button>
       </div>
-
-      <!-- Expandable Skill Sub-Blades -->
-      <div id="cmd-skill-sub" class="hidden flex-col gap-1 w-[178px] sm:w-[196px]"></div>
-
-      <!-- Expandable Party Item Sub-Blades -->
-      <div id="cmd-item-sub" class="hidden flex-col gap-1 w-[176px] sm:w-[192px]"></div>
     </div>
 
-    <!-- FLOATING CANCEL CHIP (Visible while aiming a skill/item or picking facing direction) -->
+    <!-- FLOATING CANCEL CHIP (Visible while aiming a skill/potion/tool or picking facing direction) -->
     <div id="target-cancel-bar" class="hidden fixed z-30 pointer-events-auto" style="bottom: calc(var(--safe-bottom) + 74px); left: 50%; transform: translateX(-50%);">
       <button id="btn-cancel-action" type="button" class="tac-btn tac-solid tac-skew px-4 py-1.5 text-xs font-bold text-slate-100 border-slate-500/70 cursor-pointer flex items-center gap-1.5">
         <span class="tac-unskew flex items-center gap-1.5">
@@ -754,8 +908,8 @@
       </div>
     </div>
 
-    <!-- TOP-RIGHT (Below Utility Bar): Upgraded v7 Clash Forecast Card (Min-Max Range + Skew + Hit% + Crit% + Affinity) -->
-    <div id="forecast-card" class="clash-card clash-hidden fixed z-30 w-[248px] sm:w-[272px] tac-solid tac-chamfer-lg p-2.5 space-y-2 pointer-events-none" style="top: calc(var(--safe-top) + var(--target-size) + 12px); right: var(--safe-right);">
+    <!-- TOP-RIGHT (Below Utility Bar): v8 Ultra-Minimal Non-Numeric Clash Card (Visual HP Bar + Tactical Tags ONLY!) -->
+    <div id="forecast-card" class="clash-card clash-hidden fixed z-30 w-[224px] sm:w-[244px] tac-solid tac-chamfer-lg p-2.5 space-y-2 pointer-events-none" style="top: calc(var(--safe-top) + var(--target-size) + 12px); right: var(--safe-right);">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
@@ -767,39 +921,18 @@
             <span id="fc-affinity-badge" class="hidden px-1 py-0.5 text-[9px] font-extrabold border leading-none shrink-0">참격</span>
           </div>
         </div>
-        <div class="flex flex-col items-end shrink-0">
-          <div class="flex items-center gap-1">
-            <span id="fc-kill-badge" class="hidden px-1.5 py-0.5 bg-[#be123c] text-white text-[10px] font-extrabold tac-chamfer">격파</span>
-            <span id="fc-damage" class="font-mono text-lg font-black tabular-nums text-[#fef08a] leading-none">-</span>
-          </div>
-          <!-- Skew Distribution Micro-Bar (Shows Condition bias inside Min-Max range!) -->
-          <div id="fc-skew-wrap" class="hidden mt-1 w-20 h-1.5 bg-slate-900 border border-slate-700/80 relative overflow-hidden">
-            <div id="fc-skew-fill" class="h-full bg-gradient-to-r from-slate-500 via-[#f2c94c] to-[#f43f5e] opacity-40"></div>
-            <div id="fc-skew-marker" class="absolute top-0 bottom-0 w-1.5 bg-[#fef08a] shadow-[0_0_6px_#fef08a]" style="left: 50%;"></div>
-          </div>
-        </div>
+        <span id="fc-kill-badge" class="hidden px-1.5 py-0.5 bg-[#be123c] text-white text-[10px] font-extrabold tac-chamfer shrink-0">격파</span>
       </div>
 
-      <!-- Hit% / Crit% / Counter Row -->
-      <div id="fc-odds-row" class="hidden flex items-center justify-between font-mono text-[11px] tabular-nums px-1.5 py-1 bg-[#080d16] border border-slate-800/90">
-        <span class="text-slate-300">명중 <strong id="fc-hit" class="text-white">92%</strong></span>
-        <span class="text-slate-300">치명 <strong id="fc-crit" class="text-[#fde047]">24%</strong></span>
-        <span id="fc-counter-pill" class="font-bold"></span>
-      </div>
-
-      <!-- Flashing Damage Preview HP Bar -->
-      <div id="fc-hp-wrap" class="space-y-1">
-        <div class="bar-track h-2 overflow-hidden relative">
+      <!-- Pure Visual Flashing HP Preview Bar (ZERO digits, ZERO grade words!) -->
+      <div id="fc-hp-wrap">
+        <div class="bar-track h-2.5 overflow-hidden relative">
           <div id="fc-hp-current" class="h-full bg-[#f43f5e] hp-preview-chunk"></div>
           <div id="fc-hp-after" class="absolute top-0 left-0 h-full bg-[#10b981]"></div>
         </div>
-        <div class="flex justify-between font-mono text-[11px] tabular-nums text-slate-300 leading-none">
-          <span id="fc-hp-text">-</span>
-          <span id="fc-ap-pill" class="text-[#7dd3fc] font-bold"></span>
-        </div>
       </div>
 
-      <!-- Ultra-compact icon/keyword modifier chips -->
+      <!-- Pure Tactical Context Tags (저지, 고지, 관통 ▼, 파갑, 연막, 반격 주의 등 — ZERO numbers!) -->
       <div id="fc-mods" class="flex flex-wrap gap-1"></div>
 
       <!-- Touch Confirm Row (Visible ONLY when locked via tap) -->

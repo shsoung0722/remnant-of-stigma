@@ -1,12 +1,12 @@
 /*
- * 성흔의 잔영 — 흑성 대요새 회전 (v7 — CTB 4자원 경제 · 3계열 9성상 · 4재질 방어구 · 분할 이동 반환 · 동적 컨디션)
+ * 성흔의 잔영 — 흑성 대요새 회전 (v8 — 방진 틈새 차단 · 고저차 사거리/2단 절벽 · CTB 근접 스왑/선공 · 6각형 방사형 UX · 물약/도구 분리)
  * Core Architecture:
- * - 32x32 (1,024 tiles) 4-elevation fortress battlefield with 4-way hostile orthogonal exclusion & Manhattan-2 melee
- * - Individual CTB Turn Timeline (CT 0->100) + 4 distinct composite resources: CT (turn), MV (move), AP (action), SP (ultimate)
- * - Split movement with elevation-weighted MV costs (flat 10 / uphill 15 / downhill 7), path-backtrack MV refund, post-action Hit-and-Run
- * - Unused MV & AP at turn end convert into CT carry-over acceleration; overexertion drains fuzzy Condition band
- * - 3 Domains x 9 Affinities (Physical: blunt/slash/pierce, Magic: arcane/hex/stigma, Mental: illusion/dominion/emotion) x 4 Armor Materials (plate/leather/cloth/robe)
- * - Skewed Min-Max damage variance biased by sampled Condition band, Hit/Evasion, Critical Rate & Multiplier, nearby comrade fatigue rally on Crit/Kill (both teams)
+ * - 32x32 (1,024 tiles) 4-elevation fortress battlefield with strategic 2-tier cliffs & smooth ramps
+ * - Symmetric 1-tile straight formation gap wall (opponents cannot stop OR pass; allies pass/stand freely)
+ * - Elevation-aware 4-way hostile exclusion (same elevation only) & elevation-modified melee/ranged/magic range
+ * - Individual CTB Turn Timeline (CT 0->100) + Near-tie Ally CTB Swap (<=12 CT) & Enemy Initiative Intercept (<=8 CT)
+ * - 4 distinct composite resources: CT (turn), MV (move), AP (action), SP (ultimate) with split-move backtrack refund
+ * - Separated Potions (instant heal, HoT regen, stamina, clarity) & Tactical Tools (smoke pouch, fire flask, ward talisman)
  */
 
 const GRID_SIZE = 32;
@@ -33,6 +33,28 @@ function buildElevationMap() {
   for (let y = 0; y <= 5; y++) {
     for (let x = 12; x <= 19; x++) m[y][x] = 3;
   }
+
+  // ---- v8 Strategic 2-Tier Cliffs (|dElev| === 2; normal ramps stay 100% connected!) ----
+  // 1) East Watchtower South Sheer Cliff: y=17 (elev 2) drops 2 tiers to y=18..19 (elev 0) along x=24..28
+  //    Normal units still climb smoothly via west ramp (x=22->23) & north ramp (y=11->12)!
+  for (let y = 18; y <= 19; y++) {
+    for (let x = 24; x <= 28; x++) m[y][x] = 0;
+  }
+  // 2) West Canyon High Parapet: x=3..6, y=11..13 raised to elev 2 overlooking outer canyon floor x=1..2 (elev 0)
+  //    Normal units still climb smoothly via south slope (y=14, elev 1) & east flank (x=7, elev 1)!
+  for (let y = 11; y <= 13; y++) {
+    for (let x = 3; x <= 6; x++) m[y][x] = 2;
+  }
+  for (let y = 11; y <= 13; y++) {
+    m[y][2] = 0;
+  }
+  // 3) Citadel Inner Buttress Recesses: elev 3 walls drop 2 tiers into elev 1 flank alcoves (x=10..11 & x=20..21, y=2..4)
+  //    Grand southern stair (y=6, elev 2) & northern wings remain smooth 1-tier climbs!
+  for (let y = 2; y <= 4; y++) {
+    m[y][10] = 1; m[y][11] = 1;
+    m[y][20] = 1; m[y][21] = 1;
+  }
+
   return m;
 }
 
@@ -127,25 +149,34 @@ const TRAIT_DEFS = {
   steadfast:     { label: "부동심",    fatigueResist: 0.85, mentalRes: 0.12, ctRefund: 0.06 },
   stigma_blood:  { label: "성흔 공명", spRegenMult: 1.14, critMult: 0.08 },
   duelist:       { label: "결투자",    crit: 7, evade: 4, ctMult: 1.03 },
-  skirmisher:    { label: "기동전",    mvMult: 1.06, uphillDiscount: 2, ctRefund: 0.08 },
+  skirmisher:    { label: "기동전",    mvMult: 1.06, uphillDiscount: 2, ctRefund: 0.08, cliffLeap: true },
   spear_mastery: { label: "장병기",    crit: 5, apRegenMult: 1.04 },
   mana_conduit:  { label: "마력 감응", apMult: 1.06, apRegenMult: 1.08, spRegenMult: 1.10 },
   clear_mind:    { label: "명경지수",  mentalRes: 0.16, fatigueResist: 0.88 },
-  wind_step:     { label: "질풍보",    mvMult: 1.08, ctMult: 1.05, evade: 6, uphillDiscount: 2 },
+  wind_step:     { label: "질풍보",    mvMult: 1.08, ctMult: 1.05, evade: 6, uphillDiscount: 2, cliffLeap: true },
   eagle_eye:     { label: "매의 눈",   crit: 9, critMult: 0.10, acc: 7 },
   phalanx_drill: { label: "제국 방진", fatigueResist: 0.90 },
-  bloodlust:     { label: "호전성",    crit: 6, ctMult: 1.04, evade: -3 },
+  bloodlust:     { label: "호전성",    crit: 6, ctMult: 1.04, evade: -3, cliffLeap: true },
   dark_chant:    { label: "암흑 영창", apRegenMult: 1.06, mentalRes: 0.10 },
   iron_will:     { label: "패왕의 의지", mentalRes: 0.20, fatigueResist: 0.78, ctRefund: 0.08 },
   dread_aura:    { label: "공포의 위압", crit: 6, critMult: 0.10 },
 };
 
-// ---- Tactical Party Consumable Items ----
-const PARTY_ITEMS = [
-  { id: "heal_elixir",     name: "치유 영약", apCost: 24, minRange: 0, maxRange: 2, targetTeam: "ally", aoe: "heal", type: "item", affinity: "stigma",  healHp: 170, condGain: 14, tag: "회복", initQty: 4 },
-  { id: "stamina_tonic",   name: "활력 비약", apCost: 20, minRange: 0, maxRange: 2, targetTeam: "ally", aoe: "heal", type: "item", affinity: "emotion", mvGain: 26, condGain: 26, clearSlow: true, clearGloom: true, tag: "활력", initQty: 3 },
-  { id: "clarity_incense", name: "청심 향로", apCost: 24, minRange: 0, maxRange: 3, targetTeam: "ally", aoe: "heal", type: "item", affinity: "emotion", spGainTarget: 26, condGain: 12, clearMental: true, applyCalm: 2, tag: "정화", initQty: 3 },
+// ---- Separated Party Consumables: Potions (물약) & Tactical Tools (도구) ----
+const POTION_ITEMS = [
+  { id: "heal_elixir",     name: "치유 영약", shortName: "치유약", apCost: 24, minRange: 0, maxRange: 2, targetTeam: "ally", aoe: "heal", type: "item", itemCategory: "potion", affinity: "stigma",  healHp: 175, condGain: 12, tag: "회복", initQty: 4 },
+  { id: "regen_elixir",    name: "재생 비약", shortName: "재생약", apCost: 22, minRange: 0, maxRange: 2, targetTeam: "ally", aoe: "heal", type: "item", itemCategory: "potion", affinity: "stigma",  applyRegen: 3, condGain: 8, tag: "재생", initQty: 3 },
+  { id: "stamina_tonic",   name: "활력 탕약", shortName: "활력약", apCost: 20, minRange: 0, maxRange: 2, targetTeam: "ally", aoe: "heal", type: "item", itemCategory: "potion", affinity: "emotion", mvGain: 26, condGain: 26, clearSlow: true, clearGloom: true, tag: "활력", initQty: 3 },
+  { id: "clarity_incense", name: "청심 영약", shortName: "청심약", apCost: 24, minRange: 0, maxRange: 3, targetTeam: "ally", aoe: "heal", type: "item", itemCategory: "potion", affinity: "emotion", spGainTarget: 26, condGain: 12, clearMental: true, applyCalm: 2, tag: "청심", initQty: 3 },
 ];
+
+const TOOL_ITEMS = [
+  { id: "smoke_pouch",   name: "연막 주머니", shortName: "연막",   apCost: 26, minRange: 1, maxRange: 4, targetTeam: "any",   aoe: "box3",   type: "tool", itemCategory: "tool", affinity: "illusion", power: 0,    defPen: 0,    createSmoke: 2, hits: 1, tag: "연막", initQty: 3, noCounter: true },
+  { id: "fire_flask",    name: "화염병",      shortName: "화염병", apCost: 30, minRange: 2, maxRange: 4, targetTeam: "enemy", aoe: "box3",   type: "tool", itemCategory: "tool", affinity: "blunt",    power: 0.92, defPen: 0.25, applyArmorBreak: 2, applyBurn: 2, hits: 1, tag: "화상", initQty: 3, noCounter: true },
+  { id: "ward_talisman", name: "파마 부적",   shortName: "파마부", apCost: 24, minRange: 2, maxRange: 4, targetTeam: "enemy", aoe: "single", type: "tool", itemCategory: "tool", affinity: "hex",      power: 0.85, defPen: 0.20, applyIllusion: 2, applyGloom: 2, ctDelay: 16, hits: 1, tag: "주박", initQty: 3, noCounter: true },
+];
+
+const PARTY_ITEMS = [...POTION_ITEMS, ...TOOL_ITEMS];
 
 // ---- Skills (3 Domains x 9 Affinities, AP + Separate SP for Ultimates!) ----
 const SKILLS = {
@@ -250,6 +281,18 @@ function getTraitSum(unit, field, base = 0) {
   return v;
 }
 
+function hasCliffLeap(unit) {
+  if (!unit) return false;
+  for (const tk of (unit.traits || [])) {
+    if (TRAIT_DEFS[tk]?.cliffLeap) return true;
+  }
+  return false;
+}
+
+function getUnitMaxClimb(unit) {
+  return hasCliffLeap(unit) ? 2 : 1;
+}
+
 function getFacingFromDelta(dx, dy) {
   if (dx === 0 && dy === 0) return "NE";
   if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? "SE" : "NW";
@@ -287,10 +330,14 @@ function getUnitById(state, id) {
   return state.units.find((u) => u.id === id) || null;
 }
 
+// v8 Elevation-Aware 4-Way Hostile Exclusion: ONLY blocks tiles on the SAME elevation!
+// Across an elevation step (|dElev| >= 1), units can stand right at the cliff foot/edge (Manhattan 1).
 function isHostileOrthogonalTile(gx, gy, myTeam, state) {
+  if (!inBounds(gx, gy)) return false;
+  const tileElev = ELEV[gy][gx];
   for (const u of state.units) {
     if (u.hp <= 0 || u.placed === false || u.team === myTeam) continue;
-    if (Math.abs(u.gx - gx) + Math.abs(u.gy - gy) === 1) return true;
+    if (Math.abs(u.gx - gx) + Math.abs(u.gy - gy) === 1 && ELEV[u.gy][u.gx] === tileElev) return true;
   }
   return false;
 }
@@ -300,9 +347,11 @@ function getExclusionZoneTiles(sourceTeam, state) {
   const out = [];
   for (const u of state.units) {
     if (u.hp <= 0 || u.placed === false || u.team !== sourceTeam) continue;
+    const uElev = ELEV[u.gy][u.gx];
     for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
       const nx = u.gx + dx, ny = u.gy + dy;
       if (!inBounds(nx, ny) || isPillarTile(nx, ny)) continue;
+      if (ELEV[ny][nx] !== uElev) continue;
       const occ = getUnitAt(state, nx, ny);
       if (occ && occ.team === sourceTeam) continue;
       const k = `${nx},${ny}`;
@@ -310,6 +359,76 @@ function getExclusionZoneTiles(sourceTeam, state) {
     }
   }
   return out;
+}
+
+// v8 Symmetric 1-Tile Straight Formation Gap Wall:
+// If two living opposing units stand straight across a 1-tile gap (horizontal or vertical),
+// opposing units CANNOT stop on OR pass through that gap tile; same-team units pass & stand freely!
+function isSealedFormationGap(gx, gy, myTeam, state) {
+  if (!inBounds(gx, gy) || isPillarTile(gx, gy)) return false;
+  const oppTeam = myTeam === "ally" ? "enemy" : "ally";
+  const tileElev = ELEV[gy][gx];
+  const checkAxis = (ax, ay, bx, by) => {
+    if (!inBounds(ax, ay) || !inBounds(bx, by)) return false;
+    const uA = getUnitAt(state, ax, ay);
+    const uB = getUnitAt(state, bx, by);
+    if (!uA || !uB || uA.team !== oppTeam || uB.team !== oppTeam) return false;
+    return Math.abs(ELEV[ay][ax] - tileElev) <= 1 && Math.abs(ELEV[by][bx] - tileElev) <= 1;
+  };
+  return checkAxis(gx - 1, gy, gx + 1, gy) || checkAxis(gx, gy - 1, gx, gy + 1);
+}
+
+function getSealedGapLinks(team, state) {
+  const units = getLivingUnits(state, team);
+  const out = [];
+  for (let i = 0; i < units.length; i++) {
+    for (let j = i + 1; j < units.length; j++) {
+      const u1 = units[i], u2 = units[j];
+      const sameRow = u1.gy === u2.gy && Math.abs(u1.gx - u2.gx) === 2;
+      const sameCol = u1.gx === u2.gx && Math.abs(u1.gy - u2.gy) === 2;
+      if (!sameRow && !sameCol) continue;
+      const mx = (u1.gx + u2.gx) >> 1;
+      const my = (u1.gy + u2.gy) >> 1;
+      if (!inBounds(mx, my) || isPillarTile(mx, my)) continue;
+      const tileElev = ELEV[my][mx];
+      if (Math.abs(ELEV[u1.gy][u1.gx] - tileElev) <= 1 && Math.abs(ELEV[u2.gy][u2.gx] - tileElev) <= 1) {
+        out.push({ gx: mx, gy: my, u1, u2, team });
+      }
+    }
+  }
+  return out;
+}
+
+// v8 Tactical Smoke Zone Helpers (Smoke Pouch tool)
+function isTileInSmoke(gx, gy, state) {
+  if (!state || !Array.isArray(state.smokeZones) || state.smokeZones.length === 0) return false;
+  return state.smokeZones.some((z) => z.turns > 0 && z.gx === gx && z.gy === gy);
+}
+
+function addSmokeZone(state, tiles, duration = 2, ownerId = null) {
+  if (!state) return;
+  if (!Array.isArray(state.smokeZones)) state.smokeZones = [];
+  for (const t of tiles) {
+    if (!inBounds(t.gx, t.gy) || isPillarTile(t.gx, t.gy)) continue;
+    const existing = state.smokeZones.find((z) => z.gx === t.gx && z.gy === t.gy);
+    if (existing) {
+      existing.turns = Math.max(existing.turns, duration);
+      existing.ownerId = ownerId || existing.ownerId;
+    } else {
+      state.smokeZones.push({ gx: t.gx, gy: t.gy, turns: duration, ownerId });
+    }
+  }
+}
+
+function tickSmokeZonesForActor(state, actorId) {
+  if (!state || !Array.isArray(state.smokeZones) || state.smokeZones.length === 0) return;
+  for (const z of state.smokeZones) {
+    const ownerAlive = z.ownerId ? Boolean(getLivingUnits(state).find((u) => u.id === z.ownerId)) : false;
+    if (z.ownerId === actorId || (!ownerAlive && state.turnCount % Math.max(4, getCTBParticipants(state).length) === 0)) {
+      z.turns--;
+    }
+  }
+  state.smokeZones = state.smokeZones.filter((z) => z.turns > 0);
 }
 
 // ---- Fuzzy Dynamic Condition / Fatigue System ----
@@ -462,6 +581,19 @@ function beginUnitTurn(unit, state, rng = Math.random) {
   unit.ap = Math.min(caps.maxAp, (unit.ap || 0) + regen.apRegen);
   unit.sp = Math.min(caps.maxSp, (unit.sp || 0) + regen.spRegen);
 
+  // v8 Turn-Start HoT Regen & Alchemical Burn Ticks
+  let regenHeal = 0;
+  let burnDmg = 0;
+  if (unit.hp > 0 && unit.regenTurns > 0) {
+    regenHeal = Math.max(12, Math.round(unit.maxHp * 0.12));
+    unit.hp = Math.min(unit.maxHp, unit.hp + regenHeal);
+  }
+  if (unit.hp > 0 && unit.burnTurns > 0) {
+    burnDmg = Math.max(10, Math.round(unit.maxHp * 0.08));
+    unit.hp = Math.max(1, unit.hp - burnDmg);
+  }
+  if (state) tickSmokeZonesForActor(state, unit.id);
+
   if (unit.hp / unit.maxHp <= 0.30) adjustCondition(unit, -4);
 
   unit.moveAnchor = { gx: unit.gx, gy: unit.gy, mvAtAnchor: unit.mv, spentFromAnchor: 0 };
@@ -472,14 +604,23 @@ function beginUnitTurn(unit, state, rng = Math.random) {
   unit.moved = false;
   unit.acted = false;
 
-  return { effCond, regen };
+  return { effCond, regen, regenHeal, burnDmg };
 }
 
 function tickUnitStatusesOnTurnEnd(unit) {
-  const fields = ["slowTurns", "atkBuffTurns", "armorBreakTurns", "guardTurns", "weakenTurns", "brokenTurns", "illusionTurns", "fervorTurns", "calmTurns", "gloomTurns", "fearTurns"];
+  const fields = [
+    "slowTurns", "atkBuffTurns", "armorBreakTurns", "guardTurns", "weakenTurns", "brokenTurns",
+    "illusionTurns", "fervorTurns", "calmTurns", "gloomTurns", "fearTurns", "regenTurns", "burnTurns",
+  ];
   for (const f of fields) {
     if (unit[f] > 0) unit[f]--;
   }
+}
+
+function clearSwapWindow(state) {
+  if (!state) return;
+  state.swapPool = null;
+  state.turnStartSnapshot = null;
 }
 
 function finishUnitTurn(unit, state, facing = null) {
@@ -492,12 +633,28 @@ function finishUnitTurn(unit, state, facing = null) {
   unit.moveAnchor = null;
   unit.usedSkillsThisTurn = [];
   unit.acted = true;
+  clearSwapWindow(state);
   if (state && state.activeUnitId === unit.id) state.activeUnitId = null;
   return res;
 }
 
 function getCTBParticipants(state) {
   return getLivingUnits(state).filter((u) => u.team === "ally" || (u.squadId && state.squads[u.squadId] && state.squads[u.squadId].alerted));
+}
+
+function captureUnitPreTurnSnapshot(unit, preCt) {
+  return {
+    actorId: unit.id,
+    preCt,
+    hp: unit.hp,
+    mv: unit.mv,
+    ap: unit.ap,
+    sp: unit.sp,
+    condBase: unit.condBase,
+    gx: unit.gx,
+    gy: unit.gy,
+    facing: unit.facing,
+  };
 }
 
 function advanceCTBToNextActor(state, rng = Math.random) {
@@ -530,12 +687,97 @@ function advanceCTBToNextActor(state, rng = Math.random) {
   }
   if (!winner) return null;
 
+  const preCt = winner.ct;
+  state.turnStartPreCt = preCt;
+  if (winner.team === "ally") {
+    const pool = {};
+    for (const a of getLivingUnits(state, "ally")) {
+      if (a.brokenTurns <= 0) pool[a.id] = a.ct;
+    }
+    state.swapPool = pool;
+    state.turnStartSnapshot = captureUnitPreTurnSnapshot(winner, preCt);
+  } else {
+    clearSwapWindow(state);
+  }
+
   winner.ct = Math.max(0, Number((winner.ct - 100).toFixed(2)));
   state.activeUnitId = winner.id;
   state.turnCount = (state.turnCount || 0) + 1;
   state.turn = Math.max(1, Math.ceil(state.turnCount / Math.max(1, getLivingUnits(state, "ally").length)));
   state.phase = winner.team === "ally" ? "player" : "enemy";
   return winner;
+}
+
+// v8 Near-Tie Ally CTB Swap (<= 12 CT difference at start of ally turn, before spending MV/AP)
+function getNearTieSwappableAllies(actor, state, threshold = 12) {
+  if (!actor || !state || actor.team !== "ally") return [];
+  if ((actor.turnMvSpent || 0) > 0 || (actor.actionsTakenThisTurn || 0) > 0) return [];
+  if (!state.swapPool || !state.turnStartSnapshot || state.turnStartSnapshot.actorId !== actor.id) return [];
+  const leaderCt = Math.max(...Object.values(state.swapPool));
+  return getLivingUnits(state, "ally").filter((a) => {
+    if (a.id === actor.id || a.brokenTurns > 0) return false;
+    const origCt = state.swapPool[a.id];
+    if (typeof origCt !== "number") return false;
+    return (leaderCt - origCt) <= threshold;
+  });
+}
+
+function performAllyCTBSwap(state, targetAllyId, rng = Math.random) {
+  const cur = getUnitById(state, state.activeUnitId);
+  if (!cur || cur.team !== "ally") return null;
+  const swappable = getNearTieSwappableAllies(cur, state);
+  const target = swappable.find((a) => a.id === targetAllyId);
+  if (!target || !state.turnStartSnapshot || !state.swapPool) return null;
+
+  // Restore current ally cleanly to exact pre-turn state & original CT (zero CT inflation!)
+  const snap = state.turnStartSnapshot;
+  cur.hp = snap.hp;
+  cur.mv = snap.mv;
+  cur.ap = snap.ap;
+  cur.sp = snap.sp;
+  cur.condBase = snap.condBase;
+  cur.gx = snap.gx;
+  cur.gy = snap.gy;
+  cur.facing = snap.facing;
+  cur.ct = state.swapPool[cur.id];
+  cur.moveAnchor = null;
+  cur.turnMvSpent = 0;
+  cur.turnApSpent = 0;
+  cur.usedSkillsThisTurn = [];
+  cur.actionsTakenThisTurn = 0;
+  cur.moved = false;
+  cur.acted = false;
+
+  // Promote target ally as active actor & snapshot its pre-turn state
+  const targetPreCt = state.swapPool[target.id];
+  state.turnStartSnapshot = captureUnitPreTurnSnapshot(target, targetPreCt);
+  target.ct = Math.max(0, Number((targetPreCt - 100).toFixed(2)));
+  state.activeUnitId = target.id;
+  state.phase = "player";
+  const turnInfo = beginUnitTurn(target, state, rng);
+  return { prevActor: cur, nextActor: target, turnInfo };
+}
+
+// v8 Enemy Initiative Intercept (<= 8 CT difference when enemy wins CTB tick)
+function getInterceptableAlliesForEnemy(enemy, state, enemyPreCt, threshold = 8) {
+  if (!enemy || !state || enemy.team !== "enemy" || enemy.brokenTurns > 0) return [];
+  return getLivingUnits(state, "ally")
+    .filter((a) => a.brokenTurns <= 0 && a.fearTurns <= 0 && (enemyPreCt - (a.ct || 0)) <= threshold)
+    .sort((a, b) => (b.ct || 0) - (a.ct || 0));
+}
+
+function performEnemyIntercept(state, enemy, ally, enemyPreCt, rng = Math.random) {
+  if (!state || !enemy || !ally || ally.team !== "ally" || ally.hp <= 0) return null;
+  // Enemy stays at >= 100 CT so it acts immediately after the intercepting ally finishes!
+  enemy.ct = Math.max(100, Number(enemyPreCt.toFixed(2)));
+  // Ally pays fatigue (-10 base condition) to jump the line!
+  const fatigueDelta = adjustCondition(ally, -10);
+  ally.ct = 0;
+  clearSwapWindow(state);
+  state.activeUnitId = ally.id;
+  state.phase = "player";
+  const turnInfo = beginUnitTurn(ally, state, rng);
+  return { ally, enemy, fatigueDelta, turnInfo };
 }
 
 function predictTurnOrder(state, count = 16, previewActiveEnd = false) {
@@ -735,6 +977,7 @@ function createInitialState(difficulty = "standard", zonePreset = "south") {
       moveAnchor: null, turnMvSpent: 0, turnApSpent: 0, usedSkillsThisTurn: [], actionsTakenThisTurn: 0,
       slowTurns: 0, atkBuffTurns: 0, armorBreakTurns: 0, guardTurns: 0, weakenTurns: 0, brokenTurns: 0,
       illusionTurns: 0, fervorTurns: 0, calmTurns: 0, gloomTurns: 0, fearTurns: 0,
+      regenTurns: 0, burnTurns: 0,
       ...cfg,
       maxHp: cfg.hp,
     };
@@ -756,6 +999,10 @@ function createInitialState(difficulty = "standard", zonePreset = "south") {
     turn: 1,
     turnCount: 0,
     activeUnitId: null,
+    turnStartPreCt: 0,
+    turnStartSnapshot: null,
+    swapPool: null,
+    smokeZones: [],
     difficulty,
     phase: "deploy",
     zonePreset,
@@ -769,14 +1016,14 @@ function createInitialState(difficulty = "standard", zonePreset = "south") {
     units: [
       // ---- 5 ALLIES (Distinct Classes, Armor Materials, Traits & 6 Stats!) ----
       mk({ id: "shield", name: "가렌", role: "방패검사 · 중갑", team: "ally", classKey: "vanguard", armor: "plate", traits: ["iron_wall", "steadfast"], isShield: true, spriteKey: "shield", portraitKey: "shield", placed: false, gx: -1, gy: -1, facing: "NE", hp: 470, sp: 50, initCt: 46, move: 4, atk: 70, mag: 16, def: 38, stats: { str: 19, dex: 13, agi: 10, int: 9, wil: 18, luk: 11 }, basicRange: [2, 2], skills: SKILLS.shield }),
-      mk({ id: "hero",   name: "한설", role: "성흔검사 · 가죽", team: "ally", classKey: "stigma_blade", armor: "leather", traits: ["stigma_blood", "duelist"], spriteKey: "hero", portraitKey: "hero", placed: false, gx: -1, gy: -1, facing: "NE", hp: 365, sp: 60, initCt: 60, move: 5, atk: 82, mag: 42, def: 24, stats: { str: 17, dex: 17, agi: 16, int: 13, wil: 15, luk: 15 }, basicRange: [2, 2], skills: SKILLS.hero }),
-      mk({ id: "lancer", name: "유진", role: "창병 · 가죽",     team: "ally", classKey: "lancer", armor: "leather", traits: ["skirmisher", "spear_mastery"], isSpear: true, spriteKey: "lancer", portraitKey: "lancer", placed: false, gx: -1, gy: -1, facing: "NE", hp: 355, sp: 50, initCt: 56, move: 5, atk: 78, mag: 14, def: 24, stats: { str: 16, dex: 16, agi: 17, int: 10, wil: 13, luk: 13 }, basicRange: [2, 3], skills: SKILLS.lancer }),
-      mk({ id: "ally",   name: "서린", role: "청화술사 · 로브", team: "ally", classKey: "mystic", armor: "robe", traits: ["mana_conduit", "clear_mind"], isMage: true, spriteKey: "ally", portraitKey: "ally", placed: false, gx: -1, gy: -1, facing: "NE", hp: 265, sp: 45, initCt: 52, move: 4, atk: 38, mag: 78, def: 16, stats: { str: 8, dex: 14, agi: 13, int: 20, wil: 18, luk: 14 }, basicRange: [2, 4], skills: SKILLS.ally }),
-      mk({ id: "archer", name: "리아", role: "궁수 · 천갑",     team: "ally", classKey: "ranger", armor: "cloth", traits: ["wind_step", "eagle_eye"], isArcher: true, spriteKey: "archer", portraitKey: "archer", placed: false, gx: -1, gy: -1, facing: "NE", hp: 250, sp: 45, initCt: 66, move: 5, atk: 82, mag: 16, def: 14, stats: { str: 13, dex: 20, agi: 19, int: 11, wil: 12, luk: 18 }, basicRange: [2, 5], skills: SKILLS.archer }),
+      mk({ id: "hero",   name: "한설", role: "성흔검사 · 가죽", team: "ally", classKey: "stigma_blade", armor: "leather", traits: ["stigma_blood", "duelist"], spriteKey: "hero", portraitKey: "hero", placed: false, gx: -1, gy: -1, facing: "NE", hp: 365, sp: 60, initCt: 64, move: 5, atk: 82, mag: 42, def: 24, stats: { str: 17, dex: 17, agi: 16, int: 13, wil: 15, luk: 15 }, basicRange: [2, 2], skills: SKILLS.hero }),
+      mk({ id: "lancer", name: "유진", role: "창병 · 가죽",     team: "ally", classKey: "lancer", armor: "leather", traits: ["skirmisher", "spear_mastery"], isSpear: true, spriteKey: "lancer", portraitKey: "lancer", placed: false, gx: -1, gy: -1, facing: "NE", hp: 355, sp: 50, initCt: 62, move: 5, atk: 78, mag: 14, def: 24, stats: { str: 16, dex: 16, agi: 17, int: 10, wil: 13, luk: 13 }, basicRange: [2, 3], skills: SKILLS.lancer }),
+      mk({ id: "ally",   name: "서린", role: "청화술사 · 로브", team: "ally", classKey: "mystic", armor: "robe", traits: ["mana_conduit", "clear_mind"], isMage: true, spriteKey: "ally", portraitKey: "ally", placed: false, gx: -1, gy: -1, facing: "NE", hp: 265, sp: 45, initCt: 54, move: 4, atk: 38, mag: 78, def: 16, stats: { str: 8, dex: 14, agi: 13, int: 20, wil: 18, luk: 14 }, basicRange: [2, 4], skills: SKILLS.ally }),
+      mk({ id: "archer", name: "리아", role: "궁수 · 천갑",     team: "ally", classKey: "ranger", armor: "cloth", traits: ["wind_step", "eagle_eye"], isArcher: true, spriteKey: "archer", portraitKey: "archer", placed: false, gx: -1, gy: -1, facing: "NE", hp: 250, sp: 45, initCt: 62, move: 5, atk: 82, mag: 16, def: 14, stats: { str: 13, dex: 20, agi: 19, int: 11, wil: 12, luk: 18 }, basicRange: [2, 5], skills: SKILLS.archer }),
 
-      // ---- GROUP 1: 남문 선봉대 (4기 — Plate / Leather / Cloth Mix) ----
+      // ---- GROUP 1: 남문 선봉대 (4기 — Sealed 1-Tile Shield Wall at 14,20 - [15,20] - 16,20!) ----
       mk({ id: "g1_shA", squadId: "g1", name: "남문 방패병 A", role: "1부대 · 중갑", team: "enemy", classKey: "heavy_guard", armor: "plate", traits: ["phalanx_drill"], isShield: true, spriteKey: "soldier", portraitKey: "boss", gx: 14, gy: 20, facing: "SW", hp: Math.round(215 * hpMult), atk: Math.round(56 * atkMult), mag: 12, def: 28, stats: { str: 15, dex: 11, agi: 9, int: 8, wil: 14, luk: 9 }, move: 4, basicRange: [2, 2], skills: SKILLS.e_shield }),
-      mk({ id: "g1_shB", squadId: "g1", name: "남문 방패병 B", role: "1부대 · 중갑", team: "enemy", classKey: "heavy_guard", armor: "plate", traits: ["phalanx_drill"], isShield: true, spriteKey: "soldier", portraitKey: "boss", gx: 17, gy: 20, facing: "SW", hp: Math.round(215 * hpMult), atk: Math.round(56 * atkMult), mag: 12, def: 28, stats: { str: 15, dex: 11, agi: 9, int: 8, wil: 14, luk: 9 }, move: 4, basicRange: [2, 2], skills: SKILLS.e_shield }),
+      mk({ id: "g1_shB", squadId: "g1", name: "남문 방패병 B", role: "1부대 · 중갑", team: "enemy", classKey: "heavy_guard", armor: "plate", traits: ["phalanx_drill"], isShield: true, spriteKey: "soldier", portraitKey: "boss", gx: 16, gy: 20, facing: "SW", hp: Math.round(215 * hpMult), atk: Math.round(56 * atkMult), mag: 12, def: 28, stats: { str: 15, dex: 11, agi: 9, int: 8, wil: 14, luk: 9 }, move: 4, basicRange: [2, 2], skills: SKILLS.e_shield }),
       mk({ id: "g1_sp",  squadId: "g1", name: "남문 창병",     role: "1부대 · 가죽", team: "enemy", classKey: "imperial_lancer", armor: "leather", traits: ["spear_mastery"], isSpear: true, spriteKey: "soldier", portraitKey: "boss", gx: 15, gy: 19, facing: "SW", hp: Math.round(190 * hpMult), atk: Math.round(62 * atkMult), mag: 12, def: 19, stats: { str: 14, dex: 14, agi: 13, int: 9, wil: 11, luk: 11 }, move: 4, basicRange: [2, 3], skills: SKILLS.e_spear }),
       mk({ id: "g1_ar",  squadId: "g1", name: "남문 강노병",   role: "1부대 · 천갑", team: "enemy", classKey: "crossbow", armor: "cloth", traits: ["eagle_eye"], isArcher: true, spriteKey: "enemy_archer", portraitKey: "boss", gx: 16, gy: 18, facing: "SW", hp: Math.round(150 * hpMult), atk: Math.round(60 * atkMult), mag: 18, def: 14, stats: { str: 11, dex: 16, agi: 15, int: 10, wil: 10, luk: 13 }, move: 4, basicRange: [2, 5], skills: SKILLS.e_archer }),
 
@@ -859,9 +1106,10 @@ function checkSquadClears(state) {
   return newlyCleared;
 }
 
-// ---- Elevation-Weighted Split Movement & Path-Backtrack MV Refund ----
+// ---- Elevation-Weighted Split Movement, Sealed Gap Wall & Path-Backtrack MV Refund ----
 function isBlockedForTraversal(gx, gy, state, unit) {
   if (!inBounds(gx, gy) || isPillarTile(gx, gy)) return true;
+  if (unit && isSealedFormationGap(gx, gy, unit.team, state)) return true;
   const occ = getUnitAt(state, gx, gy);
   if (!occ || occ.id === unit.id) return false;
   return occ.team !== unit.team;
@@ -871,16 +1119,20 @@ function canStopOnTile(gx, gy, unit, state) {
   if (!inBounds(gx, gy) || isPillarTile(gx, gy)) return false;
   const occ = getUnitAt(state, gx, gy);
   if (occ && occ.id !== unit.id) return false;
+  if (isSealedFormationGap(gx, gy, unit.team, state)) return false;
   if (isHostileOrthogonalTile(gx, gy, unit.team, state)) return false;
   return true;
 }
 
 function getStepMoveCost(fromGx, fromGy, toGx, toGy, unit) {
   const dElev = ELEV[toGy][toGx] - ELEV[fromGy][fromGx];
+  if (Math.abs(dElev) > getUnitMaxClimb(unit)) return Infinity;
   const arm = ARMOR_DEFS[unit?.armor] || ARMOR_DEFS.leather;
   const discount = getTraitSum(unit || {}, "uphillDiscount", 0);
-  if (dElev > 0) return Math.max(11, 15 + (arm.uphillExtra || 0) - discount); // Uphill costs more!
-  if (dElev < 0) return 7; // Downhill costs less!
+  if (dElev >= 2) return Math.max(18, 22 + (arm.uphillExtra || 0) - discount); // 2-tier cliff leap up!
+  if (dElev === 1) return Math.max(11, 15 + (arm.uphillExtra || 0) - discount); // 1-tier uphill
+  if (dElev <= -2) return 10; // 2-tier controlled cliff drop
+  if (dElev === -1) return 7; // 1-tier downhill
   return 10; // Flat step
 }
 
@@ -888,6 +1140,7 @@ function runWeightedDijkstra(startGx, startGy, maxBudget, unit, state) {
   const key = (x, y) => `${x},${y}`;
   const dist = new Map([[key(startGx, startGy), 0]]);
   const queue = [{ gx: startGx, gy: startGy, cost: 0 }];
+  const maxClimb = getUnitMaxClimb(unit);
 
   while (queue.length > 0) {
     queue.sort((a, b) => a.cost - b.cost);
@@ -899,7 +1152,7 @@ function runWeightedDijkstra(startGx, startGy, maxBudget, unit, state) {
     for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
       const nx = cur.gx + dx, ny = cur.gy + dy;
       if (isBlockedForTraversal(nx, ny, state, unit)) continue;
-      if (Math.abs(ELEV[ny][nx] - curElev) > 1) continue;
+      if (Math.abs(ELEV[ny][nx] - curElev) > maxClimb) continue;
       const stepC = getStepMoveCost(cur.gx, cur.gy, nx, ny, unit);
       const nextCost = cur.cost + stepC;
       if (nextCost > maxBudget) continue;
@@ -945,6 +1198,7 @@ function findPath(sx, sy, tx, ty, unit, state) {
   const cameFrom = new Map();
   const gScore = new Map([[key(sx, sy), 0]]);
   const closed = new Set();
+  const maxClimb = getUnitMaxClimb(unit);
 
   while (open.length > 0) {
     open.sort((a, b) => a.f - b.f);
@@ -965,7 +1219,7 @@ function findPath(sx, sy, tx, ty, unit, state) {
     for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
       const nx = cur.x + dx, ny = cur.y + dy;
       if (isBlockedForTraversal(nx, ny, state, unit)) continue;
-      if (Math.abs(ELEV[ny][nx] - curElev) > 1) continue;
+      if (Math.abs(ELEV[ny][nx] - curElev) > maxClimb) continue;
       const nk = key(nx, ny);
       if (closed.has(nk)) continue;
       const tg = cur.g + getStepMoveCost(cur.x, cur.y, nx, ny, unit);
@@ -1004,7 +1258,7 @@ function getEffectiveMove(unit, state = null) {
   return Math.max(0, Math.floor((unit.mv || 0) / 10));
 }
 
-// ---- Skill Targeting, AoE & Phalanx Helpers ----
+// ---- Skill Targeting, Elevation Range Modifiers, AoE & Phalanx Helpers ----
 function isCardinalPillarBlocked(ox, oy, gx, gy) {
   const dx = gx - ox, dy = gy - oy;
   if (dx === 0 && Math.abs(dy) >= 2 && Math.abs(dy) <= 3) {
@@ -1023,8 +1277,39 @@ function canUseSkill(unit, skill) {
   if ((unit.sp || 0) < (skill.spCost || 0)) return false;
   // Basic attack (skills[0]) is repeatable as long as AP allows; active skills/ultimates max 1x per turn
   const isBasic = unit.skills && unit.skills[0] && unit.skills[0].id === skill.id;
-  if (!isBasic && (unit.usedSkillsThisTurn || []).includes(skill.id)) return false;
+  if (!isBasic && skill.type !== "item" && skill.type !== "tool" && (unit.usedSkillsThisTurn || []).includes(skill.id)) return false;
   return true;
+}
+
+// v8 Elevation Range Modifiers:
+// - Melee (phys): uphill = -1 range per +1 tier; downhill = unchanged.
+// - Ranged / Magic / Mental / Tool: uphill = -1 range per +2 tiers; downhill = +1 range per -2 tiers.
+// - Across any elevation step (dElev !== 0), minRange=2 attacks can strike Manhattan 1 (since ledge exclusion is lifted!).
+function getEffectiveRangeBounds(caster, skill, fromPos, targetPos) {
+  if (!skill || (skill.minRange === 0 && skill.maxRange === 0)) {
+    return { minRange: 0, maxRange: 0, dElev: 0, rangeDelta: 0 };
+  }
+  const ox = fromPos ? fromPos.gx : caster.gx;
+  const oy = fromPos ? fromPos.gy : caster.gy;
+  const tx = targetPos.gx, ty = targetPos.gy;
+  if (!inBounds(ox, oy) || !inBounds(tx, ty)) {
+    return { minRange: skill.minRange, maxRange: 0, dElev: 0, rangeDelta: 0 };
+  }
+  const dElev = ELEV[ty][tx] - ELEV[oy][ox];
+  let rangeDelta = 0;
+  let maxRange = skill.maxRange;
+
+  if (skill.type === "phys") {
+    if (dElev > 0) rangeDelta = -dElev; // Every +1 tier uphill = -1 range
+    maxRange = skill.maxRange + rangeDelta; // Can drop to 0 on +2 cliff for range-2 swords!
+  } else if (["ranged", "mag", "mental", "tool"].includes(skill.type)) {
+    if (dElev > 0) rangeDelta = -Math.floor(dElev / 2) || 0; // Every +2 tiers uphill = -1 range
+    else if (dElev < 0) rangeDelta = Math.floor(Math.abs(dElev) / 2); // Every -2 tiers downhill = +1 range
+    maxRange = Math.max(1, skill.maxRange + rangeDelta);
+  }
+
+  const minRange = (dElev !== 0 && skill.minRange === 2 && maxRange >= 1) ? 1 : skill.minRange;
+  return { minRange, maxRange, dElev, rangeDelta };
 }
 
 function getSkillTargetTiles(caster, skill, overridePos = null) {
@@ -1032,13 +1317,16 @@ function getSkillTargetTiles(caster, skill, overridePos = null) {
   const oy = overridePos ? overridePos.gy : caster.gy;
   if (skill.minRange === 0 && skill.maxRange === 0) return [{ gx: ox, gy: oy }];
   const tiles = [];
-  const minX = Math.max(0, ox - skill.maxRange), maxX = Math.min(GRID_SIZE - 1, ox + skill.maxRange);
-  const minY = Math.max(0, oy - skill.maxRange), maxY = Math.min(GRID_SIZE - 1, oy + skill.maxRange);
+  const searchMax = skill.maxRange + (["ranged", "mag", "mental", "tool"].includes(skill.type) ? 2 : 0);
+  const minX = Math.max(0, ox - searchMax), maxX = Math.min(GRID_SIZE - 1, ox + searchMax);
+  const minY = Math.max(0, oy - searchMax), maxY = Math.min(GRID_SIZE - 1, oy + searchMax);
   for (let gy = minY; gy <= maxY; gy++) {
     for (let gx = minX; gx <= maxX; gx++) {
+      if (isPillarTile(gx, gy)) continue;
       const d = manhattan(ox, oy, gx, gy);
-      if (d < skill.minRange || d > skill.maxRange || isPillarTile(gx, gy)) continue;
-      if (skill.type === "phys" && skill.maxRange <= 3 && isCardinalPillarBlocked(ox, oy, gx, gy)) continue;
+      const b = getEffectiveRangeBounds(caster, skill, { gx: ox, gy: oy }, { gx, gy });
+      if (b.maxRange < 1 || d < b.minRange || d > b.maxRange) continue;
+      if (skill.type === "phys" && b.maxRange <= 3 && isCardinalPillarBlocked(ox, oy, gx, gy)) continue;
       tiles.push({ gx, gy });
     }
   }
@@ -1102,13 +1390,15 @@ function isPhalanxShielded(unit, state, overridePos = null) {
 
 function findLinkAssistAlly(attacker, defender, skill, state) {
   if (!attacker || !defender || attacker.team !== "ally" || skill.aoe !== "single") return null;
-  if (["heal", "buff", "aegis", "item"].includes(skill.type) || defender.hp <= 0) return null;
+  if (["heal", "buff", "aegis", "item", "tool"].includes(skill.type) || defender.hp <= 0) return null;
   let best = null, bestW = -1;
   for (const ally of state.units) {
     if (ally.hp <= 0 || ally.placed === false || ally.team !== "ally" || ally.id === attacker.id || ally.brokenTurns > 0 || ally.fearTurns > 0) continue;
+    const basic = ally.skills?.[0] || { type: ally.isArcher ? "ranged" : ally.isMage ? "mag" : "phys", minRange: ally.basicRange[0], maxRange: ally.basicRange[1] };
+    const b = getEffectiveRangeBounds(ally, basic, { gx: ally.gx, gy: ally.gy }, { gx: defender.gx, gy: defender.gy });
     const d = manhattan(ally.gx, ally.gy, defender.gx, defender.gy);
-    if (d >= ally.basicRange[0] && d <= ally.basicRange[1]) {
-      if (ally.basicRange[1] <= 3 && isCardinalPillarBlocked(ally.gx, ally.gy, defender.gx, defender.gy)) continue;
+    if (b.maxRange >= 1 && d >= b.minRange && d <= b.maxRange) {
+      if (basic.type === "phys" && b.maxRange <= 3 && isCardinalPillarBlocked(ally.gx, ally.gy, defender.gx, defender.gy)) continue;
       const w = (ally.id === "ally" ? 1.5 : 1.0) * Math.max(ally.atk, ally.mag);
       if (w > bestW) { bestW = w; best = ally; }
     }
@@ -1118,14 +1408,16 @@ function findLinkAssistAlly(attacker, defender, skill, state) {
 
 function canCounterattack(attacker, defender, skill, state, overrideAttackerPos = null) {
   if (!defender || !attacker || skill.noCounter || skill.isUltimate || skill.aoe !== "single") return false;
-  if (["heal", "buff", "aegis", "ranged", "mag", "mental", "item"].includes(skill.type)) return false;
+  if (["heal", "buff", "aegis", "ranged", "mag", "mental", "item", "tool"].includes(skill.type)) return false;
   if (defender.slowTurns > 0 || defender.brokenTurns > 0 || defender.fearTurns > 0) return false;
   if (defender.isBoss && state.telegraph && state.telegraph.casterId === defender.id) return false;
   const aPos = overrideAttackerPos || { gx: attacker.gx, gy: attacker.gy };
   if (getRelativePosition(aPos, { gx: defender.gx, gy: defender.gy }, defender.facing) === "rear") return false;
+  const basic = defender.skills?.[0] || { type: defender.isArcher ? "ranged" : defender.isMage ? "mag" : "phys", minRange: defender.basicRange[0], maxRange: defender.basicRange[1] };
+  const b = getEffectiveRangeBounds(defender, basic, { gx: defender.gx, gy: defender.gy }, aPos);
   const d = manhattan(aPos.gx, aPos.gy, defender.gx, defender.gy);
-  if (d < defender.basicRange[0] || d > defender.basicRange[1]) return false;
-  if (defender.basicRange[1] <= 3 && isCardinalPillarBlocked(defender.gx, defender.gy, aPos.gx, aPos.gy)) return false;
+  if (b.maxRange < 1 || d < b.minRange || d > b.maxRange) return false;
+  if (basic.type === "phys" && b.maxRange <= 3 && isCardinalPillarBlocked(defender.gx, defender.gy, aPos.gx, aPos.gy)) return false;
   return true;
 }
 
@@ -1136,6 +1428,7 @@ function computeKnockbackOutcome(attackerPos, defender, dir, state) {
   if (isPillarTile(nx, ny)) return { pushed: false, collided: true, reason: "기둥 충돌", bonusDmg: 35 };
   if (getUnitAt(state, nx, ny)) return { pushed: false, collided: true, reason: "유닛 충돌", bonusDmg: 35 };
   if (Math.abs(ELEV[ny][nx] - ELEV[defender.gy][defender.gx]) > 1) return { pushed: false, collided: true, reason: "단차 충돌", bonusDmg: 35 };
+  if (isSealedFormationGap(nx, ny, defender.team, state)) return { pushed: false, collided: true, reason: "방진벽 충돌", bonusDmg: 35 };
   if (isHostileOrthogonalTile(nx, ny, defender.team, state)) return { pushed: false, collided: true, reason: "배제선 충돌", bonusDmg: 35 };
   return { pushed: true, destGx: nx, destGy: ny, collided: false, bonusDmg: 0 };
 }
@@ -1162,7 +1455,7 @@ function computeAffinityMultiplier(attacker, defender, skill) {
   return { mult: Number(mult.toFixed(2)), affKey, affDef };
 }
 
-function computeHitAndCrit(attacker, defender, skill, state, aPos, effAttCond, effDefCond) {
+function computeHitAndCrit(attacker, defender, skill, state, aPos = { gx: attacker.gx, gy: attacker.gy }, effAttCond = attacker.condBase ?? 70, effDefCond = defender.condBase ?? 70) {
   const aStats = attacker.stats || { str: 12, dex: 12, agi: 12, int: 12, wil: 12, luk: 12 };
   const dStats = defender.stats || { str: 12, dex: 12, agi: 12, int: 12, wil: 12, luk: 12 };
   const aArm = ARMOR_DEFS[attacker.armor] || ARMOR_DEFS.leather;
@@ -1171,12 +1464,14 @@ function computeHitAndCrit(attacker, defender, skill, state, aPos, effAttCond, e
 
   const rel = getRelativePosition(aPos, { gx: defender.gx, gy: defender.gy }, defender.facing);
   const aElev = ELEV[aPos.gy][aPos.gx], dElev = ELEV[defender.gy][defender.gx];
+  const inSmoke = Boolean(state && (isTileInSmoke(aPos.gx, aPos.gy, state) || isTileInSmoke(defender.gx, defender.gy, state)));
 
   let hitChance = 100;
-  if (!skill.isUltimate && !["heal", "buff", "aegis", "item"].includes(skill.type)) {
+  if (!skill.isUltimate && !["heal", "buff", "aegis", "item"].includes(skill.type) && !skill.createSmoke) {
     const elevAcc = aElev > dElev ? 6 : (aElev < dElev && affDef.domain === "physical" ? -5 : 0);
     const facingAcc = rel === "rear" ? 20 : rel === "side" ? 8 : 0;
-    const statusAcc = (attacker.calmTurns > 0 ? 10 : 0) - (attacker.illusionTurns > 0 ? 22 : 0) - (attacker.fearTurns > 0 ? 12 : 0) + (attacker.fervorTurns > 0 ? -4 : 0);
+    const smokePen = inSmoke ? (skill.type === "phys" ? -14 : -32) : 0;
+    const statusAcc = (attacker.calmTurns > 0 ? 10 : 0) - (attacker.illusionTurns > 0 ? 22 : 0) - (attacker.fearTurns > 0 ? 12 : 0) + (attacker.fervorTurns > 0 ? -4 : 0) + smokePen;
 
     let acc, eva;
     if (affDef.domain === "mental") {
@@ -1192,12 +1487,12 @@ function computeHitAndCrit(attacker, defender, skill, state, aPos, effAttCond, e
       if (rel === "rear") rawEva *= 0.45;
       eva = Math.max(0, rawEva);
     }
-    hitChance = clamp(Math.round(acc - eva), 35, 100);
+    hitChance = clamp(Math.round(acc - eva), 20, 100);
   }
 
   const facingCrit = rel === "rear" ? 18 : rel === "side" ? 6 : 0;
   const statusCrit = (attacker.fervorTurns > 0 ? 12 : 0) + (attacker.calmTurns > 0 ? 8 : 0) - (attacker.gloomTurns > 0 ? 8 : 0);
-  const critChance = ["heal", "buff", "aegis", "item"].includes(skill.type) ? 0 : clamp(
+  const critChance = (["heal", "buff", "aegis", "item"].includes(skill.type) || skill.createSmoke) ? 0 : clamp(
     Math.round(
       6 + aStats.dex * 0.65 + aStats.luk * 0.85 + aStats.agi * 0.20
       + aArm.critMod + getTraitSum(attacker, "crit", 0) + (skill.critMod || 0)
@@ -1213,7 +1508,7 @@ function computeHitAndCrit(attacker, defender, skill, state, aPos, effAttCond, e
     1.35, 2.25
   ).toFixed(2));
 
-  return { hitChance, critChance, critMult, rel };
+  return { hitChance, critChance, critMult, rel, inSmoke };
 }
 
 function rollSkewedDamage(minDmg, maxDmg, effCond, luk = 12, rng = Math.random) {
@@ -1250,10 +1545,11 @@ function computeDamagePreview(attacker, defender, skill, state, overrideAttacker
 
   if (skill.type === "item") {
     const healAmt = skill.healHp || 0;
-    if (skill.mvGain) mods.push({ label: `기동 +${skill.mvGain}`, kind: "good" });
-    if (skill.spGainTarget) mods.push({ label: `SP +${skill.spGainTarget}`, kind: "crit" });
-    if (skill.condGain) mods.push({ label: `컨디션 +${skill.condGain}`, kind: "good" });
-    if (skill.applyCalm) mods.push({ label: `냉정 ${skill.applyCalm}턴`, kind: "buff" });
+    if (skill.applyRegen) mods.push({ label: "지속 재생", kind: "good" });
+    if (skill.mvGain) mods.push({ label: "기동 회복", kind: "good" });
+    if (skill.spGainTarget) mods.push({ label: "성흔 충전", kind: "crit" });
+    if (skill.condGain) mods.push({ label: "활력", kind: "good" });
+    if (skill.applyCalm) mods.push({ label: "냉정", kind: "buff" });
     if (skill.clearMental) mods.push({ label: "정신 정화", kind: "buff" });
     return {
       damage: healAmt, minDamage: healAmt, maxDamage: healAmt, baseDamage: healAmt,
@@ -1264,12 +1560,24 @@ function computeDamagePreview(attacker, defender, skill, state, overrideAttacker
     };
   }
 
+  if (skill.createSmoke) {
+    mods.push({ label: "연막 전개", kind: "buff" });
+    mods.push({ label: "원거리 시야 차단", kind: "info" });
+    return {
+      damage: 0, minDamage: 0, maxDamage: 0, baseDamage: 0,
+      hitChance: 100, critChance: 0, critMult: 1.0, skewBias: 0,
+      affinityMult: 1.0, affinityKey: skill.affinity || "illusion", affinityLabel: AFFINITY_DEFS[skill.affinity || "illusion"].label,
+      isHeal: true, isSmoke: true, assistDamage: 0, assistAlly: null, collisionDmg: 0, counterDmg: 0, canCounter: false,
+      mods, willKill: false, willBreak: false, afterHp: defender ? defender.hp : 0,
+    };
+  }
+
   if (skill.type === "heal" || skill.type === "buff" || skill.type === "aegis") {
     const healAmt = skill.power > 0 ? Math.round(skill.power * (attacker.atkBuffTurns > 0 ? 1.15 : 1.0)) : 0;
-    if (skill.applyAtkBuff) mods.push({ label: "강화 +20%", kind: "buff" });
-    if (skill.applyGuard) mods.push({ label: "철벽 -30%", kind: "buff" });
+    if (skill.applyAtkBuff) mods.push({ label: "강화", kind: "buff" });
+    if (skill.applyGuard) mods.push({ label: "철벽", kind: "buff" });
     if (skill.applyCalm) mods.push({ label: "냉정", kind: "buff" });
-    if (skill.condGainAlly) mods.push({ label: `컨디션 +${skill.condGainAlly}`, kind: "good" });
+    if (skill.condGainAlly) mods.push({ label: "활력", kind: "good" });
     return {
       damage: healAmt, minDamage: healAmt, maxDamage: healAmt, baseDamage: healAmt,
       hitChance: 100, critChance: 0, critMult: 1.0, skewBias: 0,
@@ -1280,9 +1588,11 @@ function computeDamagePreview(attacker, defender, skill, state, overrideAttacker
   }
 
   const { mult: affinityMult, affKey, affDef } = computeAffinityMultiplier(attacker, defender, skill);
-  const { hitChance, critChance, critMult, rel } = computeHitAndCrit(attacker, defender, skill, state, aPos, effAttCond, effDefCond);
+  const { hitChance, critChance, critMult, rel, inSmoke } = computeHitAndCrit(attacker, defender, skill, state, aPos, effAttCond, effDefCond);
 
-  const statBase = affDef.domain === "magic" ? Math.max(attacker.mag, attacker.atk * 0.72)
+  const statBase = skill.type === "tool"
+    ? Math.max(attacker.atk, attacker.mag, 68)
+    : affDef.domain === "magic" ? Math.max(attacker.mag, attacker.atk * 0.72)
     : affDef.domain === "mental" ? Math.max(attacker.mag, (attacker.stats?.int || 12) * 3.2 + (attacker.stats?.wil || 12) * 1.6)
     : attacker.atk;
 
@@ -1290,13 +1600,13 @@ function computeDamagePreview(attacker, defender, skill, state, overrideAttacker
     * (attacker.weakenTurns > 0 ? 0.8 : 1.0)
     * (attacker.fervorTurns > 0 ? 1.12 : 1.0)
     * (attacker.gloomTurns > 0 ? 0.90 : 1.0);
-  if (attacker.atkBuffTurns > 0) mods.push({ label: "강화 +20%", kind: "buff" });
-  if (attacker.fervorTurns > 0) mods.push({ label: "고양 +12%", kind: "crit" });
-  if (attacker.weakenTurns > 0) mods.push({ label: "위축 -20%", kind: "bad" });
-  if (attacker.gloomTurns > 0) mods.push({ label: "우울 -10%", kind: "bad" });
+  if (attacker.atkBuffTurns > 0) mods.push({ label: "강화", kind: "buff" });
+  if (attacker.fervorTurns > 0) mods.push({ label: "고양", kind: "crit" });
+  if (attacker.weakenTurns > 0) mods.push({ label: "위축", kind: "bad" });
+  if (attacker.gloomTurns > 0) mods.push({ label: "우울", kind: "bad" });
 
   let passiveMult = 1.0;
-  if (isHeroPassiveActive(attacker, state, aPos)) { passiveMult *= 1.1; mods.push({ label: "성흔 +10%", kind: "good" }); }
+  if (isHeroPassiveActive(attacker, state, aPos)) { passiveMult *= 1.1; mods.push({ label: "성흔", kind: "good" }); }
   if (attacker.isArcher && attacker.team === "ally" && hasAdjacentSameTeam(attacker, state, aPos)) { passiveMult *= 1.1; mods.push({ label: "진형사격", kind: "good" }); }
   const dist = manhattan(aPos.gx, aPos.gy, defender.gx, defender.gy);
   if (skill.sweetSpotMin && dist >= skill.sweetSpotMin) { passiveMult *= 1.15; mods.push({ label: "적정사거리", kind: "good" }); }
@@ -1311,6 +1621,7 @@ function computeDamagePreview(attacker, defender, skill, state, overrideAttacker
   let elevMult = 1.0;
   if (aElev > dElev) { elevMult = attacker.isArcher ? 1.25 : 1.15; mods.push({ label: "고지", kind: "good" }); }
   else if (aElev < dElev && affDef.domain === "physical") { elevMult = 0.9; mods.push({ label: "저지", kind: "bad" }); }
+  if (inSmoke) mods.push({ label: "연막", kind: "bad" });
 
   let relMult = 1.0;
   if (rel === "rear") { relMult = 1.3; mods.push({ label: "배면", kind: "crit" }); }
@@ -1346,16 +1657,17 @@ function computeDamagePreview(attacker, defender, skill, state, overrideAttacker
   let collisionDmg = 0;
   if (skill.knockback) {
     const kb = computeKnockbackOutcome(aPos, defender, getFacingFromDelta(defender.gx - aPos.gx, defender.gy - aPos.gy), state);
-    if (kb.collided) { collisionDmg = kb.bonusDmg; mods.push({ label: `충돌 +${kb.bonusDmg}`, kind: "crit" }); }
+    if (kb.collided) { collisionDmg = kb.bonusDmg; mods.push({ label: "충돌", kind: "crit" }); }
     else mods.push({ label: "넉백", kind: "info" });
   }
 
   if (skill.applyArmorBreak) mods.push({ label: "파갑", kind: "info" });
+  if (skill.applyBurn) mods.push({ label: "화상", kind: "crit" });
   if (skill.applySlow) mods.push({ label: "둔화", kind: "info" });
   if (skill.applyIllusion) mods.push({ label: "환각", kind: "info" });
   if (skill.applyGloom) mods.push({ label: "우울", kind: "info" });
   if (skill.applyFear) mods.push({ label: "공포", kind: "crit" });
-  if (skill.ctDelay) mods.push({ label: `CT -${skill.ctDelay}`, kind: "info" });
+  if (skill.ctDelay) mods.push({ label: "행동 지연", kind: "info" });
 
   const minTotal = minMain + assistDamage + collisionDmg;
   const maxTotal = maxMain + assistDamage + collisionDmg;
@@ -1365,10 +1677,11 @@ function computeDamagePreview(attacker, defender, skill, state, overrideAttacker
   const afterHpMax = Math.max(0, defender.hp - minTotal);
   const willKill = afterHp === 0;
   const willBreak = isChargingBoss && !willKill && expectedTotal >= state.telegraph.chargeHp;
-  if (willBreak) mods.push({ label: "BREAK!", kind: "crit" });
+  if (willBreak) mods.push({ label: "BREAK", kind: "crit" });
 
   const counterAllowed = !willKill && canCounterattack(attacker, defender, skill, state, aPos);
   const counterDmg = counterAllowed ? computeCounterDamage(defender, attacker, state, aPos) : 0;
+  if (counterAllowed) mods.push({ label: "반격 주의", kind: "bad" });
 
   return {
     damage: expectedTotal,
@@ -1398,6 +1711,7 @@ function computeDamagePreview(attacker, defender, skill, state, overrideAttacker
     afterHpMin,
     afterHpMax,
     rel,
+    inSmoke,
   };
 }
 
@@ -1476,8 +1790,9 @@ function chooseBestEnemyAction(enemy, state) {
         }
         for (const target of allies) {
           const d = manhattan(pos.gx, pos.gy, target.gx, target.gy);
-          if (d < sk.minRange || d > sk.maxRange) continue;
-          if (sk.type === "phys" && sk.maxRange <= 3 && isCardinalPillarBlocked(pos.gx, pos.gy, target.gx, target.gy)) continue;
+          const bounds = getEffectiveRangeBounds(enemy, sk, pos, target);
+          if (bounds.maxRange < 1 || d < bounds.minRange || d > bounds.maxRange) continue;
+          if (sk.type === "phys" && bounds.maxRange <= 3 && isCardinalPillarBlocked(pos.gx, pos.gy, target.gx, target.gy)) continue;
           const prev = computeDamagePreview(enemy, target, sk, state, pos);
           const expDmg = prev.damage * (prev.hitChance / 100) * (1 + (prev.critChance / 100) * (prev.critMult - 1));
           const killB = prev.willKill ? 280 : 0;
@@ -1524,6 +1839,23 @@ function computeAoEForecastSummary(attacker, skill, tx, ty, state) {
     if (!u) continue;
     if (u.team === attacker.team) allyTargets.push(u);
     else enemyTargets.push(u);
+  }
+
+  if (skill.createSmoke) {
+    return {
+      kind: "aoe",
+      isSmoke: true,
+      aoeTiles,
+      allyTargets,
+      enemyTargets,
+      previews: [],
+      totalDamage: 0,
+      totalMinDamage: 0,
+      totalMaxDamage: 0,
+      killCount: 0,
+      primaryTarget: null,
+      primaryPreview: computeDamagePreview(attacker, attacker, skill, state),
+    };
   }
 
   if (skill.aoe === "single" || skill.aoe === "heal") {
@@ -1588,6 +1920,17 @@ function clampFloatingMenuPos(anchorX, anchorY, menuW, menuH, viewW, viewH, pad 
   return { x: Math.round(x), y: Math.round(y), flipped };
 }
 
+function clampRadialMenuCenter(anchorX, anchorY, halfW, halfH, viewW, viewH, pad = 10, topSafe = 96, bottomSafe = 74) {
+  const minX = pad + halfW;
+  const maxX = Math.max(minX, viewW - pad - halfW);
+  const minY = topSafe + halfH;
+  const maxY = Math.max(minY, viewH - bottomSafe - halfH);
+  return {
+    x: Math.round(clamp(anchorX, minX, maxX)),
+    y: Math.round(clamp(anchorY, minY, maxY)),
+  };
+}
+
 function pickFacingDirectionFromOffset(dx, dy, centerRadius = 18) {
   if (Math.hypot(dx, dy) <= centerRadius) return "center";
   if (dx >= 0 && dy < 0) return "NE";
@@ -1599,21 +1942,25 @@ function pickFacingDirectionFromOffset(dx, dy, centerRadius = 18) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     GRID_SIZE, ELEV, PILLARS, BRAZIERS, SQUAD_DEFS,
-    DIR_ORDER, DIR_VEC, MIRROR_MAP, AFFINITY_DEFS, ARMOR_DEFS, CLASS_DEFS, TRAIT_DEFS, PARTY_ITEMS, SKILLS, DIALOGUES,
+    DIR_ORDER, DIR_VEC, MIRROR_MAP, AFFINITY_DEFS, ARMOR_DEFS, CLASS_DEFS, TRAIT_DEFS,
+    POTION_ITEMS, TOOL_ITEMS, PARTY_ITEMS, SKILLS, DIALOGUES,
     createInitialState, buildZonePreset, isValidCustomDeployPaintTile, toggleCustomDeployTile,
     placeAllyUnit, unplaceAllyUnit, autoFillDeployment,
-    isPillarTile, isHostileOrthogonalTile, getExclusionZoneTiles, canStopOnTile,
+    hasCliffLeap, getUnitMaxClimb, isPillarTile, isHostileOrthogonalTile, getExclusionZoneTiles,
+    isSealedFormationGap, getSealedGapLinks, isTileInSmoke, addSmokeZone, tickSmokeZonesForActor,
+    canStopOnTile, isBlockedForTraversal,
     getSquadLivingUnits, isAnySquadAlerted, checkSquadAlerts, checkSquadClears,
     isCardinalPillarBlocked, isPhalanxShielded, hasAdjacentSameTeam,
     getConditionBand, sampleCondition, adjustCondition, applyNearbyMoraleRally,
     computeUnitResourceCaps, computeUnitRegenRates, computeTurnEndCTRefund,
-    beginUnitTurn, finishUnitTurn, getCTBParticipants, advanceCTBToNextActor, predictTurnOrder,
+    beginUnitTurn, finishUnitTurn, tickUnitStatusesOnTurnEnd, clearSwapWindow, getCTBParticipants, advanceCTBToNextActor, predictTurnOrder,
+    getNearTieSwappableAllies, performAllyCTBSwap, getInterceptableAlliesForEnemy, performEnemyIntercept,
     getStepMoveCost, getEffectiveMove, getReachableTiles, findPath, applyMoveOutcome, lockPreActionMoveAnchor,
-    canUseSkill, getSkillTargetTiles, getAoETiles,
+    canUseSkill, getEffectiveRangeBounds, getSkillTargetTiles, getAoETiles,
     getFacingFromDelta, rotateFacing, getRelativePosition,
     findLinkAssistAlly, canCounterattack, computeCounterDamage, computeKnockbackOutcome,
     computeAffinityMultiplier, computeHitAndCrit, rollSkewedDamage, computeDamagePreview, rollCombatHitOutcome, computeAoEForecastSummary,
-    computePinchCameraState, clampFloatingMenuPos, pickFacingDirectionFromOffset,
+    computePinchCameraState, clampFloatingMenuPos, clampRadialMenuCenter, pickFacingDirectionFromOffset,
     getBossTelegraphTiles, shouldAwakenBoss, checkBattleOutcome, chooseBestEnemyAction,
     getUnitAt, getUnitById, getLivingUnits, getAllAllies,
   };
@@ -1920,21 +2267,17 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const tipValue = document.getElementById("tip-value");
     const tipSub = document.getElementById("tip-sub");
 
-    const unitCmdMenu = document.getElementById("unit-cmd-menu");
-    const cmdAttack = document.getElementById("cmd-attack");
-    const cmdAttackCost = document.getElementById("cmd-attack-cost");
-    const cmdSkillToggle = document.getElementById("cmd-skill-toggle");
-    const cmdSkillArrow = document.getElementById("cmd-skill-arrow");
-    const cmdUltimate = document.getElementById("cmd-ultimate");
-    const cmdUltFill = document.getElementById("cmd-ult-fill");
-    const cmdUltName = document.getElementById("cmd-ult-name");
-    const cmdUltSp = document.getElementById("cmd-ult-sp");
-    const cmdItemToggle = document.getElementById("cmd-item-toggle");
-    const cmdItemArrow = document.getElementById("cmd-item-arrow");
-    const cmdWait = document.getElementById("cmd-wait");
-    const cmdWaitCt = document.getElementById("cmd-wait-ct");
-    const cmdSkillSub = document.getElementById("cmd-skill-sub");
-    const cmdItemSub = document.getElementById("cmd-item-sub");
+    const interceptBar = document.getElementById("intercept-bar");
+    const interceptEnemyLabel = document.getElementById("intercept-enemy-label");
+    const interceptActions = document.getElementById("intercept-actions");
+    const btnInterceptPass = document.getElementById("btn-intercept-pass");
+
+    const hexRadialMenu = document.getElementById("hex-radial-menu");
+    const hexWheelRotor = document.getElementById("hex-wheel-rotor");
+    const hexPetalsLayer = document.getElementById("hex-petals-layer");
+    const hexCenterHub = document.getElementById("hex-center-hub");
+    const hexHubIcon = document.getElementById("hex-hub-icon");
+    const hexHubLabel = document.getElementById("hex-hub-label");
 
     const targetCancelBar = document.getElementById("target-cancel-bar");
     const btnCancelAction = document.getElementById("btn-cancel-action");
@@ -1961,18 +2304,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const fcSkillName = document.getElementById("fc-skill-name");
     const fcAffinityBadge = document.getElementById("fc-affinity-badge");
     const fcKillBadge = document.getElementById("fc-kill-badge");
-    const fcDamage = document.getElementById("fc-damage");
-    const fcSkewWrap = document.getElementById("fc-skew-wrap");
-    const fcSkewMarker = document.getElementById("fc-skew-marker");
-    const fcOddsRow = document.getElementById("fc-odds-row");
-    const fcHit = document.getElementById("fc-hit");
-    const fcCrit = document.getElementById("fc-crit");
-    const fcCounterPill = document.getElementById("fc-counter-pill");
     const fcHpWrap = document.getElementById("fc-hp-wrap");
     const fcHpCurrent = document.getElementById("fc-hp-current");
     const fcHpAfter = document.getElementById("fc-hp-after");
-    const fcHpText = document.getElementById("fc-hp-text");
-    const fcApPill = document.getElementById("fc-ap-pill");
     const fcMods = document.getElementById("fc-mods");
     const fcConfirmRow = document.getElementById("fc-confirm-row");
     const btnFcCancel = document.getElementById("btn-fc-cancel");
@@ -2017,6 +2351,61 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       });
     }
 
+    // ---- v8 Dynamic Inline SVG Tactical Cursors (Walking Boots / Backtrack / Crosshair / Heal / Swap) ----
+    const makeSvgCursor = (svg, hx, hy, fallback = "pointer") =>
+      `url("data:image/svg+xml,${encodeURIComponent(svg.trim())}") ${hx} ${hy}, ${fallback}`;
+
+    const SVG_CURSORS = {
+      walk: makeSvgCursor(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <g fill="#10b981" stroke="#04120c" stroke-width="1.6" stroke-linejoin="round">
+            <ellipse cx="10.5" cy="11.5" rx="3.4" ry="5.5" transform="rotate(-14 10.5 11.5)"/>
+            <ellipse cx="11.8" cy="19.5" rx="2.7" ry="3.1" transform="rotate(-10 11.8 19.5)"/>
+            <ellipse cx="21" cy="15.5" rx="3.4" ry="5.5" transform="rotate(14 21 15.5)"/>
+            <ellipse cx="19.6" cy="23.5" rx="2.7" ry="3.1" transform="rotate(10 19.6 23.5)"/>
+          </g>
+          <path d="M15.5 3.5l3 3.5h-2v3h-2V7h-2l3-3.5z" fill="#fde047" stroke="#070b12" stroke-width="1"/>
+        </svg>`,
+        16, 16, "pointer"
+      ),
+      backtrack: makeSvgCursor(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <g fill="#38bdf8" stroke="#07121e" stroke-width="1.6" stroke-linejoin="round">
+            <ellipse cx="10.5" cy="13.5" rx="3.2" ry="5.1" transform="rotate(-12 10.5 13.5)"/>
+            <ellipse cx="21" cy="17.5" rx="3.2" ry="5.1" transform="rotate(12 21 17.5)"/>
+          </g>
+          <path d="M9 7h8a5 5 0 0 1 0 10h-2" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M12.5 3.5L8 7l4.5 3.5" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`,
+        16, 16, "pointer"
+      ),
+      attack: makeSvgCursor(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="9.5" fill="none" stroke="#070b12" stroke-width="4"/>
+          <circle cx="16" cy="16" r="9.5" fill="none" stroke="#f43f5e" stroke-width="2"/>
+          <path d="M16 3v6M16 23v6M3 16h6M23 16h6" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="2.2" fill="#fde047"/>
+        </svg>`,
+        16, 16, "crosshair"
+      ),
+      heal: makeSvgCursor(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="11" fill="rgba(7,11,18,0.75)" stroke="#34d399" stroke-width="1.8"/>
+          <path d="M16 9v14M9 16h14" stroke="#6ee7b7" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>`,
+        16, 16, "pointer"
+      ),
+      swap: makeSvgCursor(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="11.5" fill="rgba(7,11,18,0.82)" stroke="#34d399" stroke-width="1.8"/>
+          <path d="M10 13h12l-3-3M22 19H10l3 3" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`,
+        16, 16, "pointer"
+      ),
+      grab: "grab",
+      grabbing: "grabbing",
+    };
+
     // ---- Camera & Runtime State ----
     const BASE_TILE_W = 66;
     const BASE_TILE_H = 33;
@@ -2026,10 +2415,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     let difficulty = "standard";
     let battle = createInitialState(difficulty, "south");
-    let flow = "dialogue"; // "dialogue" | "deploy" | "player" | "anim" | "enemy" | "result"
+    let flow = "dialogue"; // "dialogue" | "deploy" | "player" | "intercept" | "anim" | "enemy" | "result"
     let uiMode = "move";   // "move" | "menu" | "target" | "facing"
-    let skillSubOpen = false;
-    let itemSubOpen = false;
     let previewWaitCT = false;
     let deployEditMode = "place"; // "place" | "zone"
     let zoneBrushAction = "add";  // "add" | "erase" | "pan"
@@ -2044,7 +2431,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     let skillTargetTiles = [];
     let hoverTile = null;
     let pendingTarget = null;
+    let pendingIntercept = null;  // { enemy, enemyPreCt, enemyPostSubCt, allies }
     let facingHoverDir = null;
+    let isWalkingAnim = false;
+    let lastCursorMode = "";
+    const hexMenu = { open: false, pinned: false, ring: "root", openTimer: null, closeTimer: null, overMenu: false };
     let unitVis = {};
     let popups = [];
     let vfx = [];
@@ -2260,16 +2651,73 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
     }
 
+    function clearHexTimers() {
+      if (hexMenu.openTimer) { clearTimeout(hexMenu.openTimer); hexMenu.openTimer = null; }
+      if (hexMenu.closeTimer) { clearTimeout(hexMenu.closeTimer); hexMenu.closeTimer = null; }
+    }
+
+    function setCanvasCursorMode(mode) {
+      if (lastCursorMode === mode) return;
+      lastCursorMode = mode;
+      canvas.dataset.cursorMode = mode;
+      canvas.style.cursor = SVG_CURSORS[mode] || "grab";
+    }
+
+    function updateCanvasCursor() {
+      if (isDraggingCam) { setCanvasCursorMode("grabbing"); return; }
+      if (isWalkingAnim) { setCanvasCursorMode("walk"); return; }
+      const u = getActiveUnit();
+      if (flow === "intercept" && hoverTile && pendingIntercept) {
+        const occ = getUnitAt(battle, hoverTile.gx, hoverTile.gy);
+        if (occ && pendingIntercept.allies.some((a) => a.id === occ.id)) {
+          setCanvasCursorMode("swap");
+          return;
+        }
+      }
+      if (flow === "player" && u && u.team === "ally" && hoverTile) {
+        if (uiMode === "target") {
+          const act = getSelectedAction();
+          if (act && isValidActionTarget(u, act, hoverTile.gx, hoverTile.gy)) {
+            const isFriendly = act.type === "heal" || act.type === "buff" || act.type === "aegis" || act.type === "item";
+            setCanvasCursorMode(isFriendly ? "heal" : "attack");
+            return;
+          }
+        } else if (uiMode === "move" || uiMode === "menu") {
+          if (directAttackTargets.some((e) => e.gx === hoverTile.gx && e.gy === hoverTile.gy)) {
+            setCanvasCursorMode("attack");
+            return;
+          }
+          const occ = getUnitAt(battle, hoverTile.gx, hoverTile.gy);
+          if (occ && occ.team === "ally" && occ.id !== u.id) {
+            const swappable = getNearTieSwappableAllies(u, battle, 12);
+            if (swappable.some((a) => a.id === occ.id)) {
+              setCanvasCursorMode("swap");
+              return;
+            }
+          }
+          const reach = reachableTiles.find((t) => t.gx === hoverTile.gx && t.gy === hoverTile.gy);
+          if (reach) {
+            setCanvasCursorMode(reach.isBacktrack ? "backtrack" : "walk");
+            return;
+          }
+        }
+      }
+      setCanvasCursorMode("grab");
+    }
+
     function initVisuals() {
       unitVis = {};
       for (const u of battle.units) ensureUnitVis(u);
       popups = []; vfx = []; tileFlashes = []; animQueue = [];
       selectedSkillId = null; selectedItemId = null; inspectedUnitId = null;
       reachableTiles = []; directAttackTargets = []; skillTargetTiles = [];
-      hoverTile = null; pendingTarget = null; facingHoverDir = null;
-      uiMode = "move"; skillSubOpen = false; itemSubOpen = false; previewWaitCT = false;
+      hoverTile = null; pendingTarget = null; pendingIntercept = null; facingHoverDir = null;
+      uiMode = "move"; previewWaitCT = false; isWalkingAnim = false;
+      clearHexTimers();
+      hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root"; hexMenu.overMenu = false;
       bannerTimer = 0; shakeTimer = 0; dimLevel = 0; hitStopTimer = 0;
       hideMetricTip(true);
+      setCanvasCursorMode("grab");
       sfx.setIntense(false);
     }
 
@@ -2371,7 +2819,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     // ---- Dialogue ----
     function startDialogue(script, onComplete) {
       dlgScript = script; dlgIdx = 0; dlgCharCount = 0; dlgCharTimer = 0; dlgOnComplete = onComplete;
-      flow = "dialogue"; uiMode = "move"; skillSubOpen = false; itemSubOpen = false; pendingTarget = null;
+      flow = "dialogue"; uiMode = "move"; pendingTarget = null; pendingIntercept = null;
+      clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
       inspectedUnitId = null; hideMetricTip(true);
       deployTray.classList.add("hidden");
       dialogueOverlay.classList.remove("dialogue-hidden", "pointer-events-none");
@@ -2410,7 +2859,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     // ---- Deploy -> CTB Battle Start ----
     function enterDeployPhase() {
       flow = "deploy"; battle.phase = "deploy"; deployEditMode = "place"; zoneBrushAction = "add";
-      uiMode = "move"; skillSubOpen = false; itemSubOpen = false; pendingTarget = null; inspectedUnitId = null;
+      uiMode = "move"; pendingTarget = null; pendingIntercept = null; inspectedUnitId = null;
+      clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
       mobileMinimapOpen = false; syncMinimapDrawer();
       deployTray.classList.remove("hidden");
       selectedUnitId = "shield"; selectedSkillId = null; selectedItemId = null;
@@ -2428,7 +2878,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       sfx.unlock(); sfx.playTick(760, 0.06, 0.07); haptic(18);
       deployTray.classList.add("hidden");
       deployEditMode = "place";
-      pendingTarget = null; uiMode = "move"; skillSubOpen = false; itemSubOpen = false; inspectedUnitId = null;
+      pendingTarget = null; pendingIntercept = null; uiMode = "move"; inspectedUnitId = null;
+      clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
       mobileMinimapOpen = false; syncMinimapDrawer();
 
       const alerted = checkSquadAlerts(battle);
@@ -2441,7 +2892,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       startNextCTBTurn();
     }
 
-    // ---- Individual CTB Turn Engine ----
+    // ---- Individual CTB Turn Engine (with Near-Tie Ally Swap & Enemy Initiative Intercept) ----
     function startNextCTBTurn() {
       const outcome = checkBattleOutcome(battle);
       if (outcome !== "ongoing") { triggerOutcome(outcome); return; }
@@ -2449,31 +2900,100 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const actor = advanceCTBToNextActor(battle);
       if (!actor) { triggerOutcome("defeat"); return; }
 
-      beginUnitTurn(actor, battle);
       selectedUnitId = actor.id;
       selectedSkillId = null;
       selectedItemId = null;
       pendingTarget = null;
-      skillSubOpen = false;
-      itemSubOpen = false;
+      pendingIntercept = null;
+      clearHexTimers();
+      hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
       previewWaitCT = false;
       facingHoverDir = null;
+
+      // v8 Enemy Initiative Intercept Check (<= 8 CT gap -> let player jump in with fatigue!)
+      if (actor.team === "enemy" && actor.brokenTurns <= 0) {
+        const interceptors = getInterceptableAlliesForEnemy(actor, battle, battle.turnStartPreCt, 8);
+        if (interceptors.length > 0) {
+          const postSubCt = actor.ct;
+          actor.ct = battle.turnStartPreCt; // Keep enemy at pre-turn CT until player decides
+          pendingIntercept = { enemy: actor, enemyPreCt: battle.turnStartPreCt, enemyPostSubCt: postSubCt, allies: interceptors };
+          flow = "intercept";
+          reachableTiles = []; directAttackTargets = []; skillTargetTiles = [];
+          focusCameraOnTile(actor.gx, actor.gy, false);
+          sfx.playTick(760, 0.05, 0.05);
+          updateHUD();
+          return;
+        }
+      }
+
+      const turnInfo = beginUnitTurn(actor, battle);
 
       if (shouldAwakenBoss(battle)) {
         battle.bossAwakened = true; sfx.setIntense(true);
         const boss = getUnitById(battle, "boss");
         if (boss) focusCameraOnTile(boss.gx, boss.gy, false);
-        startDialogue(DIALOGUES.bossPhase2, () => enterActorTurn(actor));
+        startDialogue(DIALOGUES.bossPhase2, () => enterActorTurn(actor, turnInfo));
         return;
       }
 
-      enterActorTurn(actor);
+      enterActorTurn(actor, turnInfo);
     }
 
-    function enterActorTurn(actor) {
+    function resolveEnemyIntercept(chosenAllyId = null) {
+      if (flow !== "intercept" || !pendingIntercept) return;
+      const { enemy, enemyPreCt, enemyPostSubCt, allies } = pendingIntercept;
+      pendingIntercept = null;
+
+      if (chosenAllyId) {
+        const ally = allies.find((a) => a.id === chosenAllyId);
+        if (ally) {
+          const res = performEnemyIntercept(battle, enemy, ally, enemyPreCt);
+          if (res) {
+            selectedUnitId = ally.id;
+            sfx.playTick(840, 0.055, 0.06); haptic(14);
+            addPopup(ally.gx, ally.gy, "⚡ 선공! (피로)", "#f59e0b", true, 0, -84);
+            enterActorTurn(ally, res.turnInfo);
+            return;
+          }
+        }
+      }
+
+      // Pass -> let enemy take its turn normally
+      enemy.ct = enemyPostSubCt;
+      battle.activeUnitId = enemy.id;
+      battle.phase = "enemy";
+      const turnInfo = beginUnitTurn(enemy, battle);
+      enterActorTurn(enemy, turnInfo);
+    }
+
+    function handleAllyCTBSwapUI(targetAllyId) {
+      if (flow !== "player") return false;
+      const res = performAllyCTBSwap(battle, targetAllyId);
+      if (!res) return false;
+      selectedUnitId = res.nextActor.id;
+      selectedSkillId = null; selectedItemId = null; pendingTarget = null;
+      clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
+      uiMode = "move"; previewWaitCT = false; facingHoverDir = null;
+      sfx.playTick(780, 0.05, 0.05); haptic(10);
+      addPopup(res.nextActor.gx, res.nextActor.gy, "⇄ 순서 교대", "#34d399", false, 0, -78);
+      enterActorTurn(res.nextActor, res.turnInfo);
+      return true;
+    }
+
+    function enterActorTurn(actor, turnInfo = null) {
       if (!actor || actor.hp <= 0) { startNextCTBTurn(); return; }
       ctbStrip.scrollLeft = 0;
       focusCameraOnTile(actor.gx, actor.gy, false);
+
+      if (turnInfo && turnInfo.regenHeal > 0) {
+        sfx.playHeal();
+        spawnHealVFX(actor.gx, actor.gy, "#34d399");
+        addPopup(actor.gx, actor.gy, `+${turnInfo.regenHeal} 재생`, "#34d399", false, 0, -86);
+      }
+      if (turnInfo && turnInfo.burnDmg > 0) {
+        setUnitPose(actor.id, "hit", 0.22);
+        addPopup(actor.gx, actor.gy, `-${turnInfo.burnDmg} 화상`, "#fb923c", false, 0, -98);
+      }
 
       if (actor.brokenTurns > 0) {
         flow = "anim"; reachableTiles = []; directAttackTargets = []; skillTargetTiles = [];
@@ -2511,7 +3031,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
       flow = "player"; battle.phase = "player";
       selectedSkillId = null; selectedItemId = null; pendingTarget = null;
-      skillSubOpen = false; itemSubOpen = false; facingHoverDir = null; previewWaitCT = false;
+      clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
+      facingHoverDir = null; previewWaitCT = false;
 
       if (actor.mv >= 7 || canAffordAnyAction(actor)) {
         uiMode = "move";
@@ -2529,26 +3050,89 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
     }
 
-    function openUnitCommandMenu(openSkills = false, openItems = false) {
+    function triggerHexWhirl(direction = "in") {
+      hexWheelRotor.classList.remove("hex-whirl-in", "hex-whirl-back");
+      void hexWheelRotor.offsetWidth;
+      hexWheelRotor.classList.add(direction === "back" ? "hex-whirl-back" : "hex-whirl-in");
+    }
+
+    function openHexMenu(ring = "root", pinned = true) {
       const u = getActiveUnit();
       if (flow !== "player" || !u || u.team !== "ally" || !u.placed) return;
+      clearHexTimers();
       dismissPhaseBanner();
+      const wasOpen = hexMenu.open;
+      const prevRing = hexMenu.ring;
+      hexMenu.open = true;
+      hexMenu.pinned = pinned || ring !== "root";
+      hexMenu.ring = ring;
       uiMode = "menu";
       selectedSkillId = null;
       selectedItemId = null;
       pendingTarget = null;
       facingHoverDir = null;
-      skillSubOpen = openSkills;
-      itemSubOpen = openItems;
       recomputeHighlights();
       updateHUD();
+      if (wasOpen && prevRing !== ring) {
+        triggerHexWhirl(ring === "root" ? "back" : "in");
+      }
+    }
+
+    function closeHexMenu() {
+      clearHexTimers();
+      if (!hexMenu.open && uiMode !== "menu") return;
+      hexMenu.open = false;
+      hexMenu.pinned = false;
+      hexMenu.ring = "root";
+      hexMenu.overMenu = false;
+      previewWaitCT = false;
+      if (uiMode === "menu") uiMode = "move";
+      recomputeHighlights();
+      updateHUD();
+    }
+
+    function switchHexRing(nextRing) {
+      if (flow !== "player") return;
+      const prev = hexMenu.ring;
+      if (prev === nextRing) return;
+      hexMenu.ring = nextRing;
+      hexMenu.pinned = true;
+      hexMenu.open = true;
+      uiMode = "menu";
+      previewWaitCT = false;
+      renderHexRadialMenu();
+      triggerHexWhirl(nextRing === "root" ? "back" : "in");
+    }
+
+    function scheduleHexOpen() {
+      if (hexMenu.open || hexMenu.openTimer || flow !== "player" || uiMode !== "move") return;
+      hexMenu.openTimer = setTimeout(() => {
+        hexMenu.openTimer = null;
+        if (flow === "player" && uiMode === "move" && !isDraggingCam) {
+          openHexMenu("root", false);
+        }
+      }, 210);
+    }
+
+    function scheduleHexClose() {
+      if (!hexMenu.open || hexMenu.pinned || hexMenu.ring !== "root" || hexMenu.closeTimer) return;
+      hexMenu.closeTimer = setTimeout(() => {
+        hexMenu.closeTimer = null;
+        if (hexMenu.open && !hexMenu.pinned && !hexMenu.overMenu && hexMenu.ring === "root") {
+          closeHexMenu();
+        }
+      }, 220);
     }
 
     function enterActionTargeting(action) {
       const u = getActiveUnit();
       if (flow !== "player" || !u || !action) return;
+      clearHexTimers();
       dismissPhaseBanner();
-      if (action.type === "item") {
+      hexMenu.open = false;
+      hexMenu.pinned = false;
+      hexMenu.ring = "root";
+      if (action.type === "item" || action.type === "tool") {
         selectedItemId = action.id;
         selectedSkillId = null;
       } else {
@@ -2556,8 +3140,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         selectedItemId = null;
       }
       uiMode = "target";
-      skillSubOpen = false;
-      itemSubOpen = false;
       pendingTarget = null;
       facingHoverDir = null;
       previewWaitCT = false;
@@ -2574,14 +3156,14 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     function enterFacingSelection() {
       const u = getActiveUnit();
       if (flow !== "player" || !u || u.team !== "ally" || !u.placed) return;
+      clearHexTimers();
       dismissPhaseBanner();
+      hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
       facingBeforeWait = u.facing;
       uiMode = "facing";
       selectedSkillId = null;
       selectedItemId = null;
       pendingTarget = null;
-      skillSubOpen = false;
-      itemSubOpen = false;
       previewWaitCT = true;
       facingHoverDir = u.facing;
       recomputeHighlights();
@@ -2593,7 +3175,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (u && facingBeforeWait) u.facing = facingBeforeWait;
       facingHoverDir = null;
       previewWaitCT = false;
-      openUnitCommandMenu(false, false);
+      openHexMenu("root", true);
     }
 
     function commitWaitWithFacing(dir) {
@@ -2601,7 +3183,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (flow !== "player" || !u || u.team !== "ally") return;
       const res = finishUnitTurn(u, battle, dir);
       selectedSkillId = null; selectedItemId = null; pendingTarget = null;
-      uiMode = "move"; skillSubOpen = false; itemSubOpen = false; facingHoverDir = null; previewWaitCT = false;
+      clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
+      uiMode = "move"; facingHoverDir = null; previewWaitCT = false;
       sfx.playTick(520, 0.05, 0.05); haptic(10);
 
       if (res.ctBonus > 0) addPopup(u.gx, u.gy, `+${res.ctBonus} CT ⏩`, "#38bdf8", false, 0, -76);
@@ -2630,16 +3213,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (uiMode === "target") {
         const act = getSelectedAction();
         if (act) skillTargetTiles = getSkillTargetTiles(u, act);
-      } else if (uiMode === "move") {
+      } else if (uiMode === "move" || uiMode === "menu") {
+        // Keep reachable tiles highlighted even while hover-bloom hex menu is open so moving takes 1 click!
         reachableTiles = getReachableTiles(u, battle);
-        const basic = u.skills[0];
-        if (basic && canUseSkill(u, basic)) {
-          for (const t of getSkillTargetTiles(u, basic)) {
-            const enemy = getUnitAt(battle, t.gx, t.gy);
-            if (enemy && enemy.team === "enemy") directAttackTargets.push(enemy);
-          }
-        }
-      } else if (uiMode === "menu") {
         const basic = u.skills[0];
         if (basic && canUseSkill(u, basic)) {
           for (const t of getSkillTargetTiles(u, basic)) {
@@ -2718,13 +3294,47 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       ctbScrollObserver.observe(last);
     }
 
+    function renderInterceptBar() {
+      const show = flow === "intercept" && Boolean(pendingIntercept);
+      interceptBar.classList.toggle("intercept-hidden", !show);
+      if (!show) return;
+
+      interceptEnemyLabel.textContent = `${pendingIntercept.enemy.name} 선공`;
+      interceptActions.innerHTML = "";
+      for (const ally of pendingIntercept.allies) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tac-btn tac-chamfer px-2.5 py-1 bg-amber-500/20 border border-amber-400/80 text-xs font-extrabold text-amber-200 cursor-pointer whitespace-nowrap shrink-0";
+        btn.textContent = `⚡ ${ally.name} 끼어들기 (피로)`;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation(); sfx.unlock();
+          resolveEnemyIntercept(ally.id);
+        });
+        interceptActions.appendChild(btn);
+      }
+    }
+
     function renderCTBRibbon() {
-      const showRibbon = flow === "player" || flow === "anim" || flow === "enemy";
+      const showRibbon = flow === "player" || flow === "intercept" || flow === "anim" || flow === "enemy";
       ctbTimelineShell.classList.toggle("hidden", !showRibbon);
       if (!showRibbon) return;
 
       const savedScroll = ctbStrip.scrollLeft;
       const timeline = predictTurnOrder(battle, 18, previewWaitCT);
+      const activeActor = getActiveUnit();
+      const swappableIds = new Set(
+        (flow === "player" && activeActor && activeActor.team === "ally")
+          ? getNearTieSwappableAllies(activeActor, battle, 12).map((a) => a.id)
+          : []
+      );
+      const interceptIds = new Set(
+        (flow === "intercept" && pendingIntercept)
+          ? pendingIntercept.allies.map((a) => a.id)
+          : []
+      );
+      const seenSwapBadge = new Set();
+      const seenIntBadge = new Set();
+
       ctbStrip.innerHTML = "";
 
       timeline.forEach((item, idx) => {
@@ -2733,18 +3343,27 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         const isEnemy = item.team === "enemy";
         const sqColor = isEnemy ? (battle.squads[item.squadId]?.color || "#f43f5e") : "#38bdf8";
         const isInspected = inspectedUnitId === u.id;
+        const canSwapHere = !item.isCurrent && swappableIds.has(u.id) && !seenSwapBadge.has(u.id);
+        if (canSwapHere) seenSwapBadge.add(u.id);
+        const canInterceptHere = !item.isCurrent && interceptIds.has(u.id) && !seenIntBadge.has(u.id);
+        if (canInterceptHere) seenIntBadge.add(u.id);
 
         const btn = document.createElement("button");
         btn.type = "button";
         btn.setAttribute("role", "listitem");
-        btn.setAttribute("aria-label", `${idx + 1}순위 ${u.name}`);
+        btn.dataset.unitId = u.id;
+        if (canSwapHere) btn.dataset.ctbSwap = "true";
+        if (canInterceptHere) btn.dataset.ctbIntercept = "true";
+        btn.setAttribute("aria-label", canSwapHere ? `${u.name} 순서 교대` : canInterceptHere ? `${u.name} 선공 끼어들기` : `${idx + 1}순위 ${u.name}`);
         btn.className = `ctb-slot tac-chamfer relative p-0.5 border overflow-hidden cursor-pointer bg-[#0a0f18] ${
           item.isCurrent ? "ctb-slot-active bg-[#f2c94c]/25"
+            : canInterceptHere ? "ctb-slot-intercept bg-amber-500/20"
+            : canSwapHere ? "ctb-slot-swap bg-emerald-500/20"
             : item.isPreviewActive ? "ctb-slot-preview bg-[#38bdf8]/25"
             : isInspected ? "border-white bg-slate-800/90"
             : "border-slate-700/90"
         }`;
-        if (!item.isCurrent && !item.isPreviewActive && !isInspected) {
+        if (!item.isCurrent && !item.isPreviewActive && !isInspected && !canSwapHere && !canInterceptHere) {
           btn.style.borderBottomColor = sqColor;
           btn.style.borderBottomWidth = "2px";
         }
@@ -2752,17 +3371,32 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         const rankText = item.isCurrent ? "▶" : item.isPreviewActive ? "⏩" : `${idx + 1}`;
         const rankBg = item.isCurrent ? "bg-[#f2c94c] text-[#070b12]" : item.isPreviewActive ? "bg-[#38bdf8] text-[#070b12]" : (isEnemy ? "bg-rose-950/90 text-rose-200" : "bg-slate-900/90 text-slate-200");
 
+        const cornerBadge = canInterceptHere
+          ? `<span class="absolute top-0 right-0 px-1 py-[1px] bg-amber-400 text-[#070b12] text-[9px] font-black leading-none">⚡</span>`
+          : canSwapHere
+          ? `<span class="absolute top-0 right-0 px-1 py-[1px] bg-[#10b981] text-[#04120c] text-[9px] font-black leading-none">⇄</span>`
+          : (isEnemy && item.squadId ? `<span class="absolute top-0 right-0 w-2 h-2 rounded-bl" style="background:${sqColor}"></span>` : "");
+
         btn.innerHTML = `
           <img src="${ASSETS.portraits[item.portraitKey] || ""}" alt="" style="${imgFilter}" class="w-full h-full object-cover object-top" />
           <span class="absolute top-0 left-0 px-1 py-[1px] text-[9px] font-mono font-black leading-none ${rankBg}">${rankText}</span>
-          ${isEnemy && item.squadId ? `<span class="absolute top-0 right-0 w-2 h-2 rounded-bl" style="background:${sqColor}"></span>` : ""}
+          ${cornerBadge}
           <div class="absolute inset-x-0 bottom-0 h-[3px] bg-black/85">
             <div class="h-full ${isEnemy ? "bg-[#f43f5e]" : "bg-[#10b981]"}" style="width:${Math.max(0, (u.hp / u.maxHp) * 100)}%"></div>
           </div>
         `;
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
-          sfx.unlock(); sfx.playTick(660, 0.04, 0.04); haptic(8);
+          sfx.unlock();
+          if (canInterceptHere) {
+            resolveEnemyIntercept(u.id);
+            return;
+          }
+          if (canSwapHere) {
+            handleAllyCTBSwapUI(u.id);
+            return;
+          }
+          sfx.playTick(660, 0.04, 0.04); haptic(8);
           openInspectSheet(u.id, true);
         });
         ctbStrip.appendChild(btn);
@@ -2784,6 +3418,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     function collectUnitStatusBadges(u) {
       const out = [];
       if (u.placed && isPhalanxShielded(u, battle)) out.push({ t: "방진", c: "text-[#38bdf8] border-[#38bdf8]/50" });
+      if (u.regenTurns > 0) out.push({ t: `재생${u.regenTurns}`, c: "text-[#34d399] border-[#34d399]/60" });
+      if (u.burnTurns > 0) out.push({ t: `화상${u.burnTurns}`, c: "text-[#fb923c] border-[#fb923c]/60" });
       if (u.guardTurns > 0) out.push({ t: `철벽${u.guardTurns}`, c: "text-[#38bdf8] border-[#38bdf8]/50" });
       if (u.atkBuffTurns > 0) out.push({ t: `강화${u.atkBuffTurns}`, c: "text-[#34d399] border-[#34d399]/50" });
       if (u.fervorTurns > 0) out.push({ t: `고양${u.fervorTurns}`, c: "text-[#fde047] border-[#fde047]/60" });
@@ -3000,94 +3636,210 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
     }
 
-    // ---- Floating Contextual Command Menu (공격 / 기술 / ★초필살 / 아이템 / 대기 +CT) ----
-    function renderFloatingCommandMenu() {
+    // ---- v8 Character-Centered 6-Petal Hexagonal Radial Menu (Hover-Bloom + Spin-Morph Sub-Rings) ----
+    function getRootPetalIconSvg(kind) {
+      if (kind === "attack") return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3l2 2-9.5 9.5L4 16l1.5-3.5L15 3z"/></svg>`;
+      if (kind === "skills") return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2l2.2 5.8L18 10l-5.8 2.2L10 18l-2.2-5.8L2 10l5.8-2.2z"/></svg>`;
+      if (kind === "tools") return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="10" cy="11.5" r="5"/><path d="M10 6.5V3.5M10 3.5l2.5-1.5"/></svg>`;
+      if (kind === "wait") return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M10 3l3 3-3 3M10 17l-3-3 3-3M3 10l3-3v6zM17 10l-3-3v6z"/></svg>`;
+      if (kind === "potions") return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M8 3h4v3l3 4.5a4 4 0 0 1-3.3 6.2H8.3A4 4 0 0 1 5 10.5L8 6V3z"/></svg>`;
+      return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="10" cy="7" r="3"/><path d="M4.5 16.5c1-3 3-4.5 5.5-4.5s4.5 1.5 5.5 4.5"/></svg>`;
+    }
+
+    function getToolIconSvg(tool) {
+      if (tool.createSmoke) return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5.5 14a3.5 3.5 0 0 1 .4-7 4.5 4.5 0 0 1 8.4 1.2A3 3 0 0 1 15 14H5.5z"/></svg>`;
+      if (tool.applyBurn) return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M10.5 2.5c2 2.5 4.5 4.5 4.5 8a5 5 0 1 1-10 0c0-2.1 1.1-3.9 2.3-5.2.3 1.5 1.2 2.2 1.8 2.2.2-2.2 1-3.8 1.4-5z"/></svg>`;
+      return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="2.5" width="8" height="15" rx="1"/><path d="M10 5.5v9M7.5 9h5"/></svg>`;
+    }
+
+    function renderHexRadialMenu() {
       const u = getActiveUnit();
-      const visible = flow === "player" && uiMode === "menu" && u && u.team === "ally" && u.placed;
-      unitCmdMenu.classList.toggle("cmd-hidden", !visible);
+      const visible = flow === "player" && hexMenu.open && u && u.team === "ally" && u.placed;
+      hexRadialMenu.classList.toggle("hex-hidden", !visible);
       if (!visible) return;
 
-      const basic = u.skills[0];
-      const canBasic = Boolean(basic && canUseSkill(u, basic) && directAttackTargets.length > 0);
-      cmdAttack.disabled = !canBasic;
-      cmdAttackCost.textContent = basic ? `${basic.apCost} AP` : "";
+      hexRadialMenu.dataset.ring = hexMenu.ring;
+      hexPetalsLayer.innerHTML = "";
 
-      const ult = u.skills[u.skills.length - 1];
-      const ultReady = Boolean(ult && canUseSkill(u, ult));
-      cmdUltimate.disabled = !ultReady;
-      cmdUltimate.classList.toggle("cmd-ult-ready", ultReady);
-      cmdUltName.textContent = ult ? ult.name.replace(/^[^·]+·\s*/, "") : "초필살";
-      cmdUltSp.textContent = u.sp >= (ult?.spCost || 100) ? `${ult.apCost} AP` : `${u.sp}%`;
-      cmdUltFill.style.width = `${Math.min(100, u.sp)}%`;
+      const isCompact = view.w <= 520 || view.h <= 500;
+      const boxSize = isCompact ? 196 : 224;
+      const center = boxSize / 2;
+      const rootRadius = isCompact ? 71 : 82;
+      const subRadius = isCompact ? 72 : 84;
 
-      const { ctBonus } = computeTurnEndCTRefund(u);
-      cmdWaitCt.textContent = `+${ctBonus} CT`;
+      if (hexMenu.ring === "root") {
+        hexHubIcon.textContent = "✦";
+        hexHubLabel.textContent = "닫기";
+        hexCenterHub.setAttribute("aria-label", "메뉴 닫기");
 
-      // Tactical Skills Sub-Blades (u.skills.slice(1, -1) — supports Seorin's 3 tactical skills!)
-      cmdSkillSub.classList.toggle("hidden", !skillSubOpen);
-      cmdSkillSub.classList.toggle("flex", skillSubOpen);
-      if (skillSubOpen) {
-        cmdSkillSub.innerHTML = "";
-        for (const sk of u.skills.slice(1, -1)) {
-          const usable = canUseSkill(u, sk);
-          const alreadyUsed = (u.usedSkillsThisTurn || []).includes(sk.id);
-          const aff = AFFINITY_DEFS[sk.affinity || "slash"] || AFFINITY_DEFS.slash;
-          const b = document.createElement("button");
-          b.type = "button";
-          b.disabled = !usable;
-          b.className = "cmd-blade";
-          b.style.borderLeftColor = aff.color;
-          b.innerHTML = `
-            <span class="flex items-center gap-1.5 min-w-0">
-              <span style="color:${aff.color}">${getSkillShapeSvg(sk)}</span>
-              <span class="text-xs font-bold whitespace-nowrap text-white truncate">${sk.name}</span>
+        const basic = u.skills[0];
+        const canBasic = Boolean(basic && canUseSkill(u, basic) && directAttackTargets.length > 0);
+        const ult = u.skills[u.skills.length - 1];
+        const ultReady = Boolean(ult && canUseSkill(u, ult));
+        const hasAnyPotion = POTION_ITEMS.some((it) => (battle.items[it.id] || 0) > 0 && (u.ap || 0) >= it.apCost);
+        const hasAnyTool = TOOL_ITEMS.some((it) => (battle.items[it.id] || 0) > 0 && (u.ap || 0) >= it.apCost);
+        const { ctBonus } = computeTurnEndCTRefund(u);
+
+        const slots = [
+          {
+            id: "hex-btn-attack", angle: -90, label: "공격", sub: basic ? `${basic.apCost}AP` : "",
+            accent: "#f43f5e", icon: getRootPetalIconSvg("attack"), disabled: !canBasic,
+            onClick: () => { if (canBasic) { sfx.playTick(720, 0.04, 0.05); haptic(10); enterActionTargeting(basic); } },
+          },
+          {
+            id: "hex-btn-skills", angle: -30, label: ultReady ? "★기술" : "기술", sub: ultReady ? "초필살!" : `${u.sp}%`,
+            accent: ultReady ? "#f2c94c" : "#38bdf8", icon: getRootPetalIconSvg("skills"), disabled: false, glow: ultReady,
+            onClick: () => { sfx.playTick(680, 0.04, 0.05); haptic(8); switchHexRing("skills"); },
+          },
+          {
+            id: "hex-btn-tools", angle: 30, label: "도구", sub: hasAnyTool ? "전술" : "없음",
+            accent: "#f59e0b", icon: getRootPetalIconSvg("tools"), disabled: false,
+            onClick: () => { sfx.playTick(660, 0.04, 0.045); haptic(8); switchHexRing("tools"); },
+          },
+          {
+            id: "hex-btn-wait", angle: 90, label: "대기", sub: `+${ctBonus}CT`,
+            accent: "#94a3b8", icon: getRootPetalIconSvg("wait"), disabled: false,
+            onEnter: () => { if (flow === "player") { previewWaitCT = true; renderCTBRibbon(); } },
+            onLeave: () => { if (uiMode !== "facing") { previewWaitCT = false; renderCTBRibbon(); } },
+            onClick: () => { sfx.playTick(560, 0.04, 0.045); haptic(8); enterFacingSelection(); },
+          },
+          {
+            id: "hex-btn-potions", angle: 150, label: "물약", sub: hasAnyPotion ? "회복" : "없음",
+            accent: "#10b981", icon: getRootPetalIconSvg("potions"), disabled: false,
+            onClick: () => { sfx.playTick(660, 0.04, 0.045); haptic(8); switchHexRing("potions"); },
+          },
+          {
+            id: "hex-btn-info", angle: -150, label: "정보", sub: inspectedUnitId === u.id ? "열림" : "상세",
+            accent: "#a5b4fc", icon: getRootPetalIconSvg("info"), disabled: false,
+            onClick: () => {
+              sfx.playTick(620, 0.04, 0.04); haptic(8);
+              if (inspectedUnitId === u.id) closeInspectSheet();
+              else openInspectSheet(u.id, false);
+            },
+          },
+        ];
+
+        for (const s of slots) {
+          const rad = (s.angle * Math.PI) / 180;
+          const x = center + Math.cos(rad) * rootRadius;
+          const y = center + Math.sin(rad) * rootRadius;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.id = s.id;
+          btn.setAttribute("role", "menuitem");
+          btn.disabled = Boolean(s.disabled);
+          btn.className = `hex-petal${s.glow ? " hex-petal-glow" : ""}`;
+          btn.style.left = `${x.toFixed(1)}px`;
+          btn.style.top = `${y.toFixed(1)}px`;
+          btn.style.setProperty("--petal-accent", s.accent);
+          btn.innerHTML = `
+            <span class="flex items-center gap-1 text-[11px] font-extrabold leading-none whitespace-nowrap" style="color:${s.glow ? "#fde047" : "#f8fafc"}">
+              <span style="color:${s.accent}">${s.icon}</span>
+              <span>${s.label}</span>
             </span>
-            <span class="flex items-center gap-1 shrink-0 font-mono text-[10px] tabular-nums">
-              <span class="px-1 py-0.5 bg-slate-800/90 text-slate-300">${alreadyUsed ? "완료" : getSkillShortTag(sk)}</span>
-              <span class="font-bold text-[#7dd3fc]">${sk.apCost}</span>
-            </span>
+            <span class="font-mono text-[9px] font-bold leading-none tabular-nums" style="color:${s.glow ? "#fde047" : "#94a3b8"}">${s.sub}</span>
           `;
-          b.addEventListener("click", (e) => {
+          if (s.onEnter) btn.addEventListener("pointerenter", s.onEnter);
+          if (s.onLeave) btn.addEventListener("pointerleave", s.onLeave);
+          btn.addEventListener("click", (e) => {
             e.stopPropagation(); sfx.unlock();
-            if (!usable) return;
-            haptic(10); sfx.playTick(720, 0.045, 0.05);
-            enterActionTargeting(sk);
+            if (!btn.disabled) s.onClick();
           });
-          cmdSkillSub.appendChild(b);
+          hexPetalsLayer.appendChild(btn);
         }
-      }
+      } else {
+        hexHubIcon.textContent = "↩";
+        hexHubLabel.textContent = "상위";
+        hexCenterHub.setAttribute("aria-label", "상위 6각 메뉴로 돌아가기");
 
-      // Party Consumable Items Sub-Blades
-      cmdItemSub.classList.toggle("hidden", !itemSubOpen);
-      cmdItemSub.classList.toggle("flex", itemSubOpen);
-      if (itemSubOpen) {
-        cmdItemSub.innerHTML = "";
-        for (const it of PARTY_ITEMS) {
-          const qty = battle.items[it.id] || 0;
-          const usable = qty > 0 && (u.ap || 0) >= it.apCost;
-          const b = document.createElement("button");
-          b.type = "button";
-          b.disabled = !usable;
-          b.className = "cmd-blade";
-          b.style.borderLeftColor = "#10b981";
-          b.innerHTML = `
-            <span class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[#34d399]">${getSkillShapeSvg(it)}</span>
-              <span class="text-xs font-bold whitespace-nowrap text-white">${it.name}</span>
-            </span>
-            <span class="flex items-center gap-1 shrink-0 font-mono text-[10px] tabular-nums">
-              <span class="px-1 py-0.5 bg-slate-800/90 text-emerald-300">×${qty}</span>
-              <span class="font-bold text-[#7dd3fc]">${it.apCost}</span>
-            </span>
-          `;
-          b.addEventListener("click", (e) => {
-            e.stopPropagation(); sfx.unlock();
-            if (!usable) return;
-            haptic(10); sfx.playTick(700, 0.045, 0.05);
-            enterActionTargeting(it);
+        let entries = [];
+        if (hexMenu.ring === "skills") {
+          // Includes ALL tactical skills AND the character's ★Ultimate!
+          entries = u.skills.slice(1).map((sk) => {
+            const usable = canUseSkill(u, sk);
+            const alreadyUsed = (u.usedSkillsThisTurn || []).includes(sk.id);
+            const aff = AFFINITY_DEFS[sk.affinity || "slash"] || AFFINITY_DEFS.slash;
+            const shortLabel = sk.isUltimate ? `★${sk.name.replace(/^[^·]+·\s*/, "").slice(0, 5)}` : sk.name.slice(0, 6);
+            const subText = sk.isUltimate
+              ? (u.sp >= (sk.spCost || 100) ? `${sk.apCost}AP` : `SP ${u.sp}%`)
+              : (alreadyUsed ? "완료" : `${sk.apCost}AP`);
+            return {
+              id: `hex-skill-${sk.id}`,
+              label: shortLabel,
+              sub: subText,
+              accent: sk.isUltimate ? "#f2c94c" : aff.color,
+              icon: getSkillShapeSvg(sk),
+              disabled: !usable,
+              isUlt: Boolean(sk.isUltimate),
+              ultFillPct: sk.isUltimate ? Math.min(100, u.sp) : 0,
+              onClick: () => { sfx.playTick(sk.isUltimate ? 820 : 720, 0.045, 0.055); haptic(sk.isUltimate ? 14 : 10); enterActionTargeting(sk); },
+            };
           });
-          cmdItemSub.appendChild(b);
+        } else if (hexMenu.ring === "potions") {
+          entries = POTION_ITEMS.map((it) => {
+            const qty = battle.items[it.id] || 0;
+            const usable = qty > 0 && (u.ap || 0) >= it.apCost;
+            return {
+              id: `hex-potion-${it.id}`,
+              label: it.shortName || it.name,
+              sub: `×${qty} · ${it.apCost}AP`,
+              accent: "#10b981",
+              icon: getRootPetalIconSvg("potions"),
+              disabled: !usable,
+              onClick: () => { sfx.playTick(700, 0.045, 0.05); haptic(10); enterActionTargeting(it); },
+            };
+          });
+        } else if (hexMenu.ring === "tools") {
+          entries = TOOL_ITEMS.map((it) => {
+            const qty = battle.items[it.id] || 0;
+            const usable = qty > 0 && (u.ap || 0) >= it.apCost;
+            const accent = it.createSmoke ? "#94a3b8" : it.applyBurn ? "#f97316" : "#a855f7";
+            return {
+              id: `hex-tool-${it.id}`,
+              label: it.shortName || it.name,
+              sub: `×${qty} · ${it.apCost}AP`,
+              accent,
+              icon: getToolIconSvg(it),
+              disabled: !usable,
+              onClick: () => { sfx.playTick(700, 0.045, 0.05); haptic(10); enterActionTargeting(it); },
+            };
+          });
         }
+
+        const angles = entries.length === 4 ? [-135, -45, 45, 135]
+          : entries.length === 3 ? [-90, 30, 150]
+          : entries.map((_, i) => -90 + (360 / Math.max(1, entries.length)) * i);
+
+        entries.forEach((entry, i) => {
+          const rad = (angles[i] * Math.PI) / 180;
+          const x = center + Math.cos(rad) * subRadius;
+          const y = center + Math.sin(rad) * subRadius;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.id = entry.id;
+          btn.setAttribute("role", "menuitem");
+          btn.disabled = Boolean(entry.disabled);
+          btn.className = `hex-petal hex-petal-wide${entry.isUlt ? " hex-petal-ult" : ""}`;
+          btn.style.left = `${x.toFixed(1)}px`;
+          btn.style.top = `${y.toFixed(1)}px`;
+          btn.style.setProperty("--petal-accent", entry.accent);
+          const fillBar = entry.isUlt
+            ? `<span class="absolute inset-y-0 left-0 bg-[#f2c94c]/25 pointer-events-none" style="width:${entry.ultFillPct}%"></span>`
+            : "";
+          btn.innerHTML = `
+            ${fillBar}
+            <span class="relative flex items-center gap-1 text-[11px] font-extrabold leading-none whitespace-nowrap" style="color:${entry.isUlt ? "#fde047" : "#f8fafc"}">
+              <span style="color:${entry.accent}">${entry.icon}</span>
+              <span>${entry.label}</span>
+            </span>
+            <span class="relative font-mono text-[9px] font-bold leading-none tabular-nums mt-0.5" style="color:${entry.isUlt ? "#fde047" : "#7dd3fc"}">${entry.sub}</span>
+          `;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation(); sfx.unlock();
+            if (!btn.disabled) entry.onClick();
+          });
+          hexPetalsLayer.appendChild(btn);
+        });
       }
 
       lastCmdPosKey = "";
@@ -3096,24 +3848,18 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     function positionFloatingOverlays() {
       const u = getActiveUnit();
-      const subOpen = skillSubOpen || itemSubOpen;
-      if (flow === "player" && uiMode === "menu" && u && u.placed && !unitCmdMenu.classList.contains("cmd-hidden")) {
+      if (flow === "player" && hexMenu.open && u && u.placed && !hexRadialMenu.classList.contains("hex-hidden")) {
         const sc = isoToScreen(u.gx, u.gy, ELEV[u.gy][u.gx]);
-        const isCompactH = view.h < 500;
-        const menuW = subOpen ? (view.w < 440 ? 332 : 362) : 158;
-        const menuH = isCompactH ? 180 : 226;
-        const topSafe = isCompactH ? 52 : 98;
-        const bottomSafe = inspectedUnitId ? Math.max(162, Math.round(view.h * 0.22)) : (isCompactH ? 46 : 74);
-        const pos = clampFloatingMenuPos(sc.x, sc.y, menuW, menuH, view.w, view.h, 10, topSafe, bottomSafe);
-        const key = `${pos.x},${pos.y},${pos.flipped ? 1 : 0},${subOpen ? 1 : 0}`;
+        const isCompact = view.w <= 520 || view.h <= 500;
+        const half = isCompact ? 104 : 118;
+        const topSafe = isCompact ? 56 : 98;
+        const bottomSafe = inspectedUnitId ? Math.max(166, Math.round(view.h * 0.22)) : (isCompact ? 46 : 74);
+        const pos = clampRadialMenuCenter(sc.x, sc.y - 26 * cam.zoom, half, half, view.w, view.h, 8, topSafe, bottomSafe);
+        const key = `${pos.x},${pos.y},${isCompact ? 1 : 0}`;
         if (key !== lastCmdPosKey) {
           lastCmdPosKey = key;
-          unitCmdMenu.classList.toggle("flex-row-reverse", pos.flipped);
-          cmdSkillArrow.textContent = pos.flipped ? "◂" : "▸";
-          cmdItemArrow.textContent = pos.flipped ? "◂" : "▸";
-          unitCmdMenu.style.setProperty("--cmd-origin", pos.flipped ? "right center" : "left center");
-          unitCmdMenu.style.left = `${pos.x}px`;
-          unitCmdMenu.style.top = `${pos.y}px`;
+          hexRadialMenu.style.left = `${pos.x}px`;
+          hexRadialMenu.style.top = `${pos.y}px`;
         }
       }
 
@@ -3132,7 +3878,29 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
     }
 
-    // ---- Upgraded v7 Clash Forecast Card (Min-Max Range + Skew Bar + Hit% + Crit% + Affinity) ----
+    // ---- v8 Ultra-Minimal Non-Numeric Clash Forecast Card (Visual HP Bar + Tactical Context Tags ONLY!) ----
+    function appendForecastChips(modsList) {
+      const seen = new Set();
+      const cmap = {
+        good: "border-emerald-500/55 text-emerald-300",
+        bad: "border-rose-500/55 text-rose-300",
+        crit: "border-amber-400/75 text-amber-200 font-bold",
+        buff: "border-cyan-500/55 text-cyan-200",
+        info: "border-slate-600 text-slate-300",
+      };
+      for (const m of modsList) {
+        // Strip any stray numeric digits defensively so forecast card stays 100% pure non-numeric tactical context!
+        const clean = String(m.label || "").replace(/\s*\([^)]*\)/g, "").replace(/[0-9%+\-]+/g, "").replace(/\s+/g, " ").trim();
+        if (!clean || seen.has(clean)) continue;
+        seen.add(clean);
+        if (seen.size > 6) break;
+        const chip = document.createElement("span");
+        chip.className = `px-1.5 py-0.5 bg-black/55 border text-[10px] leading-none ${cmap[m.kind] || cmap.info}`;
+        chip.textContent = clean;
+        fcMods.appendChild(chip);
+      }
+    }
+
     function updateForecast() {
       const u = getActiveUnit();
       const previewTile = pendingTarget || hoverTile;
@@ -3167,7 +3935,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       forecastCard.classList.toggle("pointer-events-none", !isLocked);
       fcConfirmRow.classList.toggle("hidden", !isLocked);
       if (isLocked) {
-        btnFcConfirm.textContent = action.isUltimate ? "★ 발동" : (["heal", "buff", "aegis", "item"].includes(action.type)) ? "사용" : "공격";
+        btnFcConfirm.textContent = action.isUltimate ? "★ 발동" : (["heal", "buff", "aegis", "item"].includes(action.type) || action.createSmoke) ? "사용" : "공격";
       }
 
       fcSkillName.textContent = action.name;
@@ -3180,7 +3948,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       } else {
         fcAffinityBadge.classList.add("hidden");
       }
-      fcApPill.textContent = `${action.apCost || 0} AP`;
       fcMods.innerHTML = "";
 
       if (summary.kind === "single") {
@@ -3193,95 +3960,64 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           fcTargetArmor.style.color = tArm.color;
         } else fcTargetArmor.classList.add("hidden");
 
-        if (prev.isHeal) {
-          fcDamage.textContent = prev.damage > 0 ? `+${prev.damage}` : (action.tag || "BUFF");
-          fcDamage.style.color = "#34d399";
-          fcSkewWrap.classList.add("hidden");
-          fcOddsRow.classList.add("hidden");
-          fcKillBadge.classList.add("hidden");
-        } else {
-          fcDamage.textContent = prev.minDamage !== prev.maxDamage ? `${prev.minDamage}–${prev.maxDamage}` : `${prev.damage}`;
-          fcDamage.style.color = "#fef08a";
-          fcKillBadge.textContent = "격파";
-          fcKillBadge.classList.toggle("hidden", !prev.willKill);
-
-          // Skew bias bar
-          fcSkewWrap.classList.remove("hidden");
-          const markerPct = clamp(50 + prev.skewBias * 38, 10, 90);
-          fcSkewMarker.style.left = `calc(${markerPct.toFixed(0)}% - 3px)`;
-
-          // Hit / Crit / Counter odds
-          fcOddsRow.classList.remove("hidden");
-          fcHit.textContent = `${prev.hitChance}%`;
-          fcCrit.textContent = `${prev.critChance}%`;
-          if (prev.canCounter) {
-            fcCounterPill.textContent = `↩ -${prev.counterDmg}`;
-            fcCounterPill.className = "font-bold text-[#fb7185]";
-          } else {
-            fcCounterPill.textContent = "";
-          }
-        }
-
+        fcKillBadge.classList.toggle("hidden", prev.isHeal || !prev.willKill);
         fcHpWrap.classList.remove("hidden");
-        fcHpCurrent.style.width = `${(target.hp / target.maxHp) * 100}%`;
-        fcHpAfter.style.width = `${(prev.afterHp / target.maxHp) * 100}%`;
-        fcHpAfter.style.backgroundColor = prev.isHeal ? "#38bdf8" : "#10b981";
-        fcHpText.textContent = `${target.hp} → ${prev.afterHp}`;
-
-        for (const m of prev.mods.slice(0, 4)) {
-          const chip = document.createElement("span");
-          const cmap = {
-            good: "border-emerald-500/50 text-emerald-300",
-            bad: "border-rose-500/50 text-rose-300",
-            crit: "border-amber-400/70 text-amber-200 font-bold",
-            buff: "border-cyan-500/50 text-cyan-200",
-            info: "border-slate-600 text-slate-300",
-          };
-          chip.className = `px-1.5 py-0.5 bg-black/55 border text-[10px] leading-none ${cmap[m.kind] || cmap.info}`;
-          chip.textContent = m.label.replace(/\s*\([^)]*\)/g, "");
-          fcMods.appendChild(chip);
+        if (prev.isHeal) {
+          fcHpCurrent.style.width = `${(prev.afterHp / target.maxHp) * 100}%`;
+          fcHpCurrent.style.backgroundColor = "#38bdf8";
+          fcHpAfter.style.width = `${(target.hp / target.maxHp) * 100}%`;
+          fcHpAfter.style.backgroundColor = "#10b981";
+        } else {
+          fcHpCurrent.style.width = `${(target.hp / target.maxHp) * 100}%`;
+          fcHpCurrent.style.backgroundColor = "#f43f5e";
+          fcHpAfter.style.width = `${(prev.afterHp / target.maxHp) * 100}%`;
+          fcHpAfter.style.backgroundColor = "#10b981";
         }
+        appendForecastChips(prev.mods);
       } else {
         fcTargetArmor.classList.add("hidden");
-        const isSupport = ["buff", "heal", "aegis", "item"].includes(action.type);
-        if (isSupport) {
-          fcTargetName.textContent = `아군 ${summary.allyTargets.length}${action.type === "aegis" ? ` · 적 ${summary.enemyTargets.length}` : ""}`;
-          fcDamage.textContent = action.power > 0 ? `+${action.power}` : "철벽";
-          fcDamage.style.color = "#34d399";
+        const isSupport = ["buff", "heal", "aegis", "item"].includes(action.type) || Boolean(summary.isSmoke);
+        if (summary.isSmoke) {
+          fcTargetName.textContent = "연막 지대";
           fcKillBadge.classList.add("hidden");
-          fcSkewWrap.classList.add("hidden");
-          fcOddsRow.classList.add("hidden");
           fcHpWrap.classList.add("hidden");
+          appendForecastChips(summary.primaryPreview ? summary.primaryPreview.mods : [{ label: "연막 전개", kind: "buff" }]);
+        } else if (isSupport) {
+          fcTargetName.textContent = summary.allyTargets.length > 0 ? "아군 진형" : "범위 보조";
+          fcKillBadge.classList.add("hidden");
+          fcHpWrap.classList.add("hidden");
+          const sMods = [];
+          if (action.applyGuard) sMods.push({ label: "철벽", kind: "buff" });
+          if (action.applyCalm) sMods.push({ label: "냉정", kind: "buff" });
+          if (action.applyArmorBreak) sMods.push({ label: "적 파갑", kind: "crit" });
+          if (action.applySlow) sMods.push({ label: "적 둔화", kind: "info" });
+          appendForecastChips(sMods);
         } else {
-          const cnt = summary.enemyTargets.length;
-          fcTargetName.textContent = cnt > 0 ? `적 ${cnt}기` : `범위 ${summary.aoeTiles.length}칸`;
-          fcDamage.textContent = cnt > 0 ? `${summary.totalMinDamage}–${summary.totalMaxDamage}` : "0";
-          fcDamage.style.color = cnt > 0 ? "#fef08a" : "#64748b";
-          fcKillBadge.textContent = summary.killCount > 1 ? `${summary.killCount}격파` : "격파";
+          const enemies = summary.enemyTargets;
+          fcTargetName.textContent = enemies.length === 1 ? enemies[0].name : enemies.length > 1 ? `${enemies[0].name} 외` : "범위 지정";
+          fcKillBadge.textContent = "격파";
           fcKillBadge.classList.toggle("hidden", summary.killCount === 0);
 
-          if (summary.primaryTarget && summary.primaryPreview) {
-            const pp = summary.primaryPreview;
-            fcSkewWrap.classList.remove("hidden");
-            fcSkewMarker.style.left = `calc(${clamp(50 + pp.skewBias * 38, 10, 90).toFixed(0)}% - 3px)`;
-            fcOddsRow.classList.remove("hidden");
-            fcHit.textContent = `${pp.hitChance}%`;
-            fcCrit.textContent = `${pp.critChance}%`;
-            fcCounterPill.textContent = "";
-          } else {
-            fcSkewWrap.classList.add("hidden");
-            fcOddsRow.classList.add("hidden");
-          }
-
-          if (summary.primaryTarget && summary.primaryPreview && cnt === 1) {
+          if (summary.primaryTarget && summary.primaryPreview && enemies.length === 1) {
             const pt = summary.primaryTarget, pp = summary.primaryPreview;
             fcHpWrap.classList.remove("hidden");
             fcHpCurrent.style.width = `${(pt.hp / pt.maxHp) * 100}%`;
+            fcHpCurrent.style.backgroundColor = "#f43f5e";
             fcHpAfter.style.width = `${(pp.afterHp / pt.maxHp) * 100}%`;
             fcHpAfter.style.backgroundColor = "#10b981";
-            fcHpText.textContent = `${pt.hp} → ${pp.afterHp}`;
           } else {
             fcHpWrap.classList.add("hidden");
+          }
+
+          if (summary.primaryPreview) {
+            appendForecastChips(summary.primaryPreview.mods);
+          } else {
+            const fallbackMods = [];
+            if (action.applyArmorBreak) fallbackMods.push({ label: "파갑", kind: "info" });
+            if (action.applyBurn) fallbackMods.push({ label: "화상", kind: "crit" });
+            if (action.applySlow) fallbackMods.push({ label: "둔화", kind: "info" });
+            if (action.applyIllusion) fallbackMods.push({ label: "환각", kind: "info" });
+            appendForecastChips(fallbackMods);
           }
         }
       }
@@ -3295,7 +4031,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
       hudTurn.textContent = isDeployPhase ? "배치" : `T${battle.turn}`;
       hudCounts.textContent = isDeployPhase ? `${placedCount}/5` : `${placedCount} · ${aliveEnemies}`;
-      hudPhaseDot.style.background = flow === "enemy" ? "#f43f5e" : isDeployPhase ? "#38bdf8" : (marching ? "#10b981" : "#f2c94c");
+      hudPhaseDot.style.background = (flow === "enemy" || flow === "intercept") ? "#f43f5e" : isDeployPhase ? "#38bdf8" : (marching ? "#10b981" : "#f2c94c");
       hudMarchPip.classList.toggle("hidden", !marching);
 
       btnZoc.setAttribute("aria-pressed", showExclusionZones ? "true" : "false");
@@ -3309,7 +4045,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       btnBgm.textContent = sfx.bgmMuted ? "BGM OFF" : "BGM ON";
       btnAudio.textContent = sfx.sfxMuted ? "SFX OFF" : "SFX ON";
 
-      const showEndTurn = flow === "player" || flow === "anim" || flow === "enemy";
+      const showEndTurn = flow === "player" || flow === "intercept" || flow === "anim" || flow === "enemy";
       btnEndTurn.classList.toggle("hidden", !showEndTurn);
       btnEndTurn.disabled = flow !== "player";
 
@@ -3351,14 +4087,16 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         cancelActionLabel.textContent = uiMode === "facing" ? "방향" : (act ? act.name : "조준");
       }
 
+      renderInterceptBar();
       renderMinimapSquadPips();
       renderCTBRibbon();
       renderDeployRoster();
       renderActiveActorChip();
       renderCharInfoSheet();
-      renderFloatingCommandMenu();
+      renderHexRadialMenu();
       positionFloatingOverlays();
       updateForecast();
+      updateCanvasCursor();
     }
 
     // ---- Animation & Combat Choreography ----
@@ -3369,7 +4107,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
     function enqueueWalk(unit, path) {
       if (!path || path.length === 0) return;
-      for (const step of path) {
+      const isAllyWalk = unit.team === "ally";
+      for (let idx = 0; idx < path.length; idx++) {
+        const step = path[idx];
+        const isFirst = idx === 0;
+        const isLast = idx === path.length - 1;
         let init = false, sx = 0, sy = 0;
         enqueue({
           dur: unit.team === "enemy" ? 0.10 : 0.13,
@@ -3378,13 +4120,17 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
             const v = ensureUnitVis(unit);
             if (!init) {
               init = true; sx = unit.gx; sy = unit.gy;
+              if (isAllyWalk && isFirst) { isWalkingAnim = true; updateCanvasCursor(); }
               unit.facing = getFacingFromDelta(step.gx - sx, step.gy - sy);
               sfx.playStep(); spawnWalkDust(sx, sy);
             }
             const p = Math.min(1, task.elapsed / task.dur);
             v.rgx = sx + (step.gx - sx) * p; v.rgy = sy + (step.gy - sy) * p;
             v.offsetY = reducedMotion ? 0 : -Math.abs(Math.sin(p * Math.PI)) * 8;
-            if (p >= 1) { unit.gx = step.gx; unit.gy = step.gy; v.rgx = step.gx; v.rgy = step.gy; v.offsetY = 0; }
+            if (p >= 1) {
+              unit.gx = step.gx; unit.gy = step.gy; v.rgx = step.gx; v.rgy = step.gy; v.offsetY = 0;
+              if (isAllyWalk && isLast) { isWalkingAnim = false; updateCanvasCursor(); }
+            }
           },
         });
       }
@@ -3435,6 +4181,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         vfx.push({ kind: "shock", wx: w.x, wy: w.y, age: 0, life: 0.44 });
       }
     }
+    function spawnSmokeVFX(tiles) {
+      for (const t of tiles) {
+        const w = worldIso(t.gx, t.gy, ELEV[t.gy][t.gx]);
+        vfx.push({ kind: "smoke", wx: w.x, wy: w.y - 8, age: 0, life: 0.56 });
+      }
+    }
 
     function showMoraleRallyPopups(affected) {
       for (const item of affected) {
@@ -3477,9 +4229,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
     }
 
-    // ---- Unified v7 Action / Skill / Item Execution (Symmetric for Allies & Enemies!) ----
+    // ---- Unified v8 Action / Skill / Potion / Tool Execution (Symmetric for Allies & Enemies!) ----
     function executeAction(caster, action, tx, ty, onComplete = null) {
-      flow = "anim"; uiMode = "move"; skillSubOpen = false; itemSubOpen = false; facingHoverDir = null; previewWaitCT = false;
+      flow = "anim"; uiMode = "move"; facingHoverDir = null; previewWaitCT = false;
+      clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
+      clearSwapWindow(battle);
       selectedSkillId = null; selectedItemId = null; reachableTiles = []; directAttackTargets = []; skillTargetTiles = []; hoverTile = null; pendingTarget = null;
       haptic(action.isUltimate ? 28 : 16);
 
@@ -3490,7 +4244,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       caster.turnApSpent = (caster.turnApSpent || 0) + apCost;
       caster.sp = Math.max(0, (caster.sp || 0) - (action.spCost || 0));
       caster.actionsTakenThisTurn = (caster.actionsTakenThisTurn || 0) + 1;
-      if (action.type === "item") {
+      if (action.type === "item" || action.type === "tool") {
         battle.items[action.id] = Math.max(0, (battle.items[action.id] || 0) - 1);
       } else {
         caster.usedSkillsThisTurn = caster.usedSkillsThisTurn || [];
@@ -3519,7 +4273,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         },
       });
 
-      const isSupportOnly = action.type === "heal" || action.type === "buff" || action.type === "item";
+      const isSupportOnly = action.type === "heal" || action.type === "buff" || action.type === "item" || Boolean(action.createSmoke);
       const totalHits = action.hits || 1;
       const impactDur = action.isUltimate ? 0.85 : totalHits > 1 ? 0.48 : 0.34;
       let hitIndex = 0, impactStarted = false;
@@ -3541,6 +4295,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
                   tg.hp = Math.min(tg.maxHp, tg.hp + action.healHp);
                   addPopup(tg.gx, tg.gy, `+${action.healHp}`, "#4ade80", false);
                 }
+                if (action.applyRegen) {
+                  tg.regenTurns = Math.max(tg.regenTurns || 0, action.applyRegen);
+                  addPopup(tg.gx, tg.gy, "재생!", "#34d399", false, 0, -94);
+                }
                 if (action.mvGain) {
                   const newMv = Math.min(tg.maxMv + 16, (tg.mv || 0) + action.mvGain);
                   const gained = newMv - (tg.mv || 0);
@@ -3559,6 +4317,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
                 if (action.applyCalm) { tg.calmTurns = Math.max(tg.calmTurns, action.applyCalm); addPopup(tg.gx, tg.gy, "냉정", "#7dd3fc", false, 0, -94); }
                 spawnHealVFX(tg.gx, tg.gy, "#34d399");
               }
+            } else if (action.createSmoke) {
+              sfx.playMental();
+              addSmokeZone(battle, aoeTiles, action.createSmoke, caster.id);
+              spawnSmokeVFX(aoeTiles);
+              addPopup(tx, ty, "연막 전개", "#cbd5e1", true, 0, -64);
             } else if (isSupportOnly || action.type === "aegis") {
               sfx.playHeal();
               for (const tg of allyTargets) {
@@ -3586,7 +4349,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           }
 
           if (!isSupportOnly && action.type !== "aegis") {
-            if (action.type !== "ranged" && action.type !== "mag" && action.type !== "mental") {
+            if (action.type !== "ranged" && action.type !== "mag" && action.type !== "mental" && action.type !== "tool") {
               const dW = worldIso(caster.gx + Math.sign(tx - caster.gx || 0) * 0.14, caster.gy + Math.sign(ty - caster.gy || 0) * 0.14, 0);
               const cW = worldIso(caster.gx, caster.gy, 0);
               const lAmt = Math.sin(Math.min(1, p * 2.1) * Math.PI) * (reducedMotion ? 0.25 : 1.0);
@@ -3596,15 +4359,19 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
             if (hitIndex < totalHits && p >= threshold) {
               const curHit = hitIndex++, isFinal = curHit === totalHits - 1;
               if (action.type === "mental") sfx.playMental();
-              else if (action.type === "mag") sfx.playIce();
+              else if (action.type === "tool") {
+                if (action.applyBurn) sfx.playSlash(true);
+                else sfx.playMental();
+              } else if (action.type === "mag") sfx.playIce();
               else if (action.type === "ranged") sfx.playBow();
               else sfx.playSlash(action.isUltimate || isFinal);
 
+              if (action.type === "tool" && action.applyBurn) spawnShockwaveVFX(aoeTiles);
               for (const tile of aoeTiles) {
                 const affColor = AFFINITY_DEFS[action.affinity || "slash"]?.color || "#fde68a";
-                if (action.type === "mag" || action.type === "mental") spawnIceVFX(tile.gx, tile.gy, affColor);
+                if (action.type === "mag" || action.type === "mental" || (action.type === "tool" && !action.applyBurn)) spawnIceVFX(tile.gx, tile.gy, affColor);
                 else if (action.type === "ranged") spawnArrowVFX(caster, tile.gx, tile.gy, action.isUltimate ? "#fde047" : (caster.team === "enemy" ? "#fca5a5" : "#f8fafc"));
-                else spawnSlashVFX(tile.gx, tile.gy, action.isUltimate ? (isFinal ? "#ef4444" : "#f6c453") : (caster.team === "enemy" ? "#fca5a5" : affColor), [-0.7, 0.55, -0.15, 0.9, -1.05][curHit % 5], action.isUltimate ? 74 : 54);
+                else spawnSlashVFX(tile.gx, tile.gy, action.isUltimate ? (isFinal ? "#ef4444" : "#f6c453") : (action.applyBurn ? "#fb923c" : (caster.team === "enemy" ? "#fca5a5" : affColor)), [-0.7, 0.55, -0.15, 0.9, -1.05][curHit % 5], action.isUltimate ? 74 : 54);
               }
 
               let anyCrit = false;
@@ -3657,6 +4424,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
                   }
                   if (tg.hp > 0) {
                     if (action.applyArmorBreak) { tg.armorBreakTurns = Math.max(tg.armorBreakTurns, action.applyArmorBreak); addPopup(tg.gx, tg.gy, "파갑!", "#fbbf24", false, 0, -88); }
+                    if (action.applyBurn) { tg.burnTurns = Math.max(tg.burnTurns || 0, action.applyBurn); addPopup(tg.gx, tg.gy, "화상!", "#fb923c", false, 0, -98); }
                     if (action.applySlow) { tg.slowTurns = Math.max(tg.slowTurns, action.applySlow); addPopup(tg.gx, tg.gy, "둔화!", "#67e8f9", false, 0, -104); }
                     if (action.applyWeaken) { tg.weakenTurns = Math.max(tg.weakenTurns, action.applyWeaken); addPopup(tg.gx, tg.gy, "위축!", "#f472b6", false, 0, -88); }
                     if (action.applyIllusion) { tg.illusionTurns = Math.max(tg.illusionTurns, action.applyIllusion); addPopup(tg.gx, tg.gy, "환각!", "#e879f9", false, 0, -88); }
@@ -3918,9 +4686,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     function triggerOutcome(outcome) {
       flow = "result"; battle.telegraph = null; sfx.setIntense(false);
-      uiMode = "move"; skillSubOpen = false; itemSubOpen = false; inspectedUnitId = null; hideMetricTip(true);
+      uiMode = "move"; inspectedUnitId = null; pendingIntercept = null; isWalkingAnim = false; hideMetricTip(true);
+      clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root"; hexMenu.overMenu = false;
       deployTray.classList.add("hidden");
-      unitCmdMenu.classList.add("cmd-hidden");
+      hexRadialMenu.classList.add("hex-hidden");
+      interceptBar.classList.add("intercept-hidden");
       deployUnitTools.classList.add("cmd-hidden");
       startDialogue(outcome === "victory" ? DIALOGUES.victory : DIALOGUES.defeat, () => {
         flow = "result";
@@ -3940,7 +4710,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       cutinBanner.classList.remove("active"); cutinOverlay.classList.add("hidden");
       resultModal.classList.add("hidden");
       deployTray.classList.add("hidden");
-      unitCmdMenu.classList.add("cmd-hidden");
+      hexRadialMenu.classList.add("hex-hidden");
+      interceptBar.classList.add("intercept-hidden");
       deployUnitTools.classList.add("cmd-hidden");
       try { settingsPopover.hidePopover(); } catch (_) {}
       mobileMinimapOpen = false; syncMinimapDrawer();
@@ -3991,6 +4762,26 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       drawDiamond();
       ctx.strokeStyle = "rgba(218, 226, 238, 0.12)"; ctx.lineWidth = 0.75; ctx.stroke();
 
+      // v8 2-Tier Cliff Rim Highlight (marks sheer |dElev| >= 2 drops that require Cliff Leap)
+      if (elev >= 2) {
+        const cliffEdges = [
+          [gx, gy - 1, c.x - hw, c.y, c.x, c.y - hh],
+          [gx + 1, gy, c.x, c.y - hh, c.x + hw, c.y],
+          [gx, gy + 1, c.x + hw, c.y, c.x, c.y + hh],
+          [gx - 1, gy, c.x - hw, c.y, c.x, c.y + hh],
+        ];
+        ctx.save();
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.72)";
+        ctx.lineWidth = Math.max(1.5, 2.2 * cam.zoom);
+        ctx.lineCap = "round";
+        for (const [nx, ny, x1, y1, x2, y2] of cliffEdges) {
+          if (inBounds(nx, ny) && elev - ELEV[ny][nx] >= 2) {
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
       const key = `${gx},${gy}`;
 
       if (flow === "deploy") {
@@ -4012,15 +4803,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           ctx.strokeStyle = "rgba(56, 189, 248, 0.50)"; ctx.lineWidth = 1.1; ctx.stroke();
         }
         if (enemyExSet.has(key)) {
-          drawDiamond(); ctx.fillStyle = "rgba(220, 38, 38, 0.14)"; ctx.fill();
-          ctx.strokeStyle = "rgba(248, 113, 113, 0.48)"; ctx.lineWidth = 1; ctx.stroke();
-          if (cam.zoom >= 0.65) {
-            ctx.strokeStyle = "rgba(252, 165, 165, 0.70)"; ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(c.x - 4 * cam.zoom, c.y - 2.2 * cam.zoom); ctx.lineTo(c.x + 4 * cam.zoom, c.y + 2.2 * cam.zoom);
-            ctx.moveTo(c.x + 4 * cam.zoom, c.y - 2.2 * cam.zoom); ctx.lineTo(c.x - 4 * cam.zoom, c.y + 2.2 * cam.zoom);
-            ctx.stroke();
-          }
+          // v8: Enemy ZOC is clean Orange (distinct from Crimson attack range) with ZERO '+'/'×' marks!
+          drawDiamond(); ctx.fillStyle = "rgba(249, 115, 22, 0.18)"; ctx.fill();
+          ctx.strokeStyle = "rgba(251, 146, 60, 0.64)"; ctx.lineWidth = 1.15; ctx.stroke();
         }
       }
 
@@ -4063,21 +4848,48 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
       if (isSkillT) {
         const act = getSelectedAction();
+        const isSmokeTool = act && Boolean(act.createSmoke);
         const isAllySkill = act && ["heal", "buff", "aegis", "item"].includes(act.type);
         drawDiamond();
-        ctx.fillStyle = isAllySkill ? "rgba(56, 189, 248, 0.26)" : "rgba(244, 63, 94, 0.28)"; ctx.fill();
-        ctx.strokeStyle = isAllySkill ? "rgba(125, 211, 252, 0.82)" : "rgba(251, 113, 133, 0.80)"; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.fillStyle = isSmokeTool ? "rgba(148, 163, 184, 0.30)" : isAllySkill ? "rgba(56, 189, 248, 0.26)" : "rgba(244, 63, 94, 0.28)";
+        ctx.fill();
+        ctx.strokeStyle = isSmokeTool ? "rgba(203, 213, 225, 0.82)" : isAllySkill ? "rgba(125, 211, 252, 0.82)" : "rgba(251, 113, 133, 0.80)";
+        ctx.lineWidth = 1.3; ctx.stroke();
       }
       if (activePreview && activeU) {
         const act = uiMode === "target" ? getSelectedAction() : (isDirectEnemy && activePreview.gx === gx && activePreview.gy === gy ? activeU.skills[0] : null);
         if (act && (uiMode !== "target" || skillTargetTiles.some((t) => t.gx === activePreview.gx && t.gy === activePreview.gy))) {
           if (getAoETiles(activeU, act, activePreview.gx, activePreview.gy).some((t) => t.gx === gx && t.gy === gy)) {
             drawDiamond();
-            ctx.fillStyle = ["heal", "buff", "item"].includes(act.type) ? "rgba(56, 189, 248, 0.45)" : "rgba(242, 201, 76, 0.42)";
-            ctx.fill(); ctx.strokeStyle = "#fde047"; ctx.lineWidth = 1.8; ctx.stroke();
+            const isSup = ["heal", "buff", "item"].includes(act.type);
+            ctx.fillStyle = act.createSmoke ? "rgba(203, 213, 225, 0.42)" : isSup ? "rgba(56, 189, 248, 0.45)" : "rgba(242, 201, 76, 0.42)";
+            ctx.fill();
+            ctx.strokeStyle = act.createSmoke ? "#e2e8f0" : "#fde047";
+            ctx.lineWidth = 1.8; ctx.stroke();
           }
         }
       }
+
+      // v8 Tactical Smoke Cloud Overlay
+      if (isTileInSmoke(gx, gy, battle)) {
+        const drift = reducedMotion ? 0 : Math.sin(animTime * 2.1 + gx * 0.9 + gy * 0.7) * 3.5 * cam.zoom;
+        drawDiamond();
+        ctx.fillStyle = "rgba(148, 163, 184, 0.30)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(203, 213, 225, 0.48)";
+        ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.save();
+        ctx.fillStyle = "rgba(226, 232, 240, 0.24)";
+        ctx.beginPath();
+        ctx.ellipse(c.x - 7 * cam.zoom + drift, c.y - 4 * cam.zoom, hw * 0.46, hh * 0.44, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(148, 163, 184, 0.28)";
+        ctx.beginPath();
+        ctx.ellipse(c.x + 8 * cam.zoom - drift * 0.7, c.y + 1 * cam.zoom, hw * 0.42, hh * 0.40, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       for (const fl of tileFlashes) {
         if (fl.gx === gx && fl.gy === gy) {
           const a = Math.max(0, 1 - fl.age / fl.life);
@@ -4110,7 +4922,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
 
     function drawHoverTileCostPill() {
-      if (flow !== "player" || uiMode !== "move" || !hoverTile) return;
+      if (flow !== "player" || (uiMode !== "move" && uiMode !== "menu") || !hoverTile) return;
       const actor = getActiveUnit();
       if (!actor || actor.team !== "ally") return;
       const t = reachableTiles.find((r) => r.gx === hoverTile.gx && r.gy === hoverTile.gy);
@@ -4216,7 +5028,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       return { key: base.src, flipX: base.flipX };
     }
 
-    function drawUnit(u) {
+    function drawUnit(u, swappableIds = null, interceptIds = null) {
       const v = ensureUnitVis(u);
       const p = isoToScreen(v.rgx, v.rgy, bilinearElev(v.rgx, v.rgy));
       const s = ((BASE_TILE_W * 1.54) / 212) * cam.zoom;
@@ -4241,6 +5053,16 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (isPhalanxShielded(u, battle) || u.guardTurns > 0) {
         ctx.strokeStyle = "rgba(56,189,248,0.55)"; ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, BASE_TILE_W * 0.4 * cam.zoom, BASE_TILE_H * 0.38 * cam.zoom, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (swappableIds && swappableIds.has(u.id)) {
+        const pulse = reducedMotion ? 0.8 : 0.55 + Math.sin(animTime * 5.2) * 0.3;
+        ctx.strokeStyle = `rgba(52, 211, 153, ${pulse.toFixed(3)})`; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, BASE_TILE_W * 0.44 * cam.zoom, BASE_TILE_H * 0.42 * cam.zoom, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (interceptIds && interceptIds.has(u.id)) {
+        const pulse = reducedMotion ? 0.9 : 0.6 + Math.sin(animTime * 6.5) * 0.32;
+        ctx.strokeStyle = `rgba(245, 158, 11, ${pulse.toFixed(3)})`; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, BASE_TILE_W * 0.47 * cam.zoom, BASE_TILE_H * 0.44 * cam.zoom, 0, 0, Math.PI * 2); ctx.stroke();
       }
       if (u.isBoss && battle.bossAwakened) {
         const aura = reducedMotion ? 0.45 : 0.35 + Math.sin(animTime * 4) * 0.14;
@@ -4283,7 +5105,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
       ctx.restore();
 
-      // Overhead HP / SP micro-bars + tiny condition dot + squad badge
+      // Overhead HP / SP micro-bars + tiny condition dot + squad/swap/intercept badge
       const idleMeta = ASSETS.units[u.spriteKey].SW;
       const barW = (u.isBoss ? 56 : 38) * Math.max(0.7, cam.zoom);
       const barX = p.x + lx - barW / 2;
@@ -4298,6 +5120,15 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (u.team === "ally") {
         ctx.fillStyle = u.sp >= 100 ? "#fde047" : "#38bdf8";
         ctx.fillRect(barX, barY + 3.5, barW * Math.max(0, u.sp / u.maxSp), 2);
+        if (interceptIds && interceptIds.has(u.id)) {
+          ctx.fillStyle = "#fbbf24";
+          ctx.font = "900 12px system-ui, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("⚡", p.x + lx, barY - 4);
+        } else if (swappableIds && swappableIds.has(u.id)) {
+          ctx.fillStyle = "#34d399";
+          ctx.font = "900 12px system-ui, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("⇄", p.x + lx, barY - 4);
+        }
       } else if (u.squadId && cam.zoom >= 0.72) {
         const sq = battle.squads[u.squadId];
         ctx.fillStyle = sq.alerted ? "#fca5a5" : "#94a3b8";
@@ -4366,6 +5197,17 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           ctx.fillStyle = "rgba(239,68,68,0.45)";
           ctx.beginPath(); ctx.ellipse(0, 0, BASE_TILE_W * (0.28 + p * 0.35) * cam.zoom, BASE_TILE_H * (0.28 + p * 0.35) * cam.zoom, 0, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = "#fca5a5"; ctx.lineWidth = 2; ctx.stroke();
+        } else if (fx.kind === "smoke") {
+          const sc = toSc(fx.wx, fx.wy - p * 18);
+          ctx.translate(sc.x, sc.y); ctx.globalAlpha = Math.max(0, alpha * 0.62);
+          ctx.fillStyle = "#cbd5e1";
+          ctx.beginPath();
+          ctx.ellipse(-6 * cam.zoom, 0, (12 + p * 20) * cam.zoom, (7 + p * 10) * cam.zoom, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#94a3b8";
+          ctx.beginPath();
+          ctx.ellipse(8 * cam.zoom, -4 * cam.zoom, (10 + p * 18) * cam.zoom, (6 + p * 9) * cam.zoom, 0, 0, Math.PI * 2);
+          ctx.fill();
         } else if (fx.kind === "dust") {
           const sc = toSc(fx.wx, fx.wy);
           ctx.translate(sc.x, sc.y); ctx.globalAlpha = Math.max(0, alpha * 0.45);
@@ -4531,6 +5373,57 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       mctx.closePath(); mctx.stroke();
     }
 
+    function drawSealedGapBarriers() {
+      const links = [...getSealedGapLinks("ally", battle), ...getSealedGapLinks("enemy", battle)];
+      if (links.length === 0) return;
+      const pulse = reducedMotion ? 0.85 : 0.72 + Math.sin(animTime * 4.2) * 0.22;
+      const alphaScale = showExclusionZones ? 1 : 0.65;
+      ctx.save();
+      for (const link of links) {
+        const p1 = isoToScreen(link.u1.gx, link.u1.gy, ELEV[link.u1.gy][link.u1.gx]);
+        const p2 = isoToScreen(link.u2.gx, link.u2.gy, ELEV[link.u2.gy][link.u2.gx]);
+        const pm = isoToScreen(link.gx, link.gy, ELEV[link.gy][link.gx]);
+        if (pm.x < -80 || pm.x > view.w + 80 || pm.y < -80 || pm.y > view.h + 80) continue;
+
+        const isAlly = link.team === "ally";
+        const strokeCol = isAlly ? `rgba(56, 189, 248, ${(0.84 * pulse * alphaScale).toFixed(3)})` : `rgba(251, 146, 60, ${(0.88 * pulse * alphaScale).toFixed(3)})`;
+        const glowCol = isAlly ? "rgba(56, 189, 248, 0.35)" : "rgba(249, 115, 22, 0.38)";
+
+        // Luminous barrier cord linking the two phalanx anchors across the sealed gap
+        ctx.strokeStyle = glowCol;
+        ctx.lineWidth = Math.max(4, 6.5 * cam.zoom);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y - 4 * cam.zoom);
+        ctx.lineTo(pm.x, pm.y - 4 * cam.zoom);
+        ctx.lineTo(p2.x, p2.y - 4 * cam.zoom);
+        ctx.stroke();
+
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = Math.max(1.6, 2.4 * cam.zoom);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y - 4 * cam.zoom);
+        ctx.lineTo(pm.x, pm.y - 4 * cam.zoom);
+        ctx.lineTo(p2.x, p2.y - 4 * cam.zoom);
+        ctx.stroke();
+
+        // Compact diamond lock glyph on the sealed midpoint tile
+        const r = Math.max(4.5, 6.5 * cam.zoom);
+        ctx.fillStyle = isAlly ? "rgba(14, 116, 144, 0.92)" : "rgba(154, 52, 18, 0.92)";
+        ctx.strokeStyle = isAlly ? "#7dd3fc" : "#fdba74";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pm.x, pm.y - 4 * cam.zoom - r * 0.72);
+        ctx.lineTo(pm.x + r, pm.y - 4 * cam.zoom);
+        ctx.lineTo(pm.x, pm.y - 4 * cam.zoom + r * 0.72);
+        ctx.lineTo(pm.x - r, pm.y - 4 * cam.zoom);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function draw() {
       ctx.save();
       ctx.scale(view.dpr, view.dpr);
@@ -4556,10 +5449,20 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         }
       }
 
+      drawSealedGapBarriers();
+
       if (dimLevel > 0.01) {
         ctx.fillStyle = `rgba(6, 9, 14, ${dimLevel.toFixed(3)})`;
         ctx.fillRect(-12, -12, view.w + 24, view.h + 24);
       }
+
+      const activeActor = getActiveUnit();
+      const swappableIds = (flow === "player" && activeActor && activeActor.team === "ally")
+        ? new Set(getNearTieSwappableAllies(activeActor, battle, 12).map((a) => a.id))
+        : null;
+      const interceptIds = (flow === "intercept" && pendingIntercept)
+        ? new Set(pendingIntercept.allies.map((a) => a.id))
+        : null;
 
       const entities = [];
       for (const p of PILLARS) entities.push({ depth: p.gx + p.gy, kind: "pillar", obj: p });
@@ -4570,7 +5473,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       entities.sort((a, b) => a.depth - b.depth);
       for (const e of entities) {
         if (e.kind === "pillar") drawPillar(e.obj.gx, e.obj.gy);
-        else drawUnit(e.obj);
+        else drawUnit(e.obj, swappableIds, interceptIds);
       }
 
       drawDirectAttackBrackets();
@@ -4674,9 +5577,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     function startLoop() { if (rafId !== null || pausedByVisibility) return; lastTs = 0; rafId = requestAnimationFrame(tick); }
     function stopLoop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
 
-    // ---- Multi-Touch Canvas Pointer (Split-Move + Backtrack MV Refund / Direct Attack / Inspect Sheet / 4-Way Facing) ----
+    // ---- Multi-Touch Canvas Pointer (Split-Move + Backtrack MV Refund / Direct Attack / Hex Hover-Bloom / Swap / Intercept) ----
     function isValidActionTarget(u, act, gx, gy) {
       if (!skillTargetTiles.some((t) => t.gx === gx && t.gy === gy)) return false;
+      if (act.createSmoke) return true;
       const target = getUnitAt(battle, gx, gy);
       const isSelf = act.minRange === 0 && act.maxRange === 0;
       if (isSelf) return gx === u.gx && gy === u.gy;
@@ -4688,12 +5592,14 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     function triggerDirectBasicAttack(u, gx, gy, useTouchConfirm) {
       const basic = u.skills[0];
       if (!basic || !canUseSkill(u, basic)) return;
+      clearHexTimers();
+      hexMenu.open = false;
+      hexMenu.pinned = false;
+      hexMenu.ring = "root";
       if (useTouchConfirm) {
         selectedSkillId = basic.id;
         selectedItemId = null;
         uiMode = "target";
-        skillSubOpen = false;
-        itemSubOpen = false;
         pendingTarget = { gx, gy };
         hoverTile = { gx, gy };
         sfx.playTick(700, 0.04, 0.04); haptic(10);
@@ -4719,16 +5625,30 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const picked = pickTile(px, py, useTouchConfirm);
       if (!picked) {
         if (flow === "player" && uiMode === "target") {
-          pendingTarget = null; hoverTile = null; openUnitCommandMenu(false, false);
-        } else if (flow === "player" && uiMode === "menu") {
-          uiMode = "move"; skillSubOpen = false; itemSubOpen = false; recomputeHighlights(); updateHUD();
+          pendingTarget = null; hoverTile = null; openHexMenu("root", true);
+        } else if (flow === "player" && (hexMenu.open || uiMode === "menu")) {
+          closeHexMenu();
         } else if (inspectedUnitId) {
           closeInspectSheet();
         }
         return;
       }
 
-      // 2. Deployment Phase: Manual Placement & Explicit Unit Inspect
+      // 2. Enemy Initiative Intercept Phase (tap glowing amber ally to jump in with fatigue!)
+      if (flow === "intercept" && pendingIntercept) {
+        const clickedU = getUnitAt(battle, picked.gx, picked.gy);
+        if (clickedU && pendingIntercept.allies.some((a) => a.id === clickedU.id)) {
+          resolveEnemyIntercept(clickedU.id);
+          return;
+        }
+        if (clickedU) {
+          sfx.playTick(500, 0.04, 0.04); haptic(8);
+          openInspectSheet(clickedU.id);
+        }
+        return;
+      }
+
+      // 3. Deployment Phase: Manual Placement & Explicit Unit Inspect
       if (flow === "deploy" && deployEditMode === "place") {
         const clickedU = getUnitAt(battle, picked.gx, picked.gy);
         const selU = getActiveUnit();
@@ -4764,7 +5684,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
       if (flow !== "player") return;
 
-      // 3. Skill / Item Targeting Mode
+      // 4. Skill / Potion / Tool Targeting Mode
       if (uiMode === "target" && u && u.team === "ally") {
         const act = getSelectedAction();
         if (act && isValidActionTarget(u, act, picked.gx, picked.gy)) {
@@ -4784,29 +5704,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         }
         pendingTarget = null; hoverTile = null;
         sfx.playTick(400, 0.035, 0.035);
-        openUnitCommandMenu(false, false);
+        openHexMenu("root", true);
         return;
       }
 
-      // 4. Floating Command Menu Open ("menu")
-      if (uiMode === "menu" && u && u.team === "ally") {
-        if (directAttackTargets.some((e) => e.gx === picked.gx && e.gy === picked.gy)) {
-          triggerDirectBasicAttack(u, picked.gx, picked.gy, useTouchConfirm);
-          return;
-        }
-        const clickedUnit = getUnitAt(battle, picked.gx, picked.gy);
-        if (clickedUnit) {
-          sfx.playTick(clickedUnit.team === "ally" ? 680 : 420, 0.045, 0.05); haptic(8);
-          openInspectSheet(clickedUnit.id);
-          return;
-        }
-        uiMode = "move"; skillSubOpen = false; itemSubOpen = false;
-        sfx.playTick(440, 0.03, 0.03);
-        recomputeHighlights(); updateHUD();
-        return;
-      }
-
-      // 5. Default Split-Movement + Backtrack MV Refund + Direct Basic Attack Mode ("move")
+      // 5. Unified Move & Hex Radial Menu Mode (1-click movement works even while hover-bloom is open!)
       if (u && u.team === "ally" && directAttackTargets.some((e) => e.gx === picked.gx && e.gy === picked.gy)) {
         triggerDirectBasicAttack(u, picked.gx, picked.gy, useTouchConfirm);
         return;
@@ -4816,8 +5718,16 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (clickedUnit) {
         if (u && clickedUnit.id === u.id && u.team === "ally") {
           sfx.playTick(680, 0.04, 0.045); haptic(8);
-          openUnitCommandMenu(false, false);
+          if (hexMenu.open && hexMenu.pinned && hexMenu.ring === "root") closeHexMenu();
+          else openHexMenu("root", true);
           return;
+        }
+        if (u && u.team === "ally" && clickedUnit.team === "ally") {
+          const swappable = getNearTieSwappableAllies(u, battle, 12);
+          if (swappable.some((a) => a.id === clickedUnit.id)) {
+            handleAllyCTBSwapUI(clickedUnit.id);
+            return;
+          }
         }
         sfx.playTick(clickedUnit.team === "ally" ? 680 : 420, 0.045, 0.05); haptic(8);
         openInspectSheet(clickedUnit.id);
@@ -4829,8 +5739,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         if (reachTile) {
           const path = findPath(u.gx, u.gy, picked.gx, picked.gy, u, battle);
           if (path.length === 0) return;
+          clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root"; uiMode = "move";
           flow = "anim"; reachableTiles = []; directAttackTargets = []; pendingTarget = null;
           haptic(10);
+          updateHUD();
           enqueueWalk(u, path);
           enqueue({
             dur: 0.02, elapsed: 0,
@@ -4838,6 +5750,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
               if (task._done) return;
               task._done = true;
               const mvRes = applyMoveOutcome(u, picked.gx, picked.gy, reachTile.anchorCost);
+              if (mvRes.deltaMv > 0) clearSwapWindow(battle);
               if (mvRes.refunded > 0) {
                 sfx.playTick(760, 0.05, 0.05);
                 addPopup(u.gx, u.gy, `+${mvRes.refunded} MV ↩`, "#38bdf8", false, 0, -72);
@@ -4848,7 +5761,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
               handleSquadTransitions();
               recomputeHighlights();
               if (u.mv < 7 && canAffordAnyAction(u)) {
-                openUnitCommandMenu(false, false);
+                openHexMenu("root", true);
               } else {
                 updateHUD();
               }
@@ -4856,12 +5769,17 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           });
           return;
         }
-        if (isHostileOrthogonalTile(picked.gx, picked.gy, u.team, battle)) {
+        if (isHostileOrthogonalTile(picked.gx, picked.gy, u.team, battle) || isSealedFormationGap(picked.gx, picked.gy, u.team, battle)) {
           sfx.playTick(220, 0.06, 0.05); haptic(12);
-          flashInvalidTile(picked.gx, picked.gy, "#f43f5e");
+          flashInvalidTile(picked.gx, picked.gy, "#f97316");
           return;
         }
-        if (inspectedUnitId) closeInspectSheet();
+        if (hexMenu.open || uiMode === "menu") {
+          sfx.playTick(440, 0.03, 0.03);
+          closeHexMenu();
+        } else if (inspectedUnitId) {
+          closeInspectSheet();
+        }
       }
     }
 
@@ -4964,7 +5882,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         }
         const dragThreshold = e.pointerType === "mouse" ? 7 : 11;
         const dist = Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY);
-        if (dist > dragThreshold) isDraggingCam = true;
+        if (dist > dragThreshold && !isDraggingCam) {
+          isDraggingCam = true;
+          clearHexTimers();
+          updateCanvasCursor();
+        }
         if (isDraggingCam) {
           cam.panLerp = false;
           const cl = clampCamera(camStartX - (e.clientX - dragStartX) / cam.zoom, camStartY - (e.clientY - dragStartY) / cam.zoom);
@@ -4990,7 +5912,43 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         const picked = pickTile(px, py, false);
         const changed = picked?.gx !== hoverTile?.gx || picked?.gy !== hoverTile?.gy;
         hoverTile = picked;
-        if (changed) updateForecast();
+        if (changed) {
+          updateForecast();
+          updateCanvasCursor();
+        }
+
+        // v8 PC Hover-Bloom on active ally (dwell 210ms opens root hex ring; leaves cleanly if unpinned)
+        if (flow === "player" && (uiMode === "move" || uiMode === "menu") && !isDraggingCam) {
+          const u = getActiveUnit();
+          if (u && u.team === "ally" && u.placed) {
+            const sc = isoToScreen(u.gx, u.gy, ELEV[u.gy][u.gx]);
+            const onActiveUnit = (picked && picked.gx === u.gx && picked.gy === u.gy)
+              || Math.hypot(px - sc.x, py - (sc.y - 26 * cam.zoom)) <= 36;
+            if (onActiveUnit) {
+              if (hexMenu.closeTimer) { clearTimeout(hexMenu.closeTimer); hexMenu.closeTimer = null; }
+              if (!hexMenu.open) scheduleHexOpen();
+            } else {
+              if (hexMenu.openTimer) { clearTimeout(hexMenu.openTimer); hexMenu.openTimer = null; }
+              if (hexMenu.open && !hexMenu.pinned && !hexMenu.overMenu && hexMenu.ring === "root") {
+                const cx = parseFloat(hexRadialMenu.style.left) || sc.x;
+                const cy = parseFloat(hexRadialMenu.style.top) || (sc.y - 26 * cam.zoom);
+                if (Math.hypot(px - cx, py - cy) > 128) scheduleHexClose();
+              }
+            }
+          }
+        }
+      }
+    });
+
+    canvas.addEventListener("pointerleave", () => {
+      if (hexMenu.openTimer) { clearTimeout(hexMenu.openTimer); hexMenu.openTimer = null; }
+      if (!pendingTarget && hoverTile) {
+        hoverTile = null;
+        updateForecast();
+      }
+      updateCanvasCursor();
+      if (hexMenu.open && !hexMenu.pinned && !hexMenu.overMenu && hexMenu.ring === "root") {
+        scheduleHexClose();
       }
     });
 
@@ -5009,6 +5967,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const wasPinch = pinchSuppressedTap;
       primaryPointerId = null; isDraggingCam = false; paintDragVal = null;
       if (activePointers.size === 0) pinchSuppressedTap = false;
+      updateCanvasCursor();
 
       if (canceled || wasDrag || wasPaint || wasPinch) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -5049,7 +6008,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     miniCanvas.addEventListener("pointerup", endMiniDrag);
     miniCanvas.addEventListener("pointercancel", endMiniDrag);
 
-    // ---- Command Menu, Character Sheet & Control Bindings ----
+    // ---- Hex Radial Menu, Intercept Bar, Character Sheet & Control Bindings ----
     function stepBackPlayerUI() {
       if (flow !== "player") return;
       if (uiMode === "facing") {
@@ -5058,19 +6017,42 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       } else if (uiMode === "target") {
         sfx.playTick(420, 0.035, 0.04);
         pendingTarget = null; hoverTile = null;
-        openUnitCommandMenu(false, false);
-      } else if (uiMode === "menu") {
-        if (skillSubOpen || itemSubOpen) {
-          skillSubOpen = false; itemSubOpen = false;
-          sfx.playTick(420, 0.035, 0.04); renderFloatingCommandMenu();
-        } else {
-          uiMode = "move"; sfx.playTick(420, 0.035, 0.04); recomputeHighlights(); updateHUD();
-        }
+        openHexMenu("root", true);
+      } else if (hexMenu.open || uiMode === "menu") {
+        sfx.playTick(420, 0.035, 0.04);
+        if (hexMenu.ring !== "root") switchHexRing("root");
+        else closeHexMenu();
       } else if (inspectedUnitId) {
         sfx.playTick(420, 0.035, 0.04);
         closeInspectSheet();
       }
     }
+
+    hexRadialMenu.addEventListener("pointerenter", () => {
+      hexMenu.overMenu = true;
+      clearHexTimers();
+    });
+    hexRadialMenu.addEventListener("pointerleave", () => {
+      hexMenu.overMenu = false;
+      scheduleHexClose();
+    });
+    hexCenterHub.addEventListener("click", (e) => {
+      e.stopPropagation(); sfx.unlock();
+      if (flow !== "player") return;
+      if (hexMenu.ring !== "root") {
+        sfx.playTick(480, 0.04, 0.045); haptic(8);
+        switchHexRing("root");
+      } else {
+        sfx.playTick(420, 0.035, 0.04); haptic(8);
+        closeHexMenu();
+      }
+    });
+
+    btnInterceptPass.addEventListener("click", (e) => {
+      e.stopPropagation(); sfx.unlock();
+      sfx.playTick(440, 0.04, 0.04); haptic(8);
+      resolveEnemyIntercept(null);
+    });
 
     activeActorChip.addEventListener("click", (e) => {
       e.stopPropagation(); sfx.unlock(); sfx.playTick(680, 0.04, 0.04); haptic(8);
@@ -5081,54 +6063,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     btnSheetClose.addEventListener("click", (e) => {
       e.stopPropagation(); sfx.unlock(); sfx.playTick(420, 0.035, 0.04); haptic(8);
       closeInspectSheet();
-    });
-
-    cmdAttack.addEventListener("click", (e) => {
-      e.stopPropagation(); sfx.unlock();
-      const u = getActiveUnit();
-      if (flow !== "player" || !u || !u.skills[0] || !canUseSkill(u, u.skills[0]) || directAttackTargets.length === 0) return;
-      sfx.playTick(720, 0.04, 0.05); haptic(10);
-      enterActionTargeting(u.skills[0]);
-    });
-
-    cmdSkillToggle.addEventListener("click", (e) => {
-      e.stopPropagation(); sfx.unlock();
-      if (flow !== "player" || uiMode !== "menu") return;
-      sfx.playTick(640, 0.04, 0.045); haptic(8);
-      skillSubOpen = !skillSubOpen;
-      if (skillSubOpen) itemSubOpen = false;
-      renderFloatingCommandMenu();
-    });
-
-    cmdItemToggle.addEventListener("click", (e) => {
-      e.stopPropagation(); sfx.unlock();
-      if (flow !== "player" || uiMode !== "menu") return;
-      sfx.playTick(640, 0.04, 0.045); haptic(8);
-      itemSubOpen = !itemSubOpen;
-      if (itemSubOpen) skillSubOpen = false;
-      renderFloatingCommandMenu();
-    });
-
-    cmdUltimate.addEventListener("click", (e) => {
-      e.stopPropagation(); sfx.unlock();
-      const u = getActiveUnit();
-      const ult = u ? u.skills[u.skills.length - 1] : null;
-      if (flow !== "player" || !u || !ult || !canUseSkill(u, ult)) return;
-      sfx.playTick(820, 0.05, 0.06); haptic(14);
-      enterActionTargeting(ult);
-    });
-
-    cmdWait.addEventListener("pointerenter", () => {
-      if (flow === "player") { previewWaitCT = true; renderCTBRibbon(); }
-    });
-    cmdWait.addEventListener("pointerleave", () => {
-      if (uiMode !== "facing") { previewWaitCT = false; renderCTBRibbon(); }
-    });
-    cmdWait.addEventListener("click", (e) => {
-      e.stopPropagation(); sfx.unlock();
-      if (flow !== "player") return;
-      sfx.playTick(560, 0.04, 0.045); haptic(8);
-      enterFacingSelection();
     });
 
     btnCancelAction.addEventListener("click", (e) => {
@@ -5150,7 +6084,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       e.stopPropagation(); sfx.unlock(); sfx.playTick(400, 0.04, 0.04);
       pendingTarget = null; hoverTile = null;
       const act = getSelectedAction();
-      if (act && act.minRange === 0 && act.maxRange === 0) openUnitCommandMenu(false, false);
+      if (act && act.minRange === 0 && act.maxRange === 0) openHexMenu("root", true);
       else updateForecast();
     });
 
@@ -5262,6 +6196,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
       if (e.code === "Equal" || e.code === "NumpadAdd") { setZoom(cam.targetZoom + 0.14); return; }
       if (e.code === "Minus" || e.code === "NumpadSubtract") { setZoom(cam.targetZoom - 0.14); return; }
+      if (flow === "intercept") {
+        if (e.code === "Escape" || e.code === "Space" || e.code === "Enter") {
+          e.preventDefault(); resolveEnemyIntercept(null);
+        }
+        return;
+      }
       if (flow === "deploy") {
         if (e.code === "KeyQ") rotateSelected(-1);
         else if (e.code === "KeyR") rotateSelected(1);
@@ -5285,7 +6225,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         const sk = u.skills[Number(e.code.slice(-1)) - 1];
         if (sk && canUseSkill(u, sk)) {
           sfx.unlock(); sfx.playTick(720, 0.04, 0.05);
-          if (uiMode === "target" && selectedSkillId === sk.id) openUnitCommandMenu(false, false);
+          if (uiMode === "target" && selectedSkillId === sk.id) openHexMenu("root", true);
           else enterActionTargeting(sk);
         }
       }
