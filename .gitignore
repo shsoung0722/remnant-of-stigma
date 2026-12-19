@@ -1,0 +1,16 @@
+# Local Firebase CLI cache & debug logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+
+# QA contact sheets & temporary verification artifacts
+assets/qa_contact_sheet*.png
+
+# OS / Editor / Python / Node junk
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+node_modules/
+.env
+.env.*

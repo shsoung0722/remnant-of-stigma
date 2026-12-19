@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b12" />
+  <title>성흔의 잔영 — 흑성 대요새 회전</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @property --fade-start {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+    @property --fade-end {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+
+    :root {
+      --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+      --bg-obsidian: #070b12;
+      --glass-dark: rgba(10, 15, 25, 0.82);
+      --glass-solid: rgba(10, 15, 25, 0.95);
+      --edge-steel: rgba(148, 174, 214, 0.24);
+      --tac-gold: #f2c94c;
+      --tac-gold-deep: #b88728;
+      --tac-cyan: #38bdf8;
+      --tac-crimson: #f43f5e;
+      --tac-emerald: #10b981;
+      --tac-violet: #a855f7;
+      --silver: #f1f5f9;
+      --target-size: 36px;
+      --safe-top: max(10px, env(safe-area-inset-top, 0px));
+      --safe-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+      --safe-left: max(10px, env(safe-area-inset-left, 0px));
+      --safe-right: max(10px, env(safe-area-inset-right, 0px));
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 44px;
+      }
+    }
+
+    html {
+      color-scheme: dark;
+    }
+
+    @media (pointer: fine) {
+      html {
+        overscroll-behavior: none;
+      }
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: var(--silver);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    h1, h2, h3 { text-wrap: balance; }
+    p, li { text-wrap: pretty; }
+
+    /* Full-bleed edge-to-edge 100dvh battlefield shell */
+    #stage-wrapper {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      content-visibility: auto;
+      contain-intrinsic-size: auto none auto 100dvh;
+    }
+
+    #battle-canvas,
+    #minimap-canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* Modern Minimal Tactics geometry: sharp chamfered plates & angled badges */
+    .tac-glass {
+      background: var(--glass-dark);
+      border: 1px solid var(--edge-steel);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .tac-solid {
+      background: var(--glass-solid);
+      border: 1px solid rgba(242, 201, 76, 0.36);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 232, 163, 0.14);
+    }
+
+    .tac-chamfer {
+      clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+    }
+
+    .tac-chamfer-lg {
+      clip-path: polygon(11px 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%, 0 11px);
+    }
+
+    .tac-skew { transform: skewX(-9deg); }
+    .tac-unskew { transform: skewX(9deg); }
+
+    .tac-btn {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      min-block-size: var(--target-size);
+      transition: transform 130ms var(--ease-out-expo), background-color 140ms ease, border-color 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
+    }
+
+    .tac-btn:active:not(:disabled) { transform: scale(0.96); }
+    .tac-skew.tac-btn:active:not(:disabled) { transform: skewX(-9deg) scale(0.96); }
+
+    @media (hover: hover) and (pointer: fine) {
+      .tac-btn:hover:not(:disabled) {
+        border-color: rgba(242, 201, 76, 0.78);
+        box-shadow: 0 0 0 1px rgba(242, 201, 76, 0.25);
+      }
+    }
+
+    .tac-btn:focus-visible,
+    .sheet-tip-trigger:focus-visible {
+      outline: 2px solid var(--tac-gold);
+      outline-offset: 2px;
+    }
+
+    /* Corner safe-area anchors */
+    .hud-top-left { top: var(--safe-top); left: var(--safe-left); }
+    .hud-top-right { top: var(--safe-top); right: var(--safe-right); }
+    .hud-bottom-left { bottom: var(--safe-bottom); left: var(--safe-left); }
+    .hud-bottom-right { bottom: var(--safe-bottom); right: var(--safe-right); }
+    .hud-bottom-center {
+      bottom: var(--safe-bottom);
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* TOP-LEFT Scrollable CTB Turn Ribbon (8 visible portraits + MWG Scrollability Affordance Fades) */
+    .ctb-scroller {
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      scroll-behavior: auto;
+      scroll-padding-inline: 24px;
+      --fade-size: 24px;
+      --fade-dir: right;
+      --fade-start-pos: 0;
+      --fade-end-pos: 100%;
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+        linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+      animation: reveal-fade-start linear both, hide-fade-end linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+      transition: --fade-start 180ms ease, --fade-end 180ms ease;
+    }
+
+    @keyframes reveal-fade-start {
+      to { --fade-start: var(--fade-size); }
+    }
+    @keyframes hide-fade-end {
+      from { --fade-end: var(--fade-size); }
+    }
+
+    /* IntersectionObserver fallback when scroll-driven animations are unavailable */
+    .ctb-scroller.more-start { --fade-start: var(--fade-size); }
+    .ctb-scroller.more-end { --fade-end: var(--fade-size); }
+
+    .ctb-slot {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 44px;
+      touch-action: pan-x;
+      transition: transform 140ms var(--ease-out-expo), border-color 140ms ease, box-shadow 140ms ease;
+    }
+    @media (min-width: 640px) {
+      .ctb-slot {
+        width: 44px;
+        height: 48px;
+      }
+    }
+    .ctb-slot-active {
+      border-color: #f2c94c !important;
+      box-shadow: 0 0 14px rgba(242, 201, 76, 0.5);
+      transform: translateY(-1px);
+    }
+    .ctb-slot-preview {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+    }
+
+    /* Floating Contextual Unit Command Menu (War of Genesis × Modern SRPG) */
+    .unit-cmd-menu {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 30;
+      transform-origin: var(--cmd-origin, left center);
+      transition: opacity 150ms ease, transform 170ms var(--ease-out-expo);
+    }
+
+    .unit-cmd-menu.cmd-hidden {
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none !important;
+      visibility: hidden;
+    }
+
+    .cmd-blade {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      min-block-size: 38px;
+      padding: 5px 11px 5px 10px;
+      background: rgba(11, 17, 29, 0.93);
+      border: 1px solid rgba(148, 174, 214, 0.22);
+      border-left-width: 3px;
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      overflow: hidden;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+      transition: transform 130ms var(--ease-out-expo), background-color 130ms ease, border-color 130ms ease, opacity 130ms ease;
+    }
+
+    @media (pointer: coarse) {
+      .cmd-blade { min-block-size: 42px; padding: 7px 12px 7px 11px; }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .cmd-blade:hover:not(:disabled) {
+        background: rgba(24, 36, 56, 0.96);
+        transform: translateX(3px);
+      }
+    }
+
+    .cmd-blade:active:not(:disabled) { transform: scale(0.97); }
+    .cmd-blade:disabled { opacity: 0.36; cursor: not-allowed; }
+    .cmd-blade:focus-visible { outline: 2px solid var(--tac-gold); outline-offset: 2px; }
+
+    .cmd-ult-ready {
+      border-left-color: #f2c94c !important;
+      border-color: rgba(242, 201, 76, 0.72) !important;
+      background: linear-gradient(90deg, rgba(184, 135, 40, 0.36), rgba(16, 22, 34, 0.95)) !important;
+      box-shadow: 0 0 18px rgba(242, 201, 76, 0.25);
+    }
+
+    /* BOTTOM 1/5 CHARACTER INFO SHEET (Opens ONLY on explicit character inspect/select!) */
+    #char-info-sheet {
+      position: fixed;
+      z-index: 32;
+      bottom: var(--safe-bottom);
+      left: var(--safe-left);
+      right: var(--safe-right);
+      height: 20dvh;
+      min-height: 150px;
+      max-height: 196px;
+      transition: opacity 180ms ease, transform 210ms var(--ease-out-expo);
+      transform-origin: bottom center;
+    }
+
+    @media (min-width: 768px) {
+      #char-info-sheet {
+        right: calc(var(--safe-right) + 180px);
+        max-width: 960px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      #char-info-sheet {
+        height: 28dvh;
+        min-height: 122px;
+        max-height: 146px;
+      }
+    }
+
+    #char-info-sheet.sheet-hidden {
+      opacity: 0;
+      transform: translateY(18px);
+      pointer-events: none !important;
+      visibility: hidden;
+    }
+
+    /* Exact 7/8 Data + 1/8 Portrait Grid inside Character Sheet */
+    .sheet-layout-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(72px, 1fr);
+      height: 100%;
+      width: 100%;
+    }
+
+    .sheet-tip-trigger {
+      touch-action: manipulation;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .sheet-tip-trigger:hover {
+        background: rgba(30, 41, 59, 0.85);
+        border-color: rgba(242, 201, 76, 0.55);
+      }
+    }
+
+    /* Native popover="hint" Metric Tooltip (WCAG 1.4.13 compliant + Safari fallback) */
+    #sheet-metric-tip {
+      margin: 0;
+      padding: 6px 10px;
+      border: 1px solid rgba(242, 201, 76, 0.65);
+      background: rgba(8, 13, 22, 0.96);
+      color: #f8fafc;
+      font-size: 11px;
+      line-height: 1.3;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72);
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      max-width: 240px;
+      z-index: 60;
+    }
+    @supports (position-area: block-start) {
+      #sheet-metric-tip {
+        inset: auto;
+        margin: 0 0 6px 0;
+        position-area: block-start;
+        position-try-fallbacks: flip-block;
+      }
+    }
+    #sheet-metric-tip:is(:popover-open, .\:popover-open) {
+      display: block;
+      animation: pop-fade 110ms ease-out both;
+    }
+    @supports not selector(:popover-open) {
+      #sheet-metric-tip:not(.\:popover-open) { display: none; }
+    }
+
+    [interestfor] {
+      --interest-delay-start: 0.14s;
+      interest-delay-start: var(--interest-delay-start);
+      --interest-delay-end: 0.08s;
+      interest-delay-end: var(--interest-delay-end);
+    }
+    #char-info-sheet:has([interestfor]:is(:interest-source, .interest-source)) [interestfor] {
+      --interest-delay-start: 0s;
+    }
+
+    /* Native Popover Settings Menu (Top-Right Gear) */
+    #settings-popover {
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--silver);
+      overflow: visible;
+      inset: auto;
+      position-area: bottom span-left;
+      margin-top: 8px;
+      transform-origin: top right;
+    }
+
+    #settings-popover:is(:popover-open, .\:popover-open) {
+      display: block;
+      animation: pop-fade 140ms ease-out both;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      #settings-popover:is(:popover-open, .\:popover-open) {
+        animation: pop-spring 220ms linear(0, 0.55 20%, 1.04 52%, 0.99 78%, 1) both, pop-fade 140ms ease-out both;
+      }
+    }
+
+    @supports not selector(:popover-open) {
+      #settings-popover:not(.\:popover-open) { display: none; }
+    }
+
+    @keyframes pop-spring { from { transform: scale(0.92); } to { transform: scale(1); } }
+    @keyframes pop-fade { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Combat Clash Forecast Card */
+    .clash-card {
+      transition: opacity 150ms ease, transform 170ms var(--ease-out-expo);
+      transform-origin: top right;
+    }
+
+    .clash-hidden {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none !important;
+      visibility: hidden;
+    }
+
+    .bar-track {
+      background: rgba(6, 10, 17, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    @keyframes dmg-pulse {
+      0%, 100% { opacity: 0.95; }
+      50% { opacity: 0.35; }
+    }
+    .hp-preview-chunk { animation: dmg-pulse 900ms ease-in-out infinite; }
+
+    /* Dramatic Slash Phase Banner */
+    .phase-banner {
+      transition: opacity 220ms ease, transform 260ms var(--ease-out-expo);
+      pointer-events: none !important;
+    }
+    .phase-banner-hidden {
+      opacity: 0;
+      transform: scale(0.94);
+      visibility: hidden;
+    }
+
+    /* 16:9 Ultimate Cut-in */
+    .cutin-banner {
+      transform: translateX(-108%) skewX(-8deg);
+      opacity: 0;
+      transition: transform 300ms var(--ease-out-expo), opacity 200ms ease;
+      will-change: transform, opacity;
+    }
+    .cutin-banner.active {
+      transform: translateX(0%) skewX(-8deg);
+      opacity: 1;
+    }
+    .cutin-inner { transform: skewX(8deg); }
+
+    /* Dialogue Overlay */
+    .dialogue-enter {
+      transition: opacity 220ms ease, transform 240ms var(--ease-out-expo);
+    }
+    .dialogue-hidden {
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none !important;
+      visibility: hidden;
+    }
+
+    .portrait-inactive {
+      filter: brightness(0.42) saturate(0.65);
+      transform: scale(0.95);
+      transition: filter 200ms ease, transform 200ms var(--ease-out-expo);
+    }
+    .portrait-active {
+      filter: brightness(1.05) saturate(1.06);
+      transform: scale(1);
+      transition: filter 200ms ease, transform 200ms var(--ease-out-expo);
+    }
+
+    @keyframes chevron-bob {
+      0%, 100% { transform: translateY(0); opacity: 0.95; }
+      50% { transform: translateY(3px); opacity: 0.5; }
+    }
+    .dlg-caret { animation: chevron-bob 900ms ease-in-out infinite; }
+
+    .modal-scroll {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .no-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    /* Mobile Landscape ultra-compact safe margins */
+    @media (max-height: 520px) and (max-width: 1023px) {
+      :root {
+        --safe-top: max(6px, env(safe-area-inset-top, 0px));
+        --safe-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+        --target-size: 36px;
+      }
+      .cmd-blade { min-block-size: 32px; padding: 4px 9px; }
+      #minimap-shell.mobile-closed { display: none !important; }
+      #btn-minimap-toggle { display: inline-flex !important; }
+      #btn-minimap-close { display: inline-flex !important; }
+    }
+
+    @media (max-width: 767px) {
+      #minimap-shell.mobile-closed { display: none !important; }
+      #bottom-right-hud.deploy-mobile-lift {
+        bottom: calc(var(--safe-bottom) + 66px);
+      }
+      #bottom-right-hud.deploy-mobile-lift-high {
+        bottom: calc(var(--safe-bottom) + 124px);
+      }
+      #bottom-right-hud.sheet-mobile-lift {
+        bottom: calc(var(--safe-bottom) + max(20dvh, 154px) + 8px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cutin-banner, .cutin-banner.active, .cutin-inner { transform: none; }
+      .cutin-banner { transition: opacity 180ms ease; }
+      .tac-btn:active:not(:disabled), .cmd-blade:hover:not(:disabled), .cmd-blade:active:not(:disabled) { transform: none; }
+      .hp-preview-chunk, .dlg-caret { animation: none; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div id="stage-wrapper">
+    <!-- 100% Edge-to-Edge 2.5D Isometric Battlefield Canvas -->
+    <canvas
+      id="battle-canvas"
+      tabindex="0"
+      aria-label="성흔의 잔영 32×32 전장"
+      class="block w-full h-full cursor-grab active:cursor-grabbing outline-none"
+    ></canvas>
+
+    <!-- TOP-LEFT: Angled Turn Crest + 8-Visible Scrollable CTB Turn Order Ribbon (Allies + Alerted Enemies) -->
+    <div class="hud-top-left fixed z-20 flex flex-col gap-1.5 pointer-events-none max-w-[calc(100vw-20px)] sm:max-w-[440px]">
+      <div class="flex items-center gap-1.5 pointer-events-auto min-h-[40px] sm:min-h-0">
+        <div class="tac-glass tac-skew px-3 py-1 flex items-center gap-2 border-l-2 border-l-[#f2c94c]">
+          <div class="tac-unskew flex items-center gap-2 tabular-nums">
+            <span id="hud-turn" class="text-xs sm:text-sm font-extrabold tracking-tight text-[#f2c94c]">배치</span>
+            <span id="hud-phase-dot" class="w-2 h-2 rounded-full bg-[#38bdf8] shrink-0" aria-hidden="true"></span>
+            <span id="hud-counts" class="font-mono text-xs font-semibold text-slate-200">0/5</span>
+          </div>
+        </div>
+        <span id="hud-march-pip" class="hidden tac-glass tac-skew px-2 py-1 border-l-2 border-l-[#10b981] text-[11px] font-bold text-[#34d399]">
+          <span class="tac-unskew inline-block">행군</span>
+        </span>
+      </div>
+
+      <!-- Scrollable CTB Turn Order Strip (Shows 8 portraits at once; hover+wheel or swipe to inspect up to 18 turns!) -->
+      <div id="ctb-timeline-shell" class="hidden pointer-events-auto tac-glass tac-chamfer p-1 w-[356px] sm:w-[404px] max-w-[calc(100vw-20px)]">
+        <div id="ctb-strip" role="list" aria-label="턴 행동 순서" class="ctb-scroller no-scrollbar flex items-center gap-1 px-0.5"></div>
+      </div>
+    </div>
+
+    <!-- TOP-RIGHT: Icon-Only Utilities + Native Gear Popover + End Turn / Facing Seal -->
+    <div class="hud-top-right fixed z-20 flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-zoc" type="button" aria-label="4방향 배제선 표시 전환" aria-pressed="true" class="tac-btn tac-glass tac-chamfer w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#38bdf8] border-[#38bdf8]/60 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M10 2v4M10 14v4M2 10h4M14 10h4"/>
+          <path d="M7.5 7.5l5 5M12.5 7.5l-5 5" stroke-width="1.6"/>
+        </svg>
+      </button>
+
+      <button id="btn-speed" type="button" aria-label="전투 속도 변경" class="tac-btn tac-glass tac-chamfer px-2.5 h-9 sm:h-10 flex items-center justify-center font-mono text-xs font-bold text-slate-100 tabular-nums cursor-pointer">
+        1×
+      </button>
+
+      <button id="btn-settings" type="button" popovertarget="settings-popover" aria-label="설정" class="tac-btn tac-glass tac-chamfer w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-slate-200 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <circle cx="10" cy="10" r="3"/>
+          <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/>
+        </svg>
+      </button>
+
+      <button id="btn-end-turn" type="button" class="hidden tac-btn tac-skew px-3 sm:px-4 h-9 sm:h-10 bg-gradient-to-b from-[#f2c94c] to-[#c4912b] text-[#070b12] border border-[#fde68a]/80 font-extrabold text-xs tracking-wide cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-lg">
+        <span class="tac-unskew inline-block whitespace-nowrap">대기</span>
+      </button>
+    </div>
+
+    <!-- Native Top-Layer Gear Settings Popover -->
+    <div id="settings-popover" popover="auto" aria-label="전투 설정">
+      <div class="tac-solid tac-chamfer-lg p-3 w-[212px] space-y-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-1" role="group" aria-label="난이도">
+          <button id="btn-diff-std" type="button" class="tac-btn tac-chamfer px-2.5 py-1.5 font-bold bg-[#f2c94c]/20 border border-[#f2c94c]/70 text-[#f2c94c] cursor-pointer">표준</button>
+          <button id="btn-diff-tac" type="button" class="tac-btn tac-chamfer px-2.5 py-1.5 font-semibold bg-slate-900/80 border border-slate-700 text-slate-300 cursor-pointer">전술</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1">
+          <button id="btn-bgm" type="button" class="tac-btn tac-chamfer px-2.5 py-1.5 font-semibold bg-slate-900/80 border border-slate-700 text-slate-100 cursor-pointer">BGM ON</button>
+          <button id="btn-audio" type="button" class="tac-btn tac-chamfer px-2.5 py-1.5 font-semibold bg-slate-900/80 border border-slate-700 text-slate-100 cursor-pointer">SFX ON</button>
+        </div>
+        <button id="btn-restart" type="button" class="tac-btn tac-chamfer w-full py-1.5 font-bold bg-rose-950/80 border border-rose-500/60 text-rose-200 cursor-pointer">
+          재시작
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTOM-LEFT COMPACT ACTIVE ACTOR CHIP (Only shown while Character Info Sheet is closed during battle) -->
+    <button id="active-actor-chip" type="button" aria-label="현재 행동 캐릭터 상세 보기" class="hidden hud-bottom-left fixed z-20 pointer-events-auto tac-btn tac-glass tac-chamfer px-2 py-1.5 flex items-center gap-2 border-l-2 border-l-[#f2c94c] cursor-pointer">
+      <img id="actor-chip-portrait" src="" alt="" class="w-8 h-9 object-cover object-top tac-chamfer border border-[#f2c94c]/60 bg-[#0d1422] shrink-0" />
+      <div class="text-left min-w-0 pr-1">
+        <div class="flex items-center gap-1.5">
+          <span id="actor-chip-name" class="text-xs font-extrabold text-white truncate max-w-[78px]">한설</span>
+          <span id="actor-chip-cond-dot" class="w-2 h-2 rounded-full bg-[#10b981] shrink-0" aria-hidden="true"></span>
+        </div>
+        <div class="flex items-center gap-1.5 mt-1 w-[92px]">
+          <div class="bar-track flex-1 h-1.5 overflow-hidden"><div id="actor-chip-mv" class="h-full bg-[#14b8a6]"></div></div>
+          <div class="bar-track flex-1 h-1.5 overflow-hidden"><div id="actor-chip-ap" class="h-full bg-[#38bdf8]"></div></div>
+          <div class="bar-track flex-1 h-1.5 overflow-hidden"><div id="actor-chip-sp" class="h-full bg-[#f2c94c]"></div></div>
+        </div>
+      </div>
+    </button>
+
+    <!-- BOTTOM 1/5 CHARACTER INFO SHEET (Opens ONLY when explicitly inspecting/selecting a character!) -->
+    <!-- Exact 7/8 Left Visualized Data + 1/8 Right Character Portrait Illustration; zero raw coefficient formulas -->
+    <section id="char-info-sheet" aria-label="캐릭터 상세 정보" class="sheet-hidden tac-solid tac-chamfer-lg pointer-events-auto overflow-hidden">
+      <div class="sheet-layout-grid">
+        <!-- LEFT 7/8: Visualized Combat Data (Condition / 4 Resources / 6 Stats / 3x9 Affinities) -->
+        <div class="min-w-0 flex flex-col justify-between p-2 sm:p-2.5 gap-1.5 overflow-hidden">
+          <!-- Row 1: Identity, Armor Badge, Traits & Active Status/Emotion Icons -->
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-1.5 min-w-0 overflow-hidden">
+              <span id="sheet-team-bar" class="w-1 h-4 bg-[#38bdf8] shrink-0"></span>
+              <span id="sheet-name" class="text-xs sm:text-sm font-black text-white truncate">가렌</span>
+              <span id="sheet-class" class="text-[10px] sm:text-[11px] font-semibold text-slate-400 truncate hidden xs:inline sm:inline">방패검사</span>
+              <span id="sheet-armor-badge" class="px-1.5 py-0.5 text-[10px] font-bold tac-chamfer border border-slate-500/60 bg-slate-900/90 text-slate-200 shrink-0">중갑</span>
+              <div id="sheet-traits" class="hidden sm:flex items-center gap-1 overflow-hidden"></div>
+            </div>
+            <div id="sheet-statuses" class="flex items-center gap-1 shrink-0 overflow-hidden"></div>
+          </div>
+
+          <!-- Row 2: 5 Visualized Bars (HP / MV / AP / SP / Fuzzy Condition Range Gauge) — Hover/Tap shows 현재/전체 -->
+          <div id="sheet-resource-row" class="grid grid-cols-5 gap-1.5 sm:gap-2"></div>
+
+          <!-- Row 3: Left 6 Visual Stat Bars + Right 3-Domain × 9-Affinity Visual Resistance Matrix -->
+          <div class="grid grid-cols-12 gap-1.5 sm:gap-2.5 items-center">
+            <div id="sheet-stats-grid" class="col-span-6 sm:col-span-5 grid grid-cols-6 gap-1"></div>
+            <div id="sheet-affinity-grid" class="col-span-6 sm:col-span-7 grid grid-cols-3 gap-1 sm:gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT 1/8: Character Portrait Illustration + Clean Close Button -->
+        <div class="relative h-full border-l border-slate-700/80 bg-[#090e18] overflow-hidden">
+          <img id="sheet-portrait" src="" alt="" class="w-full h-full object-cover object-top" />
+          <div class="absolute inset-x-0 bottom-0 h-8 pointer-events-none" style="background: linear-gradient(180deg, transparent, rgba(7,11,18,0.88));"></div>
+          <span id="sheet-squad-tag" class="hidden absolute left-1 bottom-1 px-1 py-0.5 text-[9px] font-mono font-extrabold bg-black/80 border border-slate-600 text-slate-200 leading-none">G1</span>
+          <button id="btn-sheet-close" type="button" aria-label="캐릭터 정보 닫기" class="absolute top-1 right-1 w-6 h-6 flex items-center justify-center bg-[#070b12]/85 hover:bg-slate-800 border border-slate-600/80 text-slate-200 text-[11px] font-bold tac-chamfer cursor-pointer">
+            ✕
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Native popover="hint" Metric Tooltip (Shows 현재/전체 on Hover or Tap!) -->
+    <div id="sheet-metric-tip" popover="hint" role="tooltip">
+      <div id="tip-title" class="text-[10px] font-bold text-[#f2c94c] tracking-wide"></div>
+      <div id="tip-value" class="font-mono text-xs font-extrabold text-white tabular-nums mt-0.5"></div>
+      <div id="tip-sub" class="text-[10px] text-slate-300 mt-0.5 hidden"></div>
+    </div>
+
+    <!-- FLOATING CONTEXTUAL UNIT COMMAND MENU (Action / Skill / Ultimate / Item / Wait-Facing) -->
+    <div id="unit-cmd-menu" class="unit-cmd-menu cmd-hidden pointer-events-auto flex items-start gap-1.5">
+      <!-- Primary Blades: 공격 / 기술 ▸ / ★초필살 / 아이템 ▸ / 대기 (+CT) -->
+      <div id="cmd-root-list" class="flex flex-col gap-1 w-[148px] sm:w-[158px]">
+        <button id="cmd-attack" type="button" class="cmd-blade" style="border-left-color: #f43f5e;">
+          <span class="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold">
+            <svg class="w-3.5 h-3.5 text-[#fb7185] shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3l2 2-9.5 9.5L4 16l1.5-3.5L15 3z"/></svg>
+            공격
+          </span>
+          <span id="cmd-attack-cost" class="font-mono text-[10px] text-[#7dd3fc] font-bold tabular-nums">38 AP</span>
+        </button>
+
+        <button id="cmd-skill-toggle" type="button" class="cmd-blade" style="border-left-color: #38bdf8;">
+          <span class="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold">
+            <svg class="w-3.5 h-3.5 text-[#38bdf8] shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2l2.2 5.8L18 10l-5.8 2.2L10 18l-2.2-5.8L2 10l5.8-2.2z"/></svg>
+            기술
+          </span>
+          <span id="cmd-skill-arrow" class="text-[11px] text-[#7dd3fc]">▸</span>
+        </button>
+
+        <button id="cmd-ultimate" type="button" class="cmd-blade" style="border-left-color: #f2c94c;">
+          <span id="cmd-ult-fill" class="absolute inset-y-0 left-0 bg-[#f2c94c]/20 pointer-events-none transition-[width] duration-200" style="width: 50%;"></span>
+          <span class="relative flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#fde047] truncate">
+            <span>★</span>
+            <span id="cmd-ult-name" class="truncate">초필살</span>
+          </span>
+          <span id="cmd-ult-sp" class="relative font-mono text-[10px] font-bold text-[#fde047] tabular-nums shrink-0">50%</span>
+        </button>
+
+        <button id="cmd-item-toggle" type="button" class="cmd-blade" style="border-left-color: #10b981;">
+          <span class="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold">
+            <svg class="w-3.5 h-3.5 text-[#34d399] shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3h4v3l3 4.5a4 4 0 0 1-3.3 6.2H8.3A4 4 0 0 1 5 10.5L8 6V3z"/></svg>
+            아이템
+          </span>
+          <span id="cmd-item-arrow" class="text-[11px] text-[#34d399]">▸</span>
+        </button>
+
+        <button id="cmd-wait" type="button" class="cmd-blade" style="border-left-color: #94a3b8;">
+          <span class="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold text-slate-200">
+            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3l3 3-3 3M10 17l-3-3 3-3M3 10l3-3v6zM17 10l-3-3v6z"/></svg>
+            대기
+          </span>
+          <span id="cmd-wait-ct" class="font-mono text-[10px] font-bold text-[#38bdf8] tabular-nums">+0 CT</span>
+        </button>
+      </div>
+
+      <!-- Expandable Skill Sub-Blades -->
+      <div id="cmd-skill-sub" class="hidden flex-col gap-1 w-[178px] sm:w-[196px]"></div>
+
+      <!-- Expandable Party Item Sub-Blades -->
+      <div id="cmd-item-sub" class="hidden flex-col gap-1 w-[176px] sm:w-[192px]"></div>
+    </div>
+
+    <!-- FLOATING CANCEL CHIP (Visible while aiming a skill/item or picking facing direction) -->
+    <div id="target-cancel-bar" class="hidden fixed z-30 pointer-events-auto" style="bottom: calc(var(--safe-bottom) + 74px); left: 50%; transform: translateX(-50%);">
+      <button id="btn-cancel-action" type="button" class="tac-btn tac-solid tac-skew px-4 py-1.5 text-xs font-bold text-slate-100 border-slate-500/70 cursor-pointer flex items-center gap-1.5">
+        <span class="tac-unskew flex items-center gap-1.5">
+          <span id="cancel-action-label" class="text-[#f2c94c]">조준</span>
+          <span class="text-slate-400">✕</span>
+        </span>
+      </button>
+    </div>
+
+    <!-- DEPLOY MICRO-PILL ON PLACED UNIT (Rotate / Unplace right beside selected placed unit!) -->
+    <div id="deploy-unit-tools" class="unit-cmd-menu cmd-hidden pointer-events-auto flex items-center gap-1">
+      <button id="btn-deploy-rot" type="button" aria-label="시선 회전" class="tac-btn tac-solid tac-chamfer w-10 h-10 flex items-center justify-center text-[#f2c94c] cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15.5 7A6 6 0 1 0 16 11"/><path d="M16 3.5V7h-3.5"/></svg>
+      </button>
+      <button id="btn-deploy-unplace" type="button" aria-label="배치 해제" class="tac-btn tac-solid tac-chamfer w-10 h-10 flex items-center justify-center text-[#fb7185] border-rose-500/60 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+      </button>
+    </div>
+
+    <!-- BOTTOM-CENTER FLOATING DEPLOY TRAY (Shown ONLY in Deploy Phase) -->
+    <div id="deploy-tray" class="hidden hud-bottom-center fixed z-30 flex flex-col items-center gap-1.5 max-w-[98vw] pointer-events-none">
+      <div id="zone-brush-strip" class="hidden tac-solid tac-chamfer px-2 py-1 flex items-center gap-1 pointer-events-auto overflow-x-auto no-scrollbar max-w-[96vw]">
+        <button id="btn-brush-add" type="button" aria-label="배치 영역 추가" class="tac-btn tac-chamfer px-2.5 py-1 text-xs font-bold bg-[#f2c94c]/25 border border-[#f2c94c] text-[#fde047] cursor-pointer">＋</button>
+        <button id="btn-brush-erase" type="button" aria-label="배치 영역 지우기" class="tac-btn tac-chamfer px-2.5 py-1 text-xs font-bold bg-slate-900/80 border border-slate-700 text-slate-300 cursor-pointer">－</button>
+        <button id="btn-brush-pan" type="button" aria-label="화면 이동" class="tac-btn tac-chamfer px-2.5 py-1 text-xs font-bold bg-slate-900/80 border border-slate-700 text-slate-300 cursor-pointer">✋</button>
+        <span class="w-px h-5 bg-slate-700/80 mx-0.5 shrink-0"></span>
+        <button type="button" data-zone="south" class="tac-btn tac-chamfer px-2.5 py-1 text-xs font-bold bg-[#f2c94c]/20 border border-[#f2c94c]/70 text-[#f2c94c] cursor-pointer">남</button>
+        <button type="button" data-zone="west" class="tac-btn tac-chamfer px-2.5 py-1 text-xs font-bold bg-slate-900/80 border border-slate-700 text-slate-200 cursor-pointer">서</button>
+        <button type="button" data-zone="east" class="tac-btn tac-chamfer px-2.5 py-1 text-xs font-bold bg-slate-900/80 border border-slate-700 text-slate-200 cursor-pointer">동</button>
+        <span class="w-px h-5 bg-slate-700/80 mx-0.5 shrink-0"></span>
+        <button id="btn-clear-place" type="button" aria-label="전체 배치 비우기" class="tac-btn tac-chamfer px-2.5 py-1 text-xs font-bold bg-rose-950/70 border border-rose-500/50 text-rose-300 cursor-pointer">⌫</button>
+      </div>
+
+      <div class="tac-glass tac-chamfer-lg px-1.5 sm:px-2 py-1 sm:py-1.5 flex items-center gap-1 sm:gap-2 pointer-events-auto max-w-[98vw]">
+        <div id="deploy-roster" class="flex items-center gap-1 sm:gap-1.5 shrink-0"></div>
+        <span class="w-px h-7 sm:h-8 bg-slate-700/70 shrink-0"></span>
+        <button id="btn-quick-place" type="button" aria-label="자동 배치" title="자동 배치" class="tac-btn tac-chamfer w-9 h-10 sm:w-10 sm:h-10 flex items-center justify-center bg-slate-900/85 border border-slate-600/80 text-[#38bdf8] cursor-pointer shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 2L4 11h5l-1 7 7-9h-5l1-7z"/></svg>
+        </button>
+        <button id="btn-toggle-brush" type="button" aria-label="배치 영역 편집" aria-pressed="false" title="배치 영역 편집" class="tac-btn tac-chamfer w-9 h-10 sm:w-10 sm:h-10 flex items-center justify-center bg-slate-900/85 border border-slate-600/80 text-slate-200 cursor-pointer shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M13.5 3.5l3 3-9 9-3.5.5.5-3.5 9-9z"/></svg>
+        </button>
+        <button id="btn-start-battle" type="button" disabled class="tac-btn tac-skew px-3 sm:px-5 h-10 bg-gradient-to-b from-[#f2c94c] to-[#c4912b] text-[#070b12] border border-[#fde68a]/80 font-extrabold text-xs sm:text-sm tracking-wide cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0 shadow-lg">
+          <span id="start-battle-label" class="tac-unskew inline-block whitespace-nowrap tabular-nums">출진 0/5</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TOP-RIGHT (Below Utility Bar): Upgraded v7 Clash Forecast Card (Min-Max Range + Skew + Hit% + Crit% + Affinity) -->
+    <div id="forecast-card" class="clash-card clash-hidden fixed z-30 w-[248px] sm:w-[272px] tac-solid tac-chamfer-lg p-2.5 space-y-2 pointer-events-none" style="top: calc(var(--safe-top) + var(--target-size) + 12px); right: var(--safe-right);">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="fc-target-name" class="text-xs font-extrabold text-white truncate">-</span>
+            <span id="fc-target-armor" class="hidden px-1 py-0.5 text-[9px] font-bold bg-slate-800/90 border border-slate-600/70 text-slate-300 leading-none shrink-0">중갑</span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="fc-skill-name" class="text-[11px] font-semibold text-[#f2c94c] truncate">-</span>
+            <span id="fc-affinity-badge" class="hidden px-1 py-0.5 text-[9px] font-extrabold border leading-none shrink-0">참격</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-end shrink-0">
+          <div class="flex items-center gap-1">
+            <span id="fc-kill-badge" class="hidden px-1.5 py-0.5 bg-[#be123c] text-white text-[10px] font-extrabold tac-chamfer">격파</span>
+            <span id="fc-damage" class="font-mono text-lg font-black tabular-nums text-[#fef08a] leading-none">-</span>
+          </div>
+          <!-- Skew Distribution Micro-Bar (Shows Condition bias inside Min-Max range!) -->
+          <div id="fc-skew-wrap" class="hidden mt-1 w-20 h-1.5 bg-slate-900 border border-slate-700/80 relative overflow-hidden">
+            <div id="fc-skew-fill" class="h-full bg-gradient-to-r from-slate-500 via-[#f2c94c] to-[#f43f5e] opacity-40"></div>
+            <div id="fc-skew-marker" class="absolute top-0 bottom-0 w-1.5 bg-[#fef08a] shadow-[0_0_6px_#fef08a]" style="left: 50%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hit% / Crit% / Counter Row -->
+      <div id="fc-odds-row" class="hidden flex items-center justify-between font-mono text-[11px] tabular-nums px-1.5 py-1 bg-[#080d16] border border-slate-800/90">
+        <span class="text-slate-300">명중 <strong id="fc-hit" class="text-white">92%</strong></span>
+        <span class="text-slate-300">치명 <strong id="fc-crit" class="text-[#fde047]">24%</strong></span>
+        <span id="fc-counter-pill" class="font-bold"></span>
+      </div>
+
+      <!-- Flashing Damage Preview HP Bar -->
+      <div id="fc-hp-wrap" class="space-y-1">
+        <div class="bar-track h-2 overflow-hidden relative">
+          <div id="fc-hp-current" class="h-full bg-[#f43f5e] hp-preview-chunk"></div>
+          <div id="fc-hp-after" class="absolute top-0 left-0 h-full bg-[#10b981]"></div>
+        </div>
+        <div class="flex justify-between font-mono text-[11px] tabular-nums text-slate-300 leading-none">
+          <span id="fc-hp-text">-</span>
+          <span id="fc-ap-pill" class="text-[#7dd3fc] font-bold"></span>
+        </div>
+      </div>
+
+      <!-- Ultra-compact icon/keyword modifier chips -->
+      <div id="fc-mods" class="flex flex-wrap gap-1"></div>
+
+      <!-- Touch Confirm Row (Visible ONLY when locked via tap) -->
+      <div id="fc-confirm-row" class="hidden pt-1.5 border-t border-slate-700/70 grid grid-cols-2 gap-1.5">
+        <button id="btn-fc-cancel" type="button" class="tac-btn tac-chamfer py-2 bg-slate-900/90 border border-slate-600/80 text-xs font-bold text-slate-200 cursor-pointer">
+          취소
+        </button>
+        <button id="btn-fc-confirm" type="button" class="tac-btn tac-chamfer py-2 bg-[#f2c94c] border border-[#fde68a] text-[#070b12] text-xs font-extrabold cursor-pointer">
+          실행
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTOM-RIGHT: Integrated 32×32 Minimap (with 5-Squad Beacons) + Micro Camera Controls -->
+    <div id="bottom-right-hud" class="hud-bottom-right fixed z-20 flex flex-col items-end gap-1.5 pointer-events-none">
+      <div id="minimap-shell" class="mobile-closed tac-solid tac-chamfer-lg p-1.5 pointer-events-auto">
+        <div class="flex items-center justify-between gap-1.5 px-0.5 pb-1">
+          <div id="minimap-squad-pips" class="flex items-center gap-1"></div>
+          <button id="btn-minimap-close" type="button" aria-label="미니맵 닫기" class="md:hidden w-6 h-6 flex items-center justify-center bg-slate-800/90 text-slate-300 text-xs tac-chamfer cursor-pointer">✕</button>
+        </div>
+        <canvas
+          id="minimap-canvas"
+          width="160"
+          height="160"
+          aria-label="32×32 전술 미니맵"
+          class="block w-[144px] h-[144px] sm:w-[156px] sm:h-[156px] cursor-pointer border border-slate-700/80"
+        ></canvas>
+      </div>
+
+      <div class="flex items-center gap-1 pointer-events-auto">
+        <button id="btn-zoom-out" type="button" aria-label="축소" class="hidden sm:flex tac-btn tac-glass tac-chamfer w-9 h-9 items-center justify-center text-sm font-bold text-slate-200 cursor-pointer">－</button>
+        <button id="btn-zoom-in" type="button" aria-label="확대" class="hidden sm:flex tac-btn tac-glass tac-chamfer w-9 h-9 items-center justify-center text-sm font-bold text-slate-200 cursor-pointer">＋</button>
+        <button id="btn-cam-allies" type="button" aria-label="현재 행동 유닛으로 이동" class="tac-btn tac-glass tac-chamfer w-9 h-9 flex items-center justify-center text-[#38bdf8] cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>
+        </button>
+        <button id="btn-minimap-toggle" type="button" aria-label="미니맵 열기" class="md:hidden tac-btn tac-glass tac-chamfer px-2.5 h-9 flex items-center gap-1.5 text-xs font-bold text-[#f2c94c] border-[#f2c94c]/55 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5l5-2 4 2 5-2v12l-5 2-4-2-5 2V5z"/><path d="M8 3v12M12 5v12"/></svg>
+          <span id="minimap-alert-count" class="font-mono tabular-nums">5</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- DRAMATIC SLASH PHASE BANNER -->
+    <div id="phase-banner" class="phase-banner phase-banner-hidden fixed inset-0 flex items-center justify-center z-40 px-4">
+      <div class="tac-skew px-10 py-3 border-y-2 border-[#f2c94c] bg-[#070b12]/90 shadow-2xl text-center">
+        <div class="tac-unskew">
+          <div id="phase-banner-text" class="text-lg sm:text-2xl font-black tracking-wider text-[#f2c94c]">PLAYER TURN</div>
+          <div id="phase-banner-sub" class="text-xs font-semibold text-slate-300 mt-0.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 16:9 ULTIMATE CUT-IN OVERLAY -->
+    <div id="cutin-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-[#04070d]/80 overflow-hidden pointer-events-none">
+      <div id="cutin-banner" class="cutin-banner w-[112%] h-[44%] sm:h-[54%] relative border-y-2 border-[#f2c94c] bg-[#0a0f18] overflow-hidden shadow-2xl">
+        <img id="cutin-img" src="" alt="" class="cutin-inner absolute inset-0 w-full h-full object-cover object-center opacity-95" />
+        <div class="cutin-inner absolute inset-0" style="background: linear-gradient(90deg, rgba(6,9,15,0.92) 0%, rgba(6,9,15,0.22) 52%, rgba(6,9,15,0.72) 100%);"></div>
+        <div class="cutin-inner absolute left-8 sm:left-16 bottom-5 sm:bottom-9 space-y-1 pr-8">
+          <div id="cutin-speaker" class="text-xs sm:text-sm font-bold text-[#f2c94c]">한설</div>
+          <div id="cutin-skill" class="text-2xl sm:text-4xl font-black tracking-tight text-white" style="text-shadow: 0 3px 16px rgba(0,0,0,0.95);">성흔 · 열검 파천무</div>
+          <div id="cutin-line" class="text-xs sm:text-sm text-slate-200 max-w-md"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRAMATIC STORY DIALOGUE OVERLAY -->
+    <div id="dialogue-overlay" class="dialogue-enter dialogue-hidden fixed inset-0 flex flex-col justify-end pointer-events-none cursor-pointer" style="z-index: 45; background: linear-gradient(180deg, rgba(5,8,14,0.12) 0%, rgba(5,8,14,0.62) 65%, rgba(5,8,14,0.94) 100%); padding-bottom: var(--safe-bottom);">
+      <div class="max-w-3xl w-full mx-auto px-3 sm:px-8">
+        <div class="flex items-end justify-between px-2 sm:px-4 -mb-4 sm:-mb-5 pointer-events-none">
+          <img id="dlg-portrait-left" src="" alt="" class="w-24 sm:w-40 h-auto max-h-[155px] sm:max-h-[240px] object-contain object-bottom tac-chamfer shadow-2xl border border-[#f2c94c]/35 bg-[#0e1522] portrait-inactive" />
+          <img id="dlg-portrait-right" src="" alt="" class="w-24 sm:w-40 h-auto max-h-[155px] sm:max-h-[240px] object-contain object-bottom tac-chamfer shadow-2xl border border-[#f2c94c]/35 bg-[#0e1522] portrait-inactive" />
+        </div>
+        <div id="dlg-box" class="tac-solid tac-chamfer-lg p-3.5 sm:p-5 relative z-10 cursor-pointer border-l-4 border-l-[#f2c94c]">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span id="dlg-speaker" class="text-xs sm:text-sm font-extrabold text-[#f2c94c]">철벽의 가렌</span>
+            <button id="btn-dlg-skip" type="button" class="tac-btn tac-chamfer px-2.5 py-1 bg-slate-900/90 border border-slate-700 text-[11px] font-bold text-slate-300 cursor-pointer">SKIP</button>
+          </div>
+          <p id="dlg-text" class="text-sm sm:text-base text-slate-100 leading-relaxed min-h-[2.6em] pr-5"></p>
+          <span class="dlg-caret absolute right-4 bottom-3 text-sm text-[#f2c94c]" aria-hidden="true">▾</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY / DEFEAT RESULT MODAL -->
+    <div id="result-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#04070d]/85 p-4">
+      <div class="tac-solid tac-chamfer-lg p-6 w-full max-w-sm max-h-[88dvh] overflow-y-auto modal-scroll space-y-4 text-center border-t-2 border-t-[#f2c94c]">
+        <h2 id="result-title" class="text-2xl font-black text-[#f2c94c]">흑성 함락</h2>
+        <dl class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/70 text-xs">
+          <div class="bg-[#0b111d] border border-slate-800 p-2.5 tac-chamfer">
+            <dt class="text-slate-400">경과 턴</dt>
+            <dd id="stat-turns" class="font-mono text-lg font-extrabold text-white tabular-nums mt-0.5">-</dd>
+          </div>
+          <div class="bg-[#0b111d] border border-slate-800 p-2.5 tac-chamfer">
+            <dt class="text-slate-400">최대 일격</dt>
+            <dd id="stat-maxdmg" class="font-mono text-lg font-extrabold text-[#fef08a] tabular-nums mt-0.5">-</dd>
+          </div>
+          <div class="bg-[#0b111d] border border-slate-800 p-2.5 tac-chamfer">
+            <dt class="text-slate-400">격파 부대</dt>
+            <dd id="stat-squads" class="font-mono text-lg font-extrabold text-[#34d399] tabular-nums mt-0.5">-</dd>
+          </div>
+          <div class="bg-[#0b111d] border border-slate-800 p-2.5 tac-chamfer">
+            <dt class="text-slate-400">치명 / 회피</dt>
+            <dd id="stat-breaks" class="font-mono text-lg font-extrabold text-[#38bdf8] tabular-nums mt-0.5">-</dd>
+          </div>
+        </dl>
+        <div class="pt-1">
+          <button id="btn-retry" type="button" class="tac-btn tac-skew px-8 py-2.5 bg-gradient-to-b from-[#f2c94c] to-[#c4912b] text-[#070b12] font-extrabold text-sm cursor-pointer">
+            <span class="tac-unskew inline-block">다시 도전</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__ASSET_PAYLOAD__ = /*__ASSET_PAYLOAD__*/ null;
+  </script>
+  <script>
+    /*__GAME_ENGINE_JS__*/
+  </script>
+</body>
+</html>
