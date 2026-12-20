@@ -12,6 +12,7 @@ const ARTIFACT_HTML = path.join(ROOT_DIR, "public", "index.html");
 const BUNDLE_PAYLOAD_JSON = path.join(ROOT_DIR, "assets", "bundle_payload.json");
 const HEROES_MANIFEST_JSON = path.join(ROOT_DIR, "public", "assets", "v9_heroes_manifest.json");
 const ENEMIES_MANIFEST_JSON = path.join(ROOT_DIR, "public", "assets", "v9_enemies_manifest.json");
+const V10_PROPS_MANIFEST_JSON = path.join(ROOT_DIR, "public", "assets", "v10_props_manifest.json");
 const TMP_JS = path.join(os.tmpdir(), "remnant_of_stigma_v9_check.js");
 
 function mulberry32(seed) {
@@ -32,7 +33,7 @@ function assertValidWebpFile(absPath, label) {
   assert.strictEqual(buf.subarray(8, 12).toString("ascii"), "WEBP", `Not WEBP (${label}): ${absPath}`);
 }
 
-// ==================== 1. Syntax, Bundle & All 152 WebP Assets (47 Embedded + 105 External) ====================
+// ==================== 1. Syntax, Bundle & All 168 WebP Assets (47 Embedded + 121 External) ====================
 const jsFilesToCheck = [
   GAME_JS,
   path.join(ROOT_DIR, "src", "engine", "map_v9.js"),
@@ -55,6 +56,7 @@ assert(!html.includes("/*__ASSET_PAYLOAD__*/"), "Asset placeholder left behind!"
 assert(!html.includes("/*__GAME_ENGINE_JS__*/"), "JS placeholder left behind!");
 assert(html.includes("window.__V9_HEROES_MANIFEST__"), "Missing embedded __V9_HEROES_MANIFEST__ in bundle!");
 assert(html.includes("window.__V9_ENEMIES_MANIFEST__"), "Missing embedded __V9_ENEMIES_MANIFEST__ in bundle!");
+assert(html.includes("window.__V10_PROPS_MANIFEST__"), "Missing embedded __V10_PROPS_MANIFEST__ in bundle!");
 const webpMatches = html.match(/data:image\/webp;base64,/g) || [];
 assert.strictEqual(webpMatches.length, 47, `Expected 47 embedded WebP URIs, got ${webpMatches.length}`);
 assert(sizeKB < 2200, `Bundle size ${sizeKB.toFixed(1)} KB exceeds 2200 KB budget`);
@@ -64,10 +66,11 @@ assert.strictEqual(inlineScripts.length, 2, `Expected 2 inline scripts, got ${in
 fs.writeFileSync(TMP_JS, inlineScripts[1], "utf8");
 execFileSync("node", ["--check", TMP_JS], { stdio: "inherit" });
 
-// Verify ALL 105 external WebP files on disk (50 original pack + 24 hero v9 + 31 enemy/prop v9)
+// Verify ALL 121 external WebP files on disk (50 original pack + 24 hero v9 + 31 enemy/prop v9 + 16 lore prop v10)
 const payload = JSON.parse(fs.readFileSync(BUNDLE_PAYLOAD_JSON, "utf8"));
 const heroesManifest = JSON.parse(fs.readFileSync(HEROES_MANIFEST_JSON, "utf8"));
 const enemiesManifest = JSON.parse(fs.readFileSync(ENEMIES_MANIFEST_JSON, "utf8"));
+const v10PropsManifest = JSON.parse(fs.readFileSync(V10_PROPS_MANIFEST_JSON, "utf8"));
 
 const externalWebpPaths = new Set();
 const checkRelWebp = (rel, label) => {
@@ -158,8 +161,18 @@ for (const [pk, pr] of Object.entries(enemiesManifest.props || {})) {
   checkRelWebp(pr.src, `prop_v9:${pk}`); enemyV9Count++;
 }
 assert.strictEqual(enemyV9Count, 31, `Expected 31 enemy/prop v9 WebPs, got ${enemyV9Count}`);
-assert.strictEqual(externalWebpPaths.size, 105, `Expected 105 unique external WebPs, got ${externalWebpPaths.size}`);
-console.log(`[PASS] Syntax, bundle (${sizeKB.toFixed(1)} KB), 47 embedded WebPs + 105 external WebPs verified`);
+
+// 16 v10 lore-friendly placeable props
+let propV10Count = 0;
+for (const [pk, pr] of Object.entries(v10PropsManifest.props || {})) {
+  checkRelWebp(pr.src, `prop_v10:${pk}`);
+  assert(pr.width > 64 && pr.height > 64, `Invalid dimensions for prop_v10:${pk}`);
+  assert(pr.transparencyRatio >= 0.15, `Suspicious low transparency (${pr.transparencyRatio}) for prop_v10:${pk}`);
+  propV10Count++;
+}
+assert.strictEqual(propV10Count, 16, `Expected 16 v10 lore prop WebPs, got ${propV10Count}`);
+assert.strictEqual(externalWebpPaths.size, 121, `Expected 121 unique external WebPs, got ${externalWebpPaths.size}`);
+console.log(`[PASS] Syntax, bundle (${sizeKB.toFixed(1)} KB), 47 embedded WebPs + 121 external WebPs verified`);
 
 // ==================== 2. Engine Load & 55-Unit Asset Parity ====================
 const game = require(GAME_JS);
@@ -585,23 +598,37 @@ for (let y = 0; y < 72; y++) {
   }
 }
 
-// 10B. Live Map Editor Mutations, Spatial Grid Rebuild & Clean Default Reset
+// 10B. Live Map Editor Mutations (including v10 Lore-Friendly Assets), Spatial Grid Rebuild & Clean Default Reset
 const edSt = game.createInitialState("standard", "south");
 const origPlayable = game.computeMapSummaryStats(edSt).playableTiles;
+assert.strictEqual(Object.keys(game.DESTRUCTIBLE_KIND_DEFS).length, 8, "Expected 8 destructible obstacle kinds");
+assert(Object.keys(game.EDITOR_DECOR_PRESETS).length >= 17, "Expected >=17 placeable decor presets");
 assert(game.editMapElevation(1, 1, 2, edSt), "Must raise void tile (1,1) to elev 2");
 assert.strictEqual(game.ELEV[1][1], 2);
-assert(game.editMapPlaceWall(35, 50, "wall", "ne", edSt), "Must place wall at (35,50)");
-assert(game.isSolidMapTile(35, 50), "Placed wall must update _SOLID_GRID immediately");
-assert(game.editMapPlaceDestructible(35, 49, "wood_gate", edSt), "Must place wood_gate at (35,49)");
-assert(game.isObstacleBlocking(edSt, 35, 49), "Placed wood_gate must block traversal immediately");
+assert(game.editMapPlaceWall(35, 50, "wall", "ne", edSt, "bastion_corner_tower"), "Must place bastion_corner_tower at (35,50)");
+assert(game.isSolidMapTile(35, 50), "Placed bastion_corner_tower must update _SOLID_GRID immediately");
+assert(game.editMapPlacePillar(34, 50, "blackstar_obelisk", edSt), "Must place blackstar_obelisk at (34,50)");
+assert(game.editMapPlacePillar(36, 50, "stigma_shrine", edSt), "Must place stigma_shrine at (36,50)");
+assert(game.editMapPlaceDestructible(35, 49, "cheval_de_frise", edSt), "Must place cheval_de_frise at (35,49)");
+assert(game.editMapPlaceDestructible(34, 49, "alchemy_powder_keg", edSt), "Must place alchemy_powder_keg at (34,49)");
+assert(game.editMapPlaceDestructible(36, 49, "blackstar_ward_crystal", edSt), "Must place blackstar_ward_crystal at (36,49)");
+assert(game.isObstacleBlocking(edSt, 35, 49), "Placed cheval_de_frise must block traversal immediately");
+assert(game.editMapPlaceProp(35, 51, "stigma_sigil"), "Must place flat stigma_sigil at (35,51)");
+assert(game.editMapPlaceProp(34, 51, "siege_ballista"), "Must place siege_ballista at (34,51)");
 const placedEnemy = game.editMapPlaceEnemy(35, 48, "siege_sapper", "g1_shield", edSt, "테스트 파쇄병");
 assert(placedEnemy && placedEnemy.classKey === "siege_sapper" && placedEnemy.gx === 35 && placedEnemy.gy === 48);
 const exportedMap = game.exportMapData(edSt);
 assert(JSON.stringify(exportedMap).length < 120000, "Exported custom map must stay compact");
-assert(game.editMapEraseTile(35, 50, edSt), "Must erase placed wall");
+assert(exportedMap.walls.some((w) => w.gx === 35 && w.gy === 50 && w.propKey === "bastion_corner_tower"), "Exported map must preserve wall propKey");
+assert(exportedMap.pillars.some((p) => p.gx === 34 && p.gy === 50 && p.variant === "blackstar_obelisk"), "Exported map must preserve obelisk variant");
+assert(exportedMap.destructibles.some((o) => o.gx === 34 && o.gy === 49 && o.kind === "alchemy_powder_keg"), "Exported map must preserve powder keg kind");
+assert(exportedMap.decor.some((d) => d.gx === 35 && d.gy === 51 && d.key === "stigma_sigil" && d.flat === true), "Exported map must preserve flat floor sigil");
+assert(game.editMapEraseTile(35, 50, edSt), "Must erase placed bastion_corner_tower");
 assert(!game.isSolidMapTile(35, 50), "Erased wall must clear _SOLID_GRID");
 game.applyMapData(exportedMap, edSt);
 assert(game.isSolidMapTile(35, 50) && game.ELEV[1][1] === 2, "applyMapData must restore custom wall & elevation");
+assert(game.WALL_BLOCKS.some((w) => w.gx === 35 && w.gy === 50 && w.propKey === "bastion_corner_tower"), "applyMapData must restore wall propKey");
+assert(edSt.obstacles.some((o) => o.gx === 34 && o.gy === 49 && o.kind === "alchemy_powder_keg" && o.maxHp === 75), "applyMapData must restore alchemy_powder_keg obstacle");
 game.resetDefaultMapData(edSt);
 assert.strictEqual(game.ELEV[1][1], -1, "resetDefaultMapData must restore void tile (1,1)");
 assert(!game.isSolidMapTile(35, 50), "resetDefaultMapData must clear custom wall");

@@ -6,6 +6,7 @@ TEMPLATE_PATH = os.path.join(ROOT_DIR, "src", "template.html")
 ASSETS_PATH = os.path.join(ROOT_DIR, "assets", "bundle_payload.json")
 HEROES_MANIFEST_PATH = os.path.join(ROOT_DIR, "public", "assets", "v9_heroes_manifest.json")
 ENEMIES_MANIFEST_PATH = os.path.join(ROOT_DIR, "public", "assets", "v9_enemies_manifest.json")
+V10_PROPS_MANIFEST_PATH = os.path.join(ROOT_DIR, "public", "assets", "v10_props_manifest.json")
 
 ENGINE_PARTS = [
     os.path.join(ROOT_DIR, "src", "engine", "map_v9.js"),
@@ -45,17 +46,19 @@ def main():
     assets = read_text(ASSETS_PATH).strip()
     heroes_manifest_json = read_compact_json(HEROES_MANIFEST_PATH)
     enemies_manifest_json = read_compact_json(ENEMIES_MANIFEST_PATH)
+    v10_props_manifest_json = read_compact_json(V10_PROPS_MANIFEST_PATH)
 
     chunks = []
     for p in ENGINE_PARTS:
         rel = os.path.relpath(p, ROOT_DIR)
         chunks.append(f"// ===== {rel} =====\n" + read_text(p).rstrip())
 
-    # Embed v9 hero & enemy/prop manifests synchronously right before ui_v9.js
+    # Embed v9 hero & enemy/prop manifests + v10 placeable lore props manifest synchronously right before ui_v9.js
     chunks.append(
-        "// ===== Embedded v9 Asset Manifests =====\n"
+        "// ===== Embedded v9/v10 Asset Manifests =====\n"
         f"window.__V9_HEROES_MANIFEST__ = {heroes_manifest_json};\n"
-        f"window.__V9_ENEMIES_MANIFEST__ = {enemies_manifest_json};"
+        f"window.__V9_ENEMIES_MANIFEST__ = {enemies_manifest_json};\n"
+        f"window.__V10_PROPS_MANIFEST__ = {v10_props_manifest_json};"
     )
 
     for p in RUNTIME_PARTS:

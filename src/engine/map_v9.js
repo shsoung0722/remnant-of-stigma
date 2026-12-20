@@ -316,9 +316,14 @@ const BRAZIERS = [
 
 // ---- Destructible Siege Obstacles (20 thoughtfully placed barricades, fences & wooden gates) ----
 const DESTRUCTIBLE_KIND_DEFS = {
-  wood_fence:     { kind: "wood_fence",     name: "목책",            maxHp: 110, def: 8,  propKey: "wood_fence" },
-  barricade_wood: { kind: "barricade_wood", name: "목재 바리케이드",  maxHp: 160, def: 14, propKey: "barricade_wood" },
-  wood_gate:      { kind: "wood_gate",      name: "성문 목책문",      maxHp: 240, def: 18, propKey: "wood_gate" },
+  wood_fence:             { kind: "wood_fence",             name: "목책",              maxHp: 110, def: 8,  propKey: "wood_fence" },
+  barricade_wood:         { kind: "barricade_wood",         name: "목재 바리케이드",    maxHp: 160, def: 14, propKey: "barricade_wood" },
+  wood_gate:              { kind: "wood_gate",              name: "성문 목책문",        maxHp: 240, def: 18, propKey: "wood_gate" },
+  sandbag_wall:           { kind: "sandbag_wall",           name: "야전 토낭 방벽",     maxHp: 140, def: 12, propKey: "sandbag_wall" },
+  cheval_de_frise:        { kind: "cheval_de_frise",        name: "철가시 거마창",      maxHp: 135, def: 10, propKey: "cheval_de_frise" },
+  siege_shield_wall:      { kind: "siege_shield_wall",      name: "제국 공성 파비스",   maxHp: 195, def: 16, propKey: "siege_shield_wall" },
+  alchemy_powder_keg:     { kind: "alchemy_powder_keg",     name: "연금 화약통 적재",   maxHp: 75,  def: 4,  propKey: "alchemy_powder_keg" },
+  blackstar_ward_crystal: { kind: "blackstar_ward_crystal", name: "흑성 결계 수정탑",   maxHp: 180, def: 14, propKey: "blackstar_ward_crystal" },
 };
 
 const INITIAL_DESTRUCTIBLES = [

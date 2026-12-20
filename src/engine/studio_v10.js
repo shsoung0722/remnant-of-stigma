@@ -15,15 +15,24 @@ const STUDIO_VERSION = 10;
 
 // ---- Decor Catalog for Map Editor ----
 const EDITOR_DECOR_PRESETS = {
-  watchtower_mini:  { key: "watchtower_mini",  label: "소형 망루",   scale: 2.35, yOff: 0.32 },
-  camp_tent:        { key: "camp_tent",        label: "야영 천막",   scale: 1.95, yOff: 0.32 },
-  banner_blackstar: { key: "banner_blackstar", label: "흑성 군기",   scale: 1.50, yOff: 0.22 },
-  banner_ally:      { key: "banner_ally",      label: "아군 군기",   scale: 1.55, yOff: 0.22 },
-  statue_knight:    { key: "statue_knight",    label: "기사 석상",   scale: 1.60, yOff: 0.28 },
-  supply_crates:    { key: "supply_crates",    label: "보급 상자",   scale: 1.30, yOff: 0.24 },
-  weapon_rack:      { key: "weapon_rack",      label: "무기 거치대", scale: 1.32, yOff: 0.24 },
-  obsidian_core:    { key: "obsidian_core",    label: "흑요석 핵",   scale: 1.50, yOff: 0.25, glow: "rgba(244, 63, 94, 0.36)" },
-  gate_iron:        { key: "gate_iron",        label: "철제 성문",   scale: 2.85, yOff: 0.35, shadow: false },
+  watchtower_mini:        { key: "watchtower_mini",        label: "소형 망루",           scale: 2.35, yOff: 0.32, occludable: true },
+  camp_tent:              { key: "camp_tent",              label: "야영 천막",           scale: 1.95, yOff: 0.32, occludable: true },
+  banner_blackstar:       { key: "banner_blackstar",       label: "흑성 군기",           scale: 1.50, yOff: 0.22, occludable: true },
+  banner_ally:            { key: "banner_ally",            label: "아군 군기",           scale: 1.55, yOff: 0.22, occludable: true },
+  statue_knight:          { key: "statue_knight",          label: "기사 석상",           scale: 1.60, yOff: 0.28, occludable: true },
+  supply_crates:          { key: "supply_crates",          label: "보급 상자",           scale: 1.30, yOff: 0.24 },
+  weapon_rack:            { key: "weapon_rack",            label: "무기 거치대",         scale: 1.32, yOff: 0.24 },
+  obsidian_core:          { key: "obsidian_core",          label: "흑요석 핵",           scale: 1.50, yOff: 0.25, glow: "rgba(244, 63, 94, 0.36)" },
+  gate_iron:              { key: "gate_iron",              label: "철제 성문",           scale: 2.85, yOff: 0.35, shadow: false, occludable: true },
+  // v10 Lore-Friendly Siege Engines, War Camp & Citadel Landmarks
+  siege_ballista:         { key: "siege_ballista",         label: "제국 공성 노포",      scale: 1.62, yOff: 0.14, occludable: true },
+  siege_catapult:         { key: "siege_catapult",         label: "공성 투석기",         scale: 1.72, yOff: 0.14, occludable: true },
+  war_command_table:      { key: "war_command_table",      label: "야전 작전 지도 탁자", scale: 1.38, yOff: 0.14, glow: "rgba(251, 191, 36, 0.24)" },
+  supply_wagon:           { key: "supply_wagon",           label: "성흔 군수 보급 마차", scale: 1.88, yOff: 0.14, occludable: true },
+  imperial_throne:        { key: "imperial_throne",        label: "흑갑 패왕의 옥좌",    scale: 1.92, yOff: 0.18, occludable: true, glow: "rgba(244, 63, 94, 0.28)" },
+  fallen_knight_memorial: { key: "fallen_knight_memorial", label: "전사자의 검무덤",     scale: 1.50, yOff: 0.16, glow: "rgba(56, 189, 248, 0.28)" },
+  iron_cage_gallows:      { key: "iron_cage_gallows",      label: "흑성 철제 감옥대",    scale: 1.92, yOff: 0.16, occludable: true },
+  stigma_sigil:           { key: "stigma_sigil",           label: "고대 성흔 마법진",    scale: 0.78, yOff: 0.00, shadow: false, flat: true, glow: "rgba(56, 189, 248, 0.30)" },
 };
 
 // ---- Compact Run-Length Encoding for 72x72 Elevation Grid (-1..4 -> letters 'v','a','b','c','d','e') ----
@@ -126,7 +135,13 @@ function exportMapData(state = null) {
     stairs: pairsFromSet(_ST_MAP.STAIR_TILES),
     arches: pairsFromSet(_ST_MAP.ARCH_TILES),
     pillars: _ST_MAP.PILLARS.map((p) => ({ gx: p.gx, gy: p.gy, kind: p.kind || "pillar", variant: p.variant || "pillar_stone" })),
-    walls: _ST_MAP.WALL_BLOCKS.map((w) => ({ gx: w.gx, gy: w.gy, kind: w.kind || "wall", orientation: w.orientation || "ne" })),
+    walls: _ST_MAP.WALL_BLOCKS.map((w) => ({
+      gx: w.gx,
+      gy: w.gy,
+      kind: w.kind || "wall",
+      orientation: w.orientation || "ne",
+      ...(w.propKey ? { propKey: w.propKey } : {}),
+    })),
     braziers: _ST_MAP.BRAZIERS.map((b) => ({ gx: b.gx, gy: b.gy, variant: b.variant || "brazier_lit" })),
     destructibles: _ST_MAP.INITIAL_DESTRUCTIBLES.map((o) => ({ id: o.id, kind: o.kind, gx: o.gx, gy: o.gy })),
     decor: _ST_MAP.BATTLEFIELD_DECOR_V9.map((d) => ({ ...d })),
@@ -178,7 +193,13 @@ function applyMapData(mapData, state = null, difficulty = "standard") {
     _ST_MAP.WALL_BLOCKS,
     (mapData.walls || [])
       .filter((w) => w && _ST_MAP.inBounds(w.gx, w.gy) && _ST_MAP.ELEV[w.gy][w.gx] >= 0)
-      .map((w) => ({ gx: w.gx | 0, gy: w.gy | 0, kind: w.kind || "wall", orientation: w.orientation || "ne" }))
+      .map((w) => ({
+        gx: w.gx | 0,
+        gy: w.gy | 0,
+        kind: w.kind || "wall",
+        orientation: w.orientation || "ne",
+        ...(w.propKey ? { propKey: w.propKey } : {}),
+      }))
   );
 
   _replaceArrayInPlace(
@@ -386,7 +407,7 @@ function editMapToggleArch(gx, gy) {
   return true;
 }
 
-function editMapPlaceWall(gx, gy, kind = "wall", orientation = "ne", state = null) {
+function editMapPlaceWall(gx, gy, kind = "wall", orientation = "ne", state = null, propKey = null) {
   if (!_ST_MAP.inBounds(gx, gy) || _ST_MAP.ELEV[gy][gx] < 0) return false;
   _removeEntitiesAtTile(gx, gy, state, true);
   if (state && state.deployZone instanceof Set) state.deployZone.delete(`${gx},${gy}`);
@@ -395,6 +416,7 @@ function editMapPlaceWall(gx, gy, kind = "wall", orientation = "ne", state = nul
     gy,
     kind: kind === "gate_arch" ? "gate_arch" : "wall",
     orientation: orientation === "nw" ? "nw" : "ne",
+    ...(propKey ? { propKey } : {}),
   });
   _ST_MAP.rebuildMapSpatialGrids();
   return true;
@@ -459,6 +481,8 @@ function editMapPlaceProp(gx, gy, propKey) {
     yOff: preset.yOff,
     ...(preset.glow ? { glow: preset.glow } : {}),
     ...(preset.shadow === false ? { shadow: false } : {}),
+    ...(preset.flat ? { flat: true } : {}),
+    ...(preset.occludable ? { occludable: true } : {}),
   });
   return true;
 }

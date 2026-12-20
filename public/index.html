@@ -1919,9 +1919,14 @@ const BRAZIERS = [
 
 // ---- Destructible Siege Obstacles (20 thoughtfully placed barricades, fences & wooden gates) ----
 const DESTRUCTIBLE_KIND_DEFS = {
-  wood_fence:     { kind: "wood_fence",     name: "목책",            maxHp: 110, def: 8,  propKey: "wood_fence" },
-  barricade_wood: { kind: "barricade_wood", name: "목재 바리케이드",  maxHp: 160, def: 14, propKey: "barricade_wood" },
-  wood_gate:      { kind: "wood_gate",      name: "성문 목책문",      maxHp: 240, def: 18, propKey: "wood_gate" },
+  wood_fence:             { kind: "wood_fence",             name: "목책",              maxHp: 110, def: 8,  propKey: "wood_fence" },
+  barricade_wood:         { kind: "barricade_wood",         name: "목재 바리케이드",    maxHp: 160, def: 14, propKey: "barricade_wood" },
+  wood_gate:              { kind: "wood_gate",              name: "성문 목책문",        maxHp: 240, def: 18, propKey: "wood_gate" },
+  sandbag_wall:           { kind: "sandbag_wall",           name: "야전 토낭 방벽",     maxHp: 140, def: 12, propKey: "sandbag_wall" },
+  cheval_de_frise:        { kind: "cheval_de_frise",        name: "철가시 거마창",      maxHp: 135, def: 10, propKey: "cheval_de_frise" },
+  siege_shield_wall:      { kind: "siege_shield_wall",      name: "제국 공성 파비스",   maxHp: 195, def: 16, propKey: "siege_shield_wall" },
+  alchemy_powder_keg:     { kind: "alchemy_powder_keg",     name: "연금 화약통 적재",   maxHp: 75,  def: 4,  propKey: "alchemy_powder_keg" },
+  blackstar_ward_crystal: { kind: "blackstar_ward_crystal", name: "흑성 결계 수정탑",   maxHp: 180, def: 14, propKey: "blackstar_ward_crystal" },
 };
 
 const INITIAL_DESTRUCTIBLES = [
@@ -6451,15 +6456,24 @@ const STUDIO_VERSION = 10;
 
 // ---- Decor Catalog for Map Editor ----
 const EDITOR_DECOR_PRESETS = {
-  watchtower_mini:  { key: "watchtower_mini",  label: "소형 망루",   scale: 2.35, yOff: 0.32 },
-  camp_tent:        { key: "camp_tent",        label: "야영 천막",   scale: 1.95, yOff: 0.32 },
-  banner_blackstar: { key: "banner_blackstar", label: "흑성 군기",   scale: 1.50, yOff: 0.22 },
-  banner_ally:      { key: "banner_ally",      label: "아군 군기",   scale: 1.55, yOff: 0.22 },
-  statue_knight:    { key: "statue_knight",    label: "기사 석상",   scale: 1.60, yOff: 0.28 },
-  supply_crates:    { key: "supply_crates",    label: "보급 상자",   scale: 1.30, yOff: 0.24 },
-  weapon_rack:      { key: "weapon_rack",      label: "무기 거치대", scale: 1.32, yOff: 0.24 },
-  obsidian_core:    { key: "obsidian_core",    label: "흑요석 핵",   scale: 1.50, yOff: 0.25, glow: "rgba(244, 63, 94, 0.36)" },
-  gate_iron:        { key: "gate_iron",        label: "철제 성문",   scale: 2.85, yOff: 0.35, shadow: false },
+  watchtower_mini:        { key: "watchtower_mini",        label: "소형 망루",           scale: 2.35, yOff: 0.32, occludable: true },
+  camp_tent:              { key: "camp_tent",              label: "야영 천막",           scale: 1.95, yOff: 0.32, occludable: true },
+  banner_blackstar:       { key: "banner_blackstar",       label: "흑성 군기",           scale: 1.50, yOff: 0.22, occludable: true },
+  banner_ally:            { key: "banner_ally",            label: "아군 군기",           scale: 1.55, yOff: 0.22, occludable: true },
+  statue_knight:          { key: "statue_knight",          label: "기사 석상",           scale: 1.60, yOff: 0.28, occludable: true },
+  supply_crates:          { key: "supply_crates",          label: "보급 상자",           scale: 1.30, yOff: 0.24 },
+  weapon_rack:            { key: "weapon_rack",            label: "무기 거치대",         scale: 1.32, yOff: 0.24 },
+  obsidian_core:          { key: "obsidian_core",          label: "흑요석 핵",           scale: 1.50, yOff: 0.25, glow: "rgba(244, 63, 94, 0.36)" },
+  gate_iron:              { key: "gate_iron",              label: "철제 성문",           scale: 2.85, yOff: 0.35, shadow: false, occludable: true },
+  // v10 Lore-Friendly Siege Engines, War Camp & Citadel Landmarks
+  siege_ballista:         { key: "siege_ballista",         label: "제국 공성 노포",      scale: 1.62, yOff: 0.14, occludable: true },
+  siege_catapult:         { key: "siege_catapult",         label: "공성 투석기",         scale: 1.72, yOff: 0.14, occludable: true },
+  war_command_table:      { key: "war_command_table",      label: "야전 작전 지도 탁자", scale: 1.38, yOff: 0.14, glow: "rgba(251, 191, 36, 0.24)" },
+  supply_wagon:           { key: "supply_wagon",           label: "성흔 군수 보급 마차", scale: 1.88, yOff: 0.14, occludable: true },
+  imperial_throne:        { key: "imperial_throne",        label: "흑갑 패왕의 옥좌",    scale: 1.92, yOff: 0.18, occludable: true, glow: "rgba(244, 63, 94, 0.28)" },
+  fallen_knight_memorial: { key: "fallen_knight_memorial", label: "전사자의 검무덤",     scale: 1.50, yOff: 0.16, glow: "rgba(56, 189, 248, 0.28)" },
+  iron_cage_gallows:      { key: "iron_cage_gallows",      label: "흑성 철제 감옥대",    scale: 1.92, yOff: 0.16, occludable: true },
+  stigma_sigil:           { key: "stigma_sigil",           label: "고대 성흔 마법진",    scale: 0.78, yOff: 0.00, shadow: false, flat: true, glow: "rgba(56, 189, 248, 0.30)" },
 };
 
 // ---- Compact Run-Length Encoding for 72x72 Elevation Grid (-1..4 -> letters 'v','a','b','c','d','e') ----
@@ -6562,7 +6576,13 @@ function exportMapData(state = null) {
     stairs: pairsFromSet(_ST_MAP.STAIR_TILES),
     arches: pairsFromSet(_ST_MAP.ARCH_TILES),
     pillars: _ST_MAP.PILLARS.map((p) => ({ gx: p.gx, gy: p.gy, kind: p.kind || "pillar", variant: p.variant || "pillar_stone" })),
-    walls: _ST_MAP.WALL_BLOCKS.map((w) => ({ gx: w.gx, gy: w.gy, kind: w.kind || "wall", orientation: w.orientation || "ne" })),
+    walls: _ST_MAP.WALL_BLOCKS.map((w) => ({
+      gx: w.gx,
+      gy: w.gy,
+      kind: w.kind || "wall",
+      orientation: w.orientation || "ne",
+      ...(w.propKey ? { propKey: w.propKey } : {}),
+    })),
     braziers: _ST_MAP.BRAZIERS.map((b) => ({ gx: b.gx, gy: b.gy, variant: b.variant || "brazier_lit" })),
     destructibles: _ST_MAP.INITIAL_DESTRUCTIBLES.map((o) => ({ id: o.id, kind: o.kind, gx: o.gx, gy: o.gy })),
     decor: _ST_MAP.BATTLEFIELD_DECOR_V9.map((d) => ({ ...d })),
@@ -6614,7 +6634,13 @@ function applyMapData(mapData, state = null, difficulty = "standard") {
     _ST_MAP.WALL_BLOCKS,
     (mapData.walls || [])
       .filter((w) => w && _ST_MAP.inBounds(w.gx, w.gy) && _ST_MAP.ELEV[w.gy][w.gx] >= 0)
-      .map((w) => ({ gx: w.gx | 0, gy: w.gy | 0, kind: w.kind || "wall", orientation: w.orientation || "ne" }))
+      .map((w) => ({
+        gx: w.gx | 0,
+        gy: w.gy | 0,
+        kind: w.kind || "wall",
+        orientation: w.orientation || "ne",
+        ...(w.propKey ? { propKey: w.propKey } : {}),
+      }))
   );
 
   _replaceArrayInPlace(
@@ -6822,7 +6848,7 @@ function editMapToggleArch(gx, gy) {
   return true;
 }
 
-function editMapPlaceWall(gx, gy, kind = "wall", orientation = "ne", state = null) {
+function editMapPlaceWall(gx, gy, kind = "wall", orientation = "ne", state = null, propKey = null) {
   if (!_ST_MAP.inBounds(gx, gy) || _ST_MAP.ELEV[gy][gx] < 0) return false;
   _removeEntitiesAtTile(gx, gy, state, true);
   if (state && state.deployZone instanceof Set) state.deployZone.delete(`${gx},${gy}`);
@@ -6831,6 +6857,7 @@ function editMapPlaceWall(gx, gy, kind = "wall", orientation = "ne", state = nul
     gy,
     kind: kind === "gate_arch" ? "gate_arch" : "wall",
     orientation: orientation === "nw" ? "nw" : "ne",
+    ...(propKey ? { propKey } : {}),
   });
   _ST_MAP.rebuildMapSpatialGrids();
   return true;
@@ -6895,6 +6922,8 @@ function editMapPlaceProp(gx, gy, propKey) {
     yOff: preset.yOff,
     ...(preset.glow ? { glow: preset.glow } : {}),
     ...(preset.shadow === false ? { shadow: false } : {}),
+    ...(preset.flat ? { flat: true } : {}),
+    ...(preset.occludable ? { occludable: true } : {}),
   });
   return true;
 }
@@ -7449,9 +7478,10 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = _STUDIO_V10_EXPORTS;
 }
 
-// ===== Embedded v9 Asset Manifests =====
+// ===== Embedded v9/v10 Asset Manifests =====
 window.__V9_HEROES_MANIFEST__ = {"heroes":{"priest":{"portrait":"./assets/webp/heroes_v9/portrait_priest.webp","cutin":"./assets/webp/heroes_v9/cutin_priest.webp","sprites":{"SW":{"src":"./assets/webp/heroes_v9/unit_priest_SW.webp","width":178,"height":211,"footAnchorX":108.99,"footAnchorY":208.82},"NE":{"src":"./assets/webp/heroes_v9/unit_priest_NE.webp","width":186,"height":210,"footAnchorX":67.42,"footAnchorY":207.94},"attack_SW":{"src":"./assets/webp/heroes_v9/unit_priest_attack_SW.webp","width":208,"height":211,"footAnchorX":126.18,"footAnchorY":208.09},"attack_NE":{"src":"./assets/webp/heroes_v9/unit_priest_attack_NE.webp","width":213,"height":211,"footAnchorX":87.78,"footAnchorY":208.12}}},"crossbow":{"portrait":"./assets/webp/heroes_v9/portrait_crossbow.webp","cutin":"./assets/webp/heroes_v9/cutin_crossbow.webp","sprites":{"SW":{"src":"./assets/webp/heroes_v9/unit_crossbow_SW.webp","width":126,"height":215,"footAnchorX":55.29,"footAnchorY":212.23},"NE":{"src":"./assets/webp/heroes_v9/unit_crossbow_NE.webp","width":155,"height":214,"footAnchorX":52.95,"footAnchorY":211.42},"attack_SW":{"src":"./assets/webp/heroes_v9/unit_crossbow_attack_SW.webp","width":186,"height":216,"footAnchorX":117.15,"footAnchorY":213.02},"attack_NE":{"src":"./assets/webp/heroes_v9/unit_crossbow_attack_NE.webp","width":190,"height":214,"footAnchorX":72.22,"footAnchorY":211.69}}},"assassin":{"portrait":"./assets/webp/heroes_v9/portrait_assassin.webp","cutin":"./assets/webp/heroes_v9/cutin_assassin.webp","sprites":{"SW":{"src":"./assets/webp/heroes_v9/unit_assassin_SW.webp","width":185,"height":207,"footAnchorX":95.9,"footAnchorY":204.62},"NE":{"src":"./assets/webp/heroes_v9/unit_assassin_NE.webp","width":194,"height":204,"footAnchorX":99.19,"footAnchorY":201.83},"attack_SW":{"src":"./assets/webp/heroes_v9/unit_assassin_attack_SW.webp","width":219,"height":205,"footAnchorX":137.19,"footAnchorY":201.89},"attack_NE":{"src":"./assets/webp/heroes_v9/unit_assassin_attack_NE.webp","width":218,"height":211,"footAnchorX":88.53,"footAnchorY":208.65}}},"pyromancer":{"portrait":"./assets/webp/heroes_v9/portrait_pyromancer.webp","cutin":"./assets/webp/heroes_v9/cutin_pyromancer.webp","sprites":{"SW":{"src":"./assets/webp/heroes_v9/unit_pyromancer_SW.webp","width":157,"height":226,"footAnchorX":80.67,"footAnchorY":223.41},"NE":{"src":"./assets/webp/heroes_v9/unit_pyromancer_NE.webp","width":156,"height":224,"footAnchorX":71.27,"footAnchorY":221.14},"attack_SW":{"src":"./assets/webp/heroes_v9/unit_pyromancer_attack_SW.webp","width":239,"height":213,"footAnchorX":140.59,"footAnchorY":209.89},"attack_NE":{"src":"./assets/webp/heroes_v9/unit_pyromancer_attack_NE.webp","width":246,"height":211,"footAnchorX":100.57,"footAnchorY":208.43}}}}};
 window.__V9_ENEMIES_MANIFEST__ = {"version":"v9","counts":{"portraits":10,"spriteSets":4,"spriteFiles":16,"props":5},"portraits":{"e_shield":{"src":"./assets/webp/enemies_v9/portrait_e_shield.webp","width":360,"height":440,"webpBytes":29580,"classKo":"제국 방패병","unitClass":"heavy_guard"},"e_lancer":{"src":"./assets/webp/enemies_v9/portrait_e_lancer.webp","width":360,"height":440,"webpBytes":40314,"classKo":"제국 창병","unitClass":"imperial_lancer"},"e_sword":{"src":"./assets/webp/enemies_v9/portrait_e_sword.webp","width":360,"height":440,"webpBytes":30470,"classKo":"제국 돌격검병","unitClass":"assault_sword"},"e_crossbow":{"src":"./assets/webp/enemies_v9/portrait_e_crossbow.webp","width":360,"height":440,"webpBytes":30910,"classKo":"제국 강노병","unitClass":"crossbow"},"e_sniper":{"src":"./assets/webp/enemies_v9/portrait_e_sniper.webp","width":360,"height":440,"webpBytes":30112,"classKo":"제국 장궁 저격수","unitClass":"longbow_sniper"},"e_hexer":{"src":"./assets/webp/enemies_v9/portrait_e_hexer.webp","width":360,"height":440,"webpBytes":25914,"classKo":"제국 주술사","unitClass":"imperial_hexer"},"e_sapper":{"src":"./assets/webp/enemies_v9/portrait_e_sapper.webp","width":360,"height":440,"webpBytes":35596,"classKo":"제국 공성 파쇄병","unitClass":"siege_sapper"},"e_pyro":{"src":"./assets/webp/enemies_v9/portrait_e_pyro.webp","width":360,"height":440,"webpBytes":40502,"classKo":"제국 화염마도사","unitClass":"battle_mage"},"e_captain":{"src":"./assets/webp/enemies_v9/portrait_e_captain.webp","width":360,"height":440,"webpBytes":38096,"classKo":"제국 군단 지휘관","unitClass":"battalion_captain"},"e_scout":{"src":"./assets/webp/enemies_v9/portrait_e_scout.webp","width":360,"height":440,"webpBytes":28940,"classKo":"제국 척후암살자","unitClass":"shadow_scout"}},"sprites":{"e_captain":{"SW":{"src":"./assets/webp/enemies_v9/unit_e_captain_SW.webp","width":222,"height":229,"footAnchorX":148.41,"footAnchorY":225.96,"bodyHeight":220.7,"transparencyRatio":0.6614,"webpBytes":13800},"NE":{"src":"./assets/webp/enemies_v9/unit_e_captain_NE.webp","width":218,"height":229,"footAnchorX":68.54,"footAnchorY":225.28,"bodyHeight":220.7,"transparencyRatio":0.6455,"webpBytes":12380},"attack_SW":{"src":"./assets/webp/enemies_v9/unit_e_captain_attack_SW.webp","width":277,"height":229,"footAnchorX":173.16,"footAnchorY":225.32,"bodyHeight":220.7,"transparencyRatio":0.6752,"webpBytes":15692},"attack_NE":{"src":"./assets/webp/enemies_v9/unit_e_captain_attack_NE.webp","width":281,"height":231,"footAnchorX":108.65,"footAnchorY":227.39,"bodyHeight":220.7,"transparencyRatio":0.6754,"webpBytes":14932}},"e_sapper":{"SW":{"src":"./assets/webp/enemies_v9/unit_e_sapper_SW.webp","width":212,"height":223,"footAnchorX":132.42,"footAnchorY":220.01,"bodyHeight":207.9,"transparencyRatio":0.5444,"webpBytes":14766},"NE":{"src":"./assets/webp/enemies_v9/unit_e_sapper_NE.webp","width":212,"height":225,"footAnchorX":78.37,"footAnchorY":221.4,"bodyHeight":207.9,"transparencyRatio":0.5483,"webpBytes":14132},"attack_SW":{"src":"./assets/webp/enemies_v9/unit_e_sapper_attack_SW.webp","width":214,"height":222,"footAnchorX":122.02,"footAnchorY":218.68,"bodyHeight":207.9,"transparencyRatio":0.5923,"webpBytes":13976},"attack_NE":{"src":"./assets/webp/enemies_v9/unit_e_sapper_attack_NE.webp","width":228,"height":219,"footAnchorX":75.61,"footAnchorY":216.04,"bodyHeight":207.9,"transparencyRatio":0.5475,"webpBytes":15152}},"e_mage":{"SW":{"src":"./assets/webp/enemies_v9/unit_e_mage_SW.webp","width":160,"height":217,"footAnchorX":87.86,"footAnchorY":213.99,"bodyHeight":200.7,"transparencyRatio":0.5272,"webpBytes":12944},"NE":{"src":"./assets/webp/enemies_v9/unit_e_mage_NE.webp","width":149,"height":213,"footAnchorX":60.74,"footAnchorY":209.24,"bodyHeight":200.7,"transparencyRatio":0.4981,"webpBytes":11846},"attack_SW":{"src":"./assets/webp/enemies_v9/unit_e_mage_attack_SW.webp","width":221,"height":225,"footAnchorX":131.08,"footAnchorY":221.83,"bodyHeight":200.7,"transparencyRatio":0.6211,"webpBytes":14626},"attack_NE":{"src":"./assets/webp/enemies_v9/unit_e_mage_attack_NE.webp","width":215,"height":227,"footAnchorX":86.43,"footAnchorY":224.09,"bodyHeight":200.7,"transparencyRatio":0.6348,"webpBytes":13382}},"e_scout":{"SW":{"src":"./assets/webp/enemies_v9/unit_e_scout_SW.webp","width":192,"height":211,"footAnchorX":102.3,"footAnchorY":207.97,"bodyHeight":202.1,"transparencyRatio":0.646,"webpBytes":11284},"NE":{"src":"./assets/webp/enemies_v9/unit_e_scout_NE.webp","width":199,"height":211,"footAnchorX":95.84,"footAnchorY":207.99,"bodyHeight":202.1,"transparencyRatio":0.6529,"webpBytes":10924},"attack_SW":{"src":"./assets/webp/enemies_v9/unit_e_scout_attack_SW.webp","width":231,"height":211,"footAnchorX":134.74,"footAnchorY":208.07,"bodyHeight":202.1,"transparencyRatio":0.6662,"webpBytes":12620},"attack_NE":{"src":"./assets/webp/enemies_v9/unit_e_scout_attack_NE.webp","width":249,"height":211,"footAnchorX":111.31,"footAnchorY":206.77,"bodyHeight":202.1,"transparencyRatio":0.6824,"webpBytes":12742}}},"props":{"castle_wall_nw":{"src":"./assets/webp/props_v9/prop_castle_wall_nw.webp","width":477,"height":512,"footAnchorX":238.5,"footAnchorY":449.0,"transparencyRatio":0.3423,"webpBytes":46124,"titleKo":"흑성 석조 성벽 (NW-SE)","destructible":false,"orientation":"NW-SE (\\)"},"castle_wall_ne":{"src":"./assets/webp/props_v9/prop_castle_wall_ne.webp","width":477,"height":512,"footAnchorX":238.5,"footAnchorY":450.0,"transparencyRatio":0.3611,"webpBytes":45832,"titleKo":"흑성 석조 성벽 (SW-NE)","destructible":false,"orientation":"SW-NE (/)"},"wood_fence":{"src":"./assets/webp/props_v9/prop_wood_fence.webp","width":433,"height":512,"footAnchorX":216.5,"footAnchorY":444.0,"transparencyRatio":0.3886,"webpBytes":48526,"titleKo":"파괴 가능 목책 방책","destructible":true,"orientation":"NW-SE (\\)"},"wood_gate":{"src":"./assets/webp/props_v9/prop_wood_gate.webp","width":376,"height":512,"footAnchorX":188.0,"footAnchorY":438.0,"transparencyRatio":0.365,"webpBytes":38426,"titleKo":"파괴 가능 철제 목재 성문","destructible":true,"orientation":"NW-SE (\\)"},"rubble_debris":{"src":"./assets/webp/props_v9/prop_rubble_debris.webp","width":480,"height":269,"footAnchorX":240.0,"footAnchorY":139.88,"transparencyRatio":0.4743,"webpBytes":40216,"titleKo":"파괴 잔해 표식","destructible":false,"orientation":"ground-tile"}}};
+window.__V10_PROPS_MANIFEST__ = {"version":"v10","counts":{"props":16},"props":{"blackstar_obelisk":{"src":"./assets/webp/props_v10/prop_blackstar_obelisk.webp","width":285,"height":512,"footAnchorX":142.5,"footAnchorY":509.0,"category":"pillar","titleKo":"흑성 저주 오벨리스크","destructible":false,"isGround":false,"transparencyRatio":0.5289,"webpBytes":24980},"stigma_shrine":{"src":"./assets/webp/props_v10/prop_stigma_shrine.webp","width":211,"height":512,"footAnchorX":105.5,"footAnchorY":509.0,"category":"pillar","titleKo":"성흔 수호 제단","destructible":false,"isGround":false,"transparencyRatio":0.4331,"webpBytes":29664},"bastion_corner_tower":{"src":"./assets/webp/props_v10/prop_bastion_corner_tower.webp","width":428,"height":512,"footAnchorX":214.0,"footAnchorY":509.0,"category":"wall","titleKo":"성채 모서리 망루탑","destructible":false,"isGround":false,"transparencyRatio":0.3174,"webpBytes":48282},"iron_portcullis_arch":{"src":"./assets/webp/props_v10/prop_iron_portcullis_arch.webp","width":492,"height":512,"footAnchorX":236.16,"footAnchorY":378.88,"category":"wall","titleKo":"흑철 성문 아치","destructible":false,"isGround":false,"transparencyRatio":0.4146,"webpBytes":53696},"cheval_de_frise":{"src":"./assets/webp/props_v10/prop_cheval_de_frise.webp","width":512,"height":462,"footAnchorX":256.0,"footAnchorY":360.36,"category":"obstacle","titleKo":"철가시 거마창","destructible":true,"isGround":false,"transparencyRatio":0.5562,"webpBytes":62360},"siege_shield_wall":{"src":"./assets/webp/props_v10/prop_siege_shield_wall.webp","width":512,"height":476,"footAnchorX":256.0,"footAnchorY":371.28,"category":"obstacle","titleKo":"제국 공성 파비스","destructible":true,"isGround":false,"transparencyRatio":0.4805,"webpBytes":51730},"alchemy_powder_keg":{"src":"./assets/webp/props_v10/prop_alchemy_powder_keg.webp","width":512,"height":417,"footAnchorX":256.0,"footAnchorY":413.0,"category":"obstacle","titleKo":"연금 화약통 적재","destructible":true,"isGround":false,"transparencyRatio":0.3118,"webpBytes":51622},"blackstar_ward_crystal":{"src":"./assets/webp/props_v10/prop_blackstar_ward_crystal.webp","width":277,"height":512,"footAnchorX":138.5,"footAnchorY":504.0,"category":"obstacle","titleKo":"흑성 결계 수정탑","destructible":true,"isGround":false,"transparencyRatio":0.5027,"webpBytes":41570},"siege_ballista":{"src":"./assets/webp/props_v10/prop_siege_ballista.webp","width":512,"height":495,"footAnchorX":256.0,"footAnchorY":492.0,"category":"prop","titleKo":"제국 공성 노포","destructible":false,"isGround":false,"transparencyRatio":0.4877,"webpBytes":64278},"siege_catapult":{"src":"./assets/webp/props_v10/prop_siege_catapult.webp","width":512,"height":480,"footAnchorX":256.0,"footAnchorY":476.0,"category":"prop","titleKo":"공성 투석기","destructible":false,"isGround":false,"transparencyRatio":0.5226,"webpBytes":61616},"war_command_table":{"src":"./assets/webp/props_v10/prop_war_command_table.webp","width":512,"height":437,"footAnchorX":256.0,"footAnchorY":430.0,"category":"prop","titleKo":"야전 작전 지도 탁자","destructible":false,"isGround":false,"transparencyRatio":0.5555,"webpBytes":44256},"supply_wagon":{"src":"./assets/webp/props_v10/prop_supply_wagon.webp","width":512,"height":480,"footAnchorX":276.48,"footAnchorY":364.8,"category":"prop","titleKo":"성흔 군수 보급 마차","destructible":false,"isGround":false,"transparencyRatio":0.5111,"webpBytes":60182},"imperial_throne":{"src":"./assets/webp/props_v10/prop_imperial_throne.webp","width":400,"height":512,"footAnchorX":200.0,"footAnchorY":508.0,"category":"prop","titleKo":"흑갑 패왕의 옥좌","destructible":false,"isGround":false,"transparencyRatio":0.4933,"webpBytes":38188},"fallen_knight_memorial":{"src":"./assets/webp/props_v10/prop_fallen_knight_memorial.webp","width":383,"height":512,"footAnchorX":191.5,"footAnchorY":508.0,"category":"prop","titleKo":"전사자의 검무덤","destructible":false,"isGround":false,"transparencyRatio":0.5694,"webpBytes":37472},"iron_cage_gallows":{"src":"./assets/webp/props_v10/prop_iron_cage_gallows.webp","width":326,"height":512,"footAnchorX":130.4,"footAnchorY":465.92,"category":"prop","titleKo":"흑성 철제 감옥대","destructible":false,"isGround":false,"transparencyRatio":0.5509,"webpBytes":36658},"stigma_sigil":{"src":"./assets/webp/props_v10/prop_stigma_sigil.webp","width":480,"height":298,"footAnchorX":240.0,"footAnchorY":149.0,"category":"floor","titleKo":"고대 성흔 마법진","destructible":false,"isGround":true,"transparencyRatio":0.193,"webpBytes":43842}}};
 
 // ===== src/runtime/ui_v9.js =====
 /*
@@ -10858,30 +10888,47 @@ if (typeof module !== "undefined" && module.exports) {
         { id: "dep_del", type: "deploy", value: false, label: "배치 구역 －", sub: "출진 해제", color: "#fb7185", continuous: true },
       ],
       walls: [
-        { id: "wall_ne", type: "wall", kind: "wall", orientation: "ne", label: "성벽 (북동)", sub: "고정 차폐", color: "#cbd5e1", continuous: false },
-        { id: "wall_nw", type: "wall", kind: "wall", orientation: "nw", label: "성벽 (북서)", sub: "고정 차폐", color: "#cbd5e1", continuous: false },
-        { id: "gate_ne", type: "wall", kind: "gate_arch", orientation: "ne", label: "성문 교각 NE", sub: "대형 성벽", color: "#f2c94c", continuous: false },
-        { id: "gate_nw", type: "wall", kind: "gate_arch", orientation: "nw", label: "성문 교각 NW", sub: "대형 성벽", color: "#f2c94c", continuous: false },
-        { id: "pil_st",  type: "pillar", variant: "pillar_stone", label: "석주 기둥", sub: "차폐 기둥", color: "#94a3b8", continuous: false },
-        { id: "pil_br",  type: "pillar", variant: "pillar_broken", label: "파손 석주", sub: "폐허 기둥", color: "#64748b", continuous: false },
-        { id: "pil_kn",  type: "pillar", variant: "statue_knight", label: "기사 석상", sub: "광장 석상", color: "#e2e8f0", continuous: false },
+        { id: "wall_ne",        type: "wall",   kind: "wall",      orientation: "ne", previewKey: "castle_wall_ne",       label: "성벽 (북동)",        sub: "고정 차폐",      color: "#cbd5e1", continuous: false },
+        { id: "wall_nw",        type: "wall",   kind: "wall",      orientation: "nw", previewKey: "castle_wall_nw",       label: "성벽 (북서)",        sub: "고정 차폐",      color: "#cbd5e1", continuous: false },
+        { id: "wall_bastion",   type: "wall",   kind: "wall",      orientation: "ne", propKey: "bastion_corner_tower", previewKey: "bastion_corner_tower", label: "성채 모서리 망루탑", sub: "요새 거점 탑",   color: "#e2e8f0", continuous: false },
+        { id: "wall_portcullis",type: "wall",   kind: "gate_arch", orientation: "nw", propKey: "iron_portcullis_arch", previewKey: "iron_portcullis_arch", label: "흑철 성문 아치",     sub: "강철 격자 관문", color: "#f2c94c", continuous: false },
+        { id: "gate_ne",        type: "wall",   kind: "gate_arch", orientation: "ne", previewKey: "castle_wall_ne",       label: "성문 교각 NE",       sub: "대형 성벽",      color: "#f2c94c", continuous: false },
+        { id: "gate_nw",        type: "wall",   kind: "gate_arch", orientation: "nw", previewKey: "castle_wall_nw",       label: "성문 교각 NW",       sub: "대형 성벽",      color: "#f2c94c", continuous: false },
+        { id: "pil_obelisk",    type: "pillar", variant: "blackstar_obelisk", previewKey: "blackstar_obelisk",            label: "흑성 저주 오벨리스크", sub: "제국 주술 석주", color: "#f43f5e", continuous: false },
+        { id: "pil_shrine",     type: "pillar", variant: "stigma_shrine",     previewKey: "stigma_shrine",                label: "성흔 수호 제단",     sub: "성흔 기사단 성물", color: "#38bdf8", continuous: false },
+        { id: "pil_st",         type: "pillar", variant: "pillar_stone",      previewKey: "pillar_stone",                 label: "석주 기둥",          sub: "차폐 기둥",      color: "#94a3b8", continuous: false },
+        { id: "pil_br",         type: "pillar", variant: "pillar_broken",     previewKey: "pillar_broken",                label: "파손 석주",          sub: "폐허 기둥",      color: "#64748b", continuous: false },
+        { id: "pil_kn",         type: "pillar", variant: "statue_knight",     previewKey: "statue_knight",                label: "기사 석상",          sub: "광장 석상",      color: "#e2e8f0", continuous: false },
       ],
       obstacles: [
-        { id: "obs_fence", type: "obstacle", kind: "wood_fence", label: "목책", sub: "HP 110 · 파괴가능", color: "#f59e0b", continuous: false },
-        { id: "obs_bar",   type: "obstacle", kind: "barricade_wood", label: "목재 바리케이드", sub: "HP 160 · 파괴가능", color: "#ea580c", continuous: false },
-        { id: "obs_gate",  type: "obstacle", kind: "wood_gate", label: "성문 목책문", sub: "HP 240 · 파괴가능", color: "#dc2626", continuous: false },
+        { id: "obs_fence",   type: "obstacle", kind: "wood_fence",             previewKey: "wood_fence",             label: "목책",              sub: "HP 110 · 방어 8",  color: "#f59e0b", continuous: false },
+        { id: "obs_cheval",  type: "obstacle", kind: "cheval_de_frise",        previewKey: "cheval_de_frise",        label: "철가시 거마창",      sub: "HP 135 · 대기병책", color: "#fb923c", continuous: false },
+        { id: "obs_sandbag", type: "obstacle", kind: "sandbag_wall",           previewKey: "sandbag_wall",           label: "야전 토낭 방벽",     sub: "HP 140 · 방어 12", color: "#eab308", continuous: false },
+        { id: "obs_bar",     type: "obstacle", kind: "barricade_wood",         previewKey: "barricade_wood",         label: "목재 바리케이드",    sub: "HP 160 · 방어 14", color: "#ea580c", continuous: false },
+        { id: "obs_pavise",  type: "obstacle", kind: "siege_shield_wall",      previewKey: "siege_shield_wall",      label: "제국 공성 파비스",   sub: "HP 195 · 방패벽",  color: "#f43f5e", continuous: false },
+        { id: "obs_gate",    type: "obstacle", kind: "wood_gate",              previewKey: "wood_gate",              label: "성문 목책문",        sub: "HP 240 · 방어 18", color: "#dc2626", continuous: false },
+        { id: "obs_keg",     type: "obstacle", kind: "alchemy_powder_keg",     previewKey: "alchemy_powder_keg",     label: "연금 화약통 적재",   sub: "HP 75 · 화약 적재", color: "#f97316", continuous: false },
+        { id: "obs_ward",    type: "obstacle", kind: "blackstar_ward_crystal", previewKey: "blackstar_ward_crystal", label: "흑성 결계 수정탑",   sub: "HP 180 · 결계석",  color: "#e11d48", continuous: false },
       ],
       props: [
-        { id: "pr_brz",   type: "prop", key: "brazier_lit",      label: "화로 (화염)", sub: "조명 프롭", color: "#fb923c", continuous: false },
-        { id: "pr_brzb",  type: "prop", key: "brazier_blue",     label: "청화 화로",   sub: "아군 본진", color: "#38bdf8", continuous: false },
-        { id: "pr_tower", type: "prop", key: "watchtower_mini",  label: "소형 망루",   sub: "대형 장식", color: "#cbd5e1", continuous: false },
-        { id: "pr_tent",  type: "prop", key: "camp_tent",        label: "야영 천막",   sub: "본진 장식", color: "#38bdf8", continuous: false },
-        { id: "pr_bblk",  type: "prop", key: "banner_blackstar", label: "흑성 군기",   sub: "제국 깃발", color: "#f43f5e", continuous: false },
-        { id: "pr_bally", type: "prop", key: "banner_ally",      label: "아군 군기",   sub: "성흔 깃발", color: "#38bdf8", continuous: false },
-        { id: "pr_crate", type: "prop", key: "supply_crates",    label: "보급 상자",   sub: "진지 소품", color: "#d97706", continuous: false },
-        { id: "pr_rack",  type: "prop", key: "weapon_rack",      label: "무기 거치대", sub: "진지 소품", color: "#94a3b8", continuous: false },
-        { id: "pr_core",  type: "prop", key: "obsidian_core",    label: "흑요석 핵",   sub: "왕좌 성물", color: "#f43f5e", continuous: false },
-        { id: "pr_gatei", type: "prop", key: "gate_iron",        label: "철제 성문",   sub: "북쪽 배경문", color: "#f2c94c", continuous: false },
+        { id: "pr_ballista", type: "prop", key: "siege_ballista",         previewKey: "siege_ballista",         label: "제국 공성 노포",     sub: "공성 병기 (SW)",  color: "#f59e0b", continuous: false },
+        { id: "pr_catapult", type: "prop", key: "siege_catapult",         previewKey: "siege_catapult",         label: "공성 투석기",        sub: "공성 병기 (SW)",  color: "#d97706", continuous: false },
+        { id: "pr_cmdtbl",   type: "prop", key: "war_command_table",      previewKey: "war_command_table",      label: "작전 지도 탁자",     sub: "야전 본진 소품",  color: "#fbbf24", continuous: false },
+        { id: "pr_wagon",    type: "prop", key: "supply_wagon",           previewKey: "supply_wagon",           label: "군수 보급 마차",     sub: "성흔 보급대",     color: "#38bdf8", continuous: false },
+        { id: "pr_throne",   type: "prop", key: "imperial_throne",        previewKey: "imperial_throne",        label: "흑갑 패왕의 옥좌",   sub: "보스 왕좌 성소",  color: "#f43f5e", continuous: false },
+        { id: "pr_memorial", type: "prop", key: "fallen_knight_memorial", previewKey: "fallen_knight_memorial", label: "전사자의 검무덤",    sub: "성흔 추모 비석",  color: "#38bdf8", continuous: false },
+        { id: "pr_cage",     type: "prop", key: "iron_cage_gallows",      previewKey: "iron_cage_gallows",      label: "흑성 철제 감옥대",   sub: "성채 처형장",     color: "#94a3b8", continuous: false },
+        { id: "pr_sigil",    type: "prop", key: "stigma_sigil",           previewKey: "stigma_sigil",           label: "고대 성흔 마법진",   sub: "바닥 각인 (통행)", color: "#38bdf8", continuous: false },
+        { id: "pr_brz",      type: "prop", key: "brazier_lit",            previewKey: "brazier_lit",            label: "화로 (화염)",        sub: "조명 프롭",       color: "#fb923c", continuous: false },
+        { id: "pr_brzb",     type: "prop", key: "brazier_blue",           previewKey: "brazier_blue",           label: "청화 화로",          sub: "아군 본진",       color: "#38bdf8", continuous: false },
+        { id: "pr_tower",    type: "prop", key: "watchtower_mini",        previewKey: "watchtower_mini",        label: "소형 망루",          sub: "대형 장식",       color: "#cbd5e1", continuous: false },
+        { id: "pr_tent",     type: "prop", key: "camp_tent",              previewKey: "camp_tent",              label: "야영 천막",          sub: "본진 장식",       color: "#38bdf8", continuous: false },
+        { id: "pr_bblk",     type: "prop", key: "banner_blackstar",       previewKey: "banner_blackstar",       label: "흑성 군기",          sub: "제국 깃발",       color: "#f43f5e", continuous: false },
+        { id: "pr_bally",    type: "prop", key: "banner_ally",            previewKey: "banner_ally",            label: "아군 군기",          sub: "성흔 깃발",       color: "#38bdf8", continuous: false },
+        { id: "pr_crate",    type: "prop", key: "supply_crates",          previewKey: "supply_crates",          label: "보급 상자",          sub: "진지 소품",       color: "#d97706", continuous: false },
+        { id: "pr_rack",     type: "prop", key: "weapon_rack",            previewKey: "weapon_rack",            label: "무기 거치대",        sub: "진지 소품",       color: "#94a3b8", continuous: false },
+        { id: "pr_core",     type: "prop", key: "obsidian_core",          previewKey: "obsidian_core",          label: "흑요석 핵",          sub: "왕좌 성물",       color: "#f43f5e", continuous: false },
+        { id: "pr_gatei",    type: "prop", key: "gate_iron",              previewKey: "gate_iron",              label: "철제 성문",          sub: "북쪽 배경문",     color: "#f2c94c", continuous: false },
       ],
       enemies: Object.keys(ENG.ENEMY_CLASS_TEMPLATES || {}).map((ck) => {
         const cls = ENG.CLASS_DEFS?.[ck];
@@ -10957,7 +11004,7 @@ if (typeof module !== "undefined" && module.exports) {
           }
         }
       } else if (meBrush.type === "wall") {
-        changed = ENG.editMapPlaceWall(gx, gy, meBrush.kind, meBrush.orientation, battle);
+        changed = ENG.editMapPlaceWall(gx, gy, meBrush.kind, meBrush.orientation, battle, meBrush.propKey || null);
       } else if (meBrush.type === "pillar") {
         changed = ENG.editMapPlacePillar(gx, gy, meBrush.variant, battle);
       } else if (meBrush.type === "obstacle") {
@@ -11073,12 +11120,17 @@ if (typeof module !== "undefined" && module.exports) {
         const portrait = it.portraitKey && typeof opts.resolvePortraitUrl === "function"
           ? opts.resolvePortraitUrl(it.portraitKey)
           : "";
+        const propThumb = !portrait && it.previewKey && typeof opts.resolvePropUrl === "function"
+          ? opts.resolvePropUrl(it.previewKey)
+          : "";
         return `
           <button type="button" data-me-brush="${escHtml(it.id)}"
-            class="tac-btn tac-chamfer text-left p-2 flex items-center gap-2 border cursor-pointer ${active ? "bg-[#f2c94c]/20 border-[#f2c94c] text-white" : "bg-[#0c1423]/90 border-slate-700/80 text-slate-200"}">
+            class="tac-btn tac-chamfer text-left p-1.5 flex items-center gap-2 border cursor-pointer ${active ? "bg-[#f2c94c]/20 border-[#f2c94c] text-white" : "bg-[#0c1423]/90 border-slate-700/80 text-slate-200"}">
             ${portrait
               ? `<img src="${escHtml(portrait)}" alt="" class="w-8 h-9 object-cover object-top tac-chamfer border border-slate-600/80 shrink-0 bg-slate-900" />`
-              : `<span class="w-3 h-7 shrink-0 tac-chamfer" style="background:${escHtml(it.color)}"></span>`}
+              : propThumb
+                ? `<div class="w-9 h-9 tac-chamfer border border-slate-700/80 bg-[#09101c] flex items-center justify-center shrink-0 overflow-hidden p-0.5"><img src="${escHtml(propThumb)}" alt="" loading="lazy" class="w-full h-full object-contain" /></div>`
+                : `<span class="w-3 h-7 shrink-0 tac-chamfer" style="background:${escHtml(it.color)}"></span>`}
             <div class="min-w-0 flex-1">
               <div class="text-xs font-extrabold truncate leading-tight">${escHtml(it.label)}</div>
               <div class="text-[10px] text-slate-400 truncate mt-0.5">${escHtml(it.sub)}</div>
@@ -12051,6 +12103,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const ENG = window.V9Engine || globalThis.__V9_ENGINE__;
     const HEROES_V9 = (window.__V9_HEROES_MANIFEST__ && window.__V9_HEROES_MANIFEST__.heroes) || {};
     const ENEMIES_V9 = window.__V9_ENEMIES_MANIFEST__ || { portraits: {}, sprites: {}, props: {} };
+    const PROPS_V10 = window.__V10_PROPS_MANIFEST__ || { props: {} };
 
     if (!ASSETS || !ASSETS.units) { console.error("Missing window.__ASSET_PAYLOAD__"); return; }
     if (!ENG) { console.error("Missing window.V9Engine"); return; }
@@ -12405,6 +12458,23 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       img.src = pDef.src;
       PACK_PROP_IMGS[pk] = img;
       PROP_META[pk] = pDef;
+    }
+    for (const [pk, pDef] of Object.entries(PROPS_V10.props || {})) {
+      if (!pDef || !pDef.src) continue;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = pDef.src;
+      PACK_PROP_IMGS[pk] = img;
+      PROP_META[pk] = pDef;
+    }
+
+    function resolvePropUrl(propKey) {
+      if (!propKey) return "";
+      if (PROP_META[propKey] && PROP_META[propKey].src) return PROP_META[propKey].src;
+      if (PACK_PROP_IMGS[propKey] && PACK_PROP_IMGS[propKey].getAttribute("src")) {
+        return PACK_PROP_IMGS[propKey].getAttribute("src");
+      }
+      return `${PACK_BASE}/props/prop_${propKey}.webp`;
     }
 
     function resolvePortraitUrl(unitOrKey) {
@@ -13186,6 +13256,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           getFlow: () => flow,
           getSelectedHudUnit,
           resolvePortraitUrl,
+          resolvePropUrl,
           playSfx: (kind, ...args) => {
             sfx.unlock();
             if (kind === "tick") sfx.playTick(...args);
@@ -15029,8 +15100,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
       if (item.glow) {
         const fl = reducedMotion ? 1 : 0.88 + Math.sin(animTime * 7.5 + item.gx * 1.7 + item.gy) * 0.14;
-        const r = BASE_TILE_W * 0.95 * cam.zoom * fl;
-        const gyPos = anchorY - dh * 0.62;
+        const r = BASE_TILE_W * (item.flat ? 0.72 : 0.95) * cam.zoom * fl;
+        const gyPos = item.flat ? anchorY : (anchorY - dh * 0.62);
         const g = ctx.createRadialGradient(c.x, gyPos, 2, c.x, gyPos, r);
         g.addColorStop(0, item.glow);
         g.addColorStop(1, "rgba(0,0,0,0)");
@@ -15059,14 +15130,25 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     function drawPillar(p, depth, unitBoxes) {
       const key = p.variant || "pillar_stone";
+      const pillarScale =
+        key === "pillar_broken" ? 1.32 :
+        key === "statue_knight" ? 1.66 :
+        key === "blackstar_obelisk" ? 1.94 :
+        key === "stigma_shrine" ? 2.02 :
+        1.56;
+      const pillarGlow =
+        key === "blackstar_obelisk" ? "rgba(244, 63, 94, 0.36)" :
+        key === "stigma_shrine" ? "rgba(56, 189, 248, 0.38)" :
+        null;
       const drawn = drawPropSprite({
         key,
         propId: `pillar_${p.gx}_${p.gy}`,
         gx: p.gx,
         gy: p.gy,
         elev: safeElevAt(p.gx, p.gy),
-        scale: key === "pillar_broken" ? 1.32 : key === "statue_knight" ? 1.66 : 1.56,
-        yOff: 0.30,
+        scale: pillarScale,
+        yOff: (key === "blackstar_obelisk" || key === "stigma_shrine") ? 0.24 : 0.30,
+        ...(pillarGlow ? { glow: pillarGlow } : {}),
         occludable: true,
         tileFootprint: true,
       }, depth, unitBoxes);
@@ -15088,15 +15170,23 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
 
     function drawWallBlock(w, depth, unitBoxes) {
-      const key = w.orientation === "ne" ? "castle_wall_ne" : "castle_wall_nw";
+      const key = w.propKey || (w.orientation === "ne" ? "castle_wall_ne" : "castle_wall_nw");
+      const wallScale =
+        key === "bastion_corner_tower" ? 1.98 :
+        key === "iron_portcullis_arch" ? 2.08 :
+        (w.kind === "gate_arch" ? 1.85 : 1.62);
+      const wallYOff =
+        key === "iron_portcullis_arch" ? 0.14 :
+        key === "bastion_corner_tower" ? 0.26 :
+        0.24;
       const drawn = drawPropSprite({
         key,
         propId: `wall_${w.gx}_${w.gy}`,
         gx: w.gx,
         gy: w.gy,
         elev: safeElevAt(w.gx, w.gy),
-        scale: w.kind === "gate_arch" ? 1.85 : 1.62,
-        yOff: 0.24,
+        scale: wallScale,
+        yOff: wallYOff,
         occludable: true,
         tileFootprint: true,
       }, depth, unitBoxes);
@@ -15162,15 +15252,34 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const elev = safeElevAt(obs.gx, obs.gy);
       const key = obs.propKey || obs.kind || "wood_fence";
       const isGate = obs.kind === "wood_gate";
+      const isTallObs = isGate || obs.kind === "wood_fence" || obs.kind === "siege_shield_wall" || obs.kind === "blackstar_ward_crystal";
+      const obsScale =
+        isGate ? 1.56 :
+        obs.kind === "wood_fence" ? 1.42 :
+        obs.kind === "sandbag_wall" ? 1.14 :
+        obs.kind === "cheval_de_frise" ? 1.30 :
+        obs.kind === "siege_shield_wall" ? 1.54 :
+        obs.kind === "alchemy_powder_keg" ? 1.18 :
+        obs.kind === "blackstar_ward_crystal" ? 1.70 :
+        1.24;
+      const obsYOff =
+        (obs.kind === "cheval_de_frise" || obs.kind === "siege_shield_wall") ? 0.14 :
+        isGate ? 0.20 :
+        0.24;
+      const obsGlow =
+        obs.kind === "alchemy_powder_keg" ? "rgba(251, 146, 60, 0.28)" :
+        obs.kind === "blackstar_ward_crystal" ? "rgba(244, 63, 94, 0.36)" :
+        null;
       const drawn = drawPropSprite({
         key,
         propId: `obs_${obs.id}`,
         gx: obs.gx,
         gy: obs.gy,
         elev,
-        scale: isGate ? 1.56 : obs.kind === "wood_fence" ? 1.42 : 1.24,
-        yOff: isGate ? 0.20 : 0.24,
-        occludable: isGate || obs.kind === "wood_fence",
+        scale: obsScale,
+        yOff: obsYOff,
+        ...(obsGlow ? { glow: obsGlow } : {}),
+        occludable: isTallObs,
         tileFootprint: true,
       }, depth, unitBoxes);
 
@@ -15192,7 +15301,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (showHp) {
         const barW = 38 * Math.max(0.7, cam.zoom);
         const barX = c.x - barW / 2;
-        const barY = c.y - BASE_TILE_W * (isGate ? 1.26 : 1.06) * cam.zoom;
+        const barY = c.y - BASE_TILE_W * (isTallObs ? 1.28 : 1.06) * cam.zoom;
         const pct = clamp(obs.hp / Math.max(1, obs.maxHp), 0, 1);
         ctx.save();
         ctx.fillStyle = "rgba(8, 12, 18, 0.90)";
@@ -15947,9 +16056,15 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         }
       }
 
-      // Draw destroyed obstacle rubble flat on the ground BEFORE standing units!
+      // Draw destroyed obstacle rubble + flat ground sigils (e.g. stigma_sigil) flat on the ground BEFORE standing units!
       for (const obs of (battle.obstacles || [])) {
         if (obs.destroyed) drawDestroyedRubble(obs);
+      }
+      for (let i = 0; i < BATTLEFIELD_DECOR_V9.length; i++) {
+        const d = BATTLEFIELD_DECOR_V9[i];
+        if (d.flat || d.key === "stigma_sigil") {
+          drawPropSprite({ ...d, shadow: false, occludable: false }, d.gx + d.gy - 0.4, []);
+        }
       }
 
       drawSealedGapBarriers();
@@ -16004,7 +16119,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const entities = [];
       for (let i = 0; i < BATTLEFIELD_DECOR_V9.length; i++) {
         const d = BATTLEFIELD_DECOR_V9[i];
-        const tall = d.key === "gate_iron" || d.key === "watchtower_mini" || d.key === "statue_knight" || d.key === "camp_tent" || d.key.startsWith("banner_");
+        if (d.flat || d.key === "stigma_sigil") continue;
+        const tall = Boolean(d.occludable) || d.key === "gate_iron" || d.key === "watchtower_mini" || d.key === "statue_knight" || d.key === "camp_tent" || d.key.startsWith("banner_") || d.key === "imperial_throne" || d.key === "iron_cage_gallows" || d.key === "siege_ballista" || d.key === "siege_catapult" || d.key === "supply_wagon";
         entities.push({
           depth: d.gx + d.gy + (d.gy < 4 ? -0.5 : (d.gy > 68 ? 0.5 : 0)),
           kind: "prop",

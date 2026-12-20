@@ -204,30 +204,47 @@
         { id: "dep_del", type: "deploy", value: false, label: "배치 구역 －", sub: "출진 해제", color: "#fb7185", continuous: true },
       ],
       walls: [
-        { id: "wall_ne", type: "wall", kind: "wall", orientation: "ne", label: "성벽 (북동)", sub: "고정 차폐", color: "#cbd5e1", continuous: false },
-        { id: "wall_nw", type: "wall", kind: "wall", orientation: "nw", label: "성벽 (북서)", sub: "고정 차폐", color: "#cbd5e1", continuous: false },
-        { id: "gate_ne", type: "wall", kind: "gate_arch", orientation: "ne", label: "성문 교각 NE", sub: "대형 성벽", color: "#f2c94c", continuous: false },
-        { id: "gate_nw", type: "wall", kind: "gate_arch", orientation: "nw", label: "성문 교각 NW", sub: "대형 성벽", color: "#f2c94c", continuous: false },
-        { id: "pil_st",  type: "pillar", variant: "pillar_stone", label: "석주 기둥", sub: "차폐 기둥", color: "#94a3b8", continuous: false },
-        { id: "pil_br",  type: "pillar", variant: "pillar_broken", label: "파손 석주", sub: "폐허 기둥", color: "#64748b", continuous: false },
-        { id: "pil_kn",  type: "pillar", variant: "statue_knight", label: "기사 석상", sub: "광장 석상", color: "#e2e8f0", continuous: false },
+        { id: "wall_ne",        type: "wall",   kind: "wall",      orientation: "ne", previewKey: "castle_wall_ne",       label: "성벽 (북동)",        sub: "고정 차폐",      color: "#cbd5e1", continuous: false },
+        { id: "wall_nw",        type: "wall",   kind: "wall",      orientation: "nw", previewKey: "castle_wall_nw",       label: "성벽 (북서)",        sub: "고정 차폐",      color: "#cbd5e1", continuous: false },
+        { id: "wall_bastion",   type: "wall",   kind: "wall",      orientation: "ne", propKey: "bastion_corner_tower", previewKey: "bastion_corner_tower", label: "성채 모서리 망루탑", sub: "요새 거점 탑",   color: "#e2e8f0", continuous: false },
+        { id: "wall_portcullis",type: "wall",   kind: "gate_arch", orientation: "nw", propKey: "iron_portcullis_arch", previewKey: "iron_portcullis_arch", label: "흑철 성문 아치",     sub: "강철 격자 관문", color: "#f2c94c", continuous: false },
+        { id: "gate_ne",        type: "wall",   kind: "gate_arch", orientation: "ne", previewKey: "castle_wall_ne",       label: "성문 교각 NE",       sub: "대형 성벽",      color: "#f2c94c", continuous: false },
+        { id: "gate_nw",        type: "wall",   kind: "gate_arch", orientation: "nw", previewKey: "castle_wall_nw",       label: "성문 교각 NW",       sub: "대형 성벽",      color: "#f2c94c", continuous: false },
+        { id: "pil_obelisk",    type: "pillar", variant: "blackstar_obelisk", previewKey: "blackstar_obelisk",            label: "흑성 저주 오벨리스크", sub: "제국 주술 석주", color: "#f43f5e", continuous: false },
+        { id: "pil_shrine",     type: "pillar", variant: "stigma_shrine",     previewKey: "stigma_shrine",                label: "성흔 수호 제단",     sub: "성흔 기사단 성물", color: "#38bdf8", continuous: false },
+        { id: "pil_st",         type: "pillar", variant: "pillar_stone",      previewKey: "pillar_stone",                 label: "석주 기둥",          sub: "차폐 기둥",      color: "#94a3b8", continuous: false },
+        { id: "pil_br",         type: "pillar", variant: "pillar_broken",     previewKey: "pillar_broken",                label: "파손 석주",          sub: "폐허 기둥",      color: "#64748b", continuous: false },
+        { id: "pil_kn",         type: "pillar", variant: "statue_knight",     previewKey: "statue_knight",                label: "기사 석상",          sub: "광장 석상",      color: "#e2e8f0", continuous: false },
       ],
       obstacles: [
-        { id: "obs_fence", type: "obstacle", kind: "wood_fence", label: "목책", sub: "HP 110 · 파괴가능", color: "#f59e0b", continuous: false },
-        { id: "obs_bar",   type: "obstacle", kind: "barricade_wood", label: "목재 바리케이드", sub: "HP 160 · 파괴가능", color: "#ea580c", continuous: false },
-        { id: "obs_gate",  type: "obstacle", kind: "wood_gate", label: "성문 목책문", sub: "HP 240 · 파괴가능", color: "#dc2626", continuous: false },
+        { id: "obs_fence",   type: "obstacle", kind: "wood_fence",             previewKey: "wood_fence",             label: "목책",              sub: "HP 110 · 방어 8",  color: "#f59e0b", continuous: false },
+        { id: "obs_cheval",  type: "obstacle", kind: "cheval_de_frise",        previewKey: "cheval_de_frise",        label: "철가시 거마창",      sub: "HP 135 · 대기병책", color: "#fb923c", continuous: false },
+        { id: "obs_sandbag", type: "obstacle", kind: "sandbag_wall",           previewKey: "sandbag_wall",           label: "야전 토낭 방벽",     sub: "HP 140 · 방어 12", color: "#eab308", continuous: false },
+        { id: "obs_bar",     type: "obstacle", kind: "barricade_wood",         previewKey: "barricade_wood",         label: "목재 바리케이드",    sub: "HP 160 · 방어 14", color: "#ea580c", continuous: false },
+        { id: "obs_pavise",  type: "obstacle", kind: "siege_shield_wall",      previewKey: "siege_shield_wall",      label: "제국 공성 파비스",   sub: "HP 195 · 방패벽",  color: "#f43f5e", continuous: false },
+        { id: "obs_gate",    type: "obstacle", kind: "wood_gate",              previewKey: "wood_gate",              label: "성문 목책문",        sub: "HP 240 · 방어 18", color: "#dc2626", continuous: false },
+        { id: "obs_keg",     type: "obstacle", kind: "alchemy_powder_keg",     previewKey: "alchemy_powder_keg",     label: "연금 화약통 적재",   sub: "HP 75 · 화약 적재", color: "#f97316", continuous: false },
+        { id: "obs_ward",    type: "obstacle", kind: "blackstar_ward_crystal", previewKey: "blackstar_ward_crystal", label: "흑성 결계 수정탑",   sub: "HP 180 · 결계석",  color: "#e11d48", continuous: false },
       ],
       props: [
-        { id: "pr_brz",   type: "prop", key: "brazier_lit",      label: "화로 (화염)", sub: "조명 프롭", color: "#fb923c", continuous: false },
-        { id: "pr_brzb",  type: "prop", key: "brazier_blue",     label: "청화 화로",   sub: "아군 본진", color: "#38bdf8", continuous: false },
-        { id: "pr_tower", type: "prop", key: "watchtower_mini",  label: "소형 망루",   sub: "대형 장식", color: "#cbd5e1", continuous: false },
-        { id: "pr_tent",  type: "prop", key: "camp_tent",        label: "야영 천막",   sub: "본진 장식", color: "#38bdf8", continuous: false },
-        { id: "pr_bblk",  type: "prop", key: "banner_blackstar", label: "흑성 군기",   sub: "제국 깃발", color: "#f43f5e", continuous: false },
-        { id: "pr_bally", type: "prop", key: "banner_ally",      label: "아군 군기",   sub: "성흔 깃발", color: "#38bdf8", continuous: false },
-        { id: "pr_crate", type: "prop", key: "supply_crates",    label: "보급 상자",   sub: "진지 소품", color: "#d97706", continuous: false },
-        { id: "pr_rack",  type: "prop", key: "weapon_rack",      label: "무기 거치대", sub: "진지 소품", color: "#94a3b8", continuous: false },
-        { id: "pr_core",  type: "prop", key: "obsidian_core",    label: "흑요석 핵",   sub: "왕좌 성물", color: "#f43f5e", continuous: false },
-        { id: "pr_gatei", type: "prop", key: "gate_iron",        label: "철제 성문",   sub: "북쪽 배경문", color: "#f2c94c", continuous: false },
+        { id: "pr_ballista", type: "prop", key: "siege_ballista",         previewKey: "siege_ballista",         label: "제국 공성 노포",     sub: "공성 병기 (SW)",  color: "#f59e0b", continuous: false },
+        { id: "pr_catapult", type: "prop", key: "siege_catapult",         previewKey: "siege_catapult",         label: "공성 투석기",        sub: "공성 병기 (SW)",  color: "#d97706", continuous: false },
+        { id: "pr_cmdtbl",   type: "prop", key: "war_command_table",      previewKey: "war_command_table",      label: "작전 지도 탁자",     sub: "야전 본진 소품",  color: "#fbbf24", continuous: false },
+        { id: "pr_wagon",    type: "prop", key: "supply_wagon",           previewKey: "supply_wagon",           label: "군수 보급 마차",     sub: "성흔 보급대",     color: "#38bdf8", continuous: false },
+        { id: "pr_throne",   type: "prop", key: "imperial_throne",        previewKey: "imperial_throne",        label: "흑갑 패왕의 옥좌",   sub: "보스 왕좌 성소",  color: "#f43f5e", continuous: false },
+        { id: "pr_memorial", type: "prop", key: "fallen_knight_memorial", previewKey: "fallen_knight_memorial", label: "전사자의 검무덤",    sub: "성흔 추모 비석",  color: "#38bdf8", continuous: false },
+        { id: "pr_cage",     type: "prop", key: "iron_cage_gallows",      previewKey: "iron_cage_gallows",      label: "흑성 철제 감옥대",   sub: "성채 처형장",     color: "#94a3b8", continuous: false },
+        { id: "pr_sigil",    type: "prop", key: "stigma_sigil",           previewKey: "stigma_sigil",           label: "고대 성흔 마법진",   sub: "바닥 각인 (통행)", color: "#38bdf8", continuous: false },
+        { id: "pr_brz",      type: "prop", key: "brazier_lit",            previewKey: "brazier_lit",            label: "화로 (화염)",        sub: "조명 프롭",       color: "#fb923c", continuous: false },
+        { id: "pr_brzb",     type: "prop", key: "brazier_blue",           previewKey: "brazier_blue",           label: "청화 화로",          sub: "아군 본진",       color: "#38bdf8", continuous: false },
+        { id: "pr_tower",    type: "prop", key: "watchtower_mini",        previewKey: "watchtower_mini",        label: "소형 망루",          sub: "대형 장식",       color: "#cbd5e1", continuous: false },
+        { id: "pr_tent",     type: "prop", key: "camp_tent",              previewKey: "camp_tent",              label: "야영 천막",          sub: "본진 장식",       color: "#38bdf8", continuous: false },
+        { id: "pr_bblk",     type: "prop", key: "banner_blackstar",       previewKey: "banner_blackstar",       label: "흑성 군기",          sub: "제국 깃발",       color: "#f43f5e", continuous: false },
+        { id: "pr_bally",    type: "prop", key: "banner_ally",            previewKey: "banner_ally",            label: "아군 군기",          sub: "성흔 깃발",       color: "#38bdf8", continuous: false },
+        { id: "pr_crate",    type: "prop", key: "supply_crates",          previewKey: "supply_crates",          label: "보급 상자",          sub: "진지 소품",       color: "#d97706", continuous: false },
+        { id: "pr_rack",     type: "prop", key: "weapon_rack",            previewKey: "weapon_rack",            label: "무기 거치대",        sub: "진지 소품",       color: "#94a3b8", continuous: false },
+        { id: "pr_core",     type: "prop", key: "obsidian_core",          previewKey: "obsidian_core",          label: "흑요석 핵",          sub: "왕좌 성물",       color: "#f43f5e", continuous: false },
+        { id: "pr_gatei",    type: "prop", key: "gate_iron",              previewKey: "gate_iron",              label: "철제 성문",          sub: "북쪽 배경문",     color: "#f2c94c", continuous: false },
       ],
       enemies: Object.keys(ENG.ENEMY_CLASS_TEMPLATES || {}).map((ck) => {
         const cls = ENG.CLASS_DEFS?.[ck];
@@ -303,7 +320,7 @@
           }
         }
       } else if (meBrush.type === "wall") {
-        changed = ENG.editMapPlaceWall(gx, gy, meBrush.kind, meBrush.orientation, battle);
+        changed = ENG.editMapPlaceWall(gx, gy, meBrush.kind, meBrush.orientation, battle, meBrush.propKey || null);
       } else if (meBrush.type === "pillar") {
         changed = ENG.editMapPlacePillar(gx, gy, meBrush.variant, battle);
       } else if (meBrush.type === "obstacle") {
@@ -419,12 +436,17 @@
         const portrait = it.portraitKey && typeof opts.resolvePortraitUrl === "function"
           ? opts.resolvePortraitUrl(it.portraitKey)
           : "";
+        const propThumb = !portrait && it.previewKey && typeof opts.resolvePropUrl === "function"
+          ? opts.resolvePropUrl(it.previewKey)
+          : "";
         return `
           <button type="button" data-me-brush="${escHtml(it.id)}"
-            class="tac-btn tac-chamfer text-left p-2 flex items-center gap-2 border cursor-pointer ${active ? "bg-[#f2c94c]/20 border-[#f2c94c] text-white" : "bg-[#0c1423]/90 border-slate-700/80 text-slate-200"}">
+            class="tac-btn tac-chamfer text-left p-1.5 flex items-center gap-2 border cursor-pointer ${active ? "bg-[#f2c94c]/20 border-[#f2c94c] text-white" : "bg-[#0c1423]/90 border-slate-700/80 text-slate-200"}">
             ${portrait
               ? `<img src="${escHtml(portrait)}" alt="" class="w-8 h-9 object-cover object-top tac-chamfer border border-slate-600/80 shrink-0 bg-slate-900" />`
-              : `<span class="w-3 h-7 shrink-0 tac-chamfer" style="background:${escHtml(it.color)}"></span>`}
+              : propThumb
+                ? `<div class="w-9 h-9 tac-chamfer border border-slate-700/80 bg-[#09101c] flex items-center justify-center shrink-0 overflow-hidden p-0.5"><img src="${escHtml(propThumb)}" alt="" loading="lazy" class="w-full h-full object-contain" /></div>`
+                : `<span class="w-3 h-7 shrink-0 tac-chamfer" style="background:${escHtml(it.color)}"></span>`}
             <div class="min-w-0 flex-1">
               <div class="text-xs font-extrabold truncate leading-tight">${escHtml(it.label)}</div>
               <div class="text-[10px] text-slate-400 truncate mt-0.5">${escHtml(it.sub)}</div>

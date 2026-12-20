@@ -11,6 +11,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const ENG = window.V9Engine || globalThis.__V9_ENGINE__;
     const HEROES_V9 = (window.__V9_HEROES_MANIFEST__ && window.__V9_HEROES_MANIFEST__.heroes) || {};
     const ENEMIES_V9 = window.__V9_ENEMIES_MANIFEST__ || { portraits: {}, sprites: {}, props: {} };
+    const PROPS_V10 = window.__V10_PROPS_MANIFEST__ || { props: {} };
 
     if (!ASSETS || !ASSETS.units) { console.error("Missing window.__ASSET_PAYLOAD__"); return; }
     if (!ENG) { console.error("Missing window.V9Engine"); return; }
@@ -365,6 +366,23 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       img.src = pDef.src;
       PACK_PROP_IMGS[pk] = img;
       PROP_META[pk] = pDef;
+    }
+    for (const [pk, pDef] of Object.entries(PROPS_V10.props || {})) {
+      if (!pDef || !pDef.src) continue;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = pDef.src;
+      PACK_PROP_IMGS[pk] = img;
+      PROP_META[pk] = pDef;
+    }
+
+    function resolvePropUrl(propKey) {
+      if (!propKey) return "";
+      if (PROP_META[propKey] && PROP_META[propKey].src) return PROP_META[propKey].src;
+      if (PACK_PROP_IMGS[propKey] && PACK_PROP_IMGS[propKey].getAttribute("src")) {
+        return PACK_PROP_IMGS[propKey].getAttribute("src");
+      }
+      return `${PACK_BASE}/props/prop_${propKey}.webp`;
     }
 
     function resolvePortraitUrl(unitOrKey) {
@@ -1146,6 +1164,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           getFlow: () => flow,
           getSelectedHudUnit,
           resolvePortraitUrl,
+          resolvePropUrl,
           playSfx: (kind, ...args) => {
             sfx.unlock();
             if (kind === "tick") sfx.playTick(...args);
@@ -2989,8 +3008,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
       if (item.glow) {
         const fl = reducedMotion ? 1 : 0.88 + Math.sin(animTime * 7.5 + item.gx * 1.7 + item.gy) * 0.14;
-        const r = BASE_TILE_W * 0.95 * cam.zoom * fl;
-        const gyPos = anchorY - dh * 0.62;
+        const r = BASE_TILE_W * (item.flat ? 0.72 : 0.95) * cam.zoom * fl;
+        const gyPos = item.flat ? anchorY : (anchorY - dh * 0.62);
         const g = ctx.createRadialGradient(c.x, gyPos, 2, c.x, gyPos, r);
         g.addColorStop(0, item.glow);
         g.addColorStop(1, "rgba(0,0,0,0)");
@@ -3019,14 +3038,25 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     function drawPillar(p, depth, unitBoxes) {
       const key = p.variant || "pillar_stone";
+      const pillarScale =
+        key === "pillar_broken" ? 1.32 :
+        key === "statue_knight" ? 1.66 :
+        key === "blackstar_obelisk" ? 1.94 :
+        key === "stigma_shrine" ? 2.02 :
+        1.56;
+      const pillarGlow =
+        key === "blackstar_obelisk" ? "rgba(244, 63, 94, 0.36)" :
+        key === "stigma_shrine" ? "rgba(56, 189, 248, 0.38)" :
+        null;
       const drawn = drawPropSprite({
         key,
         propId: `pillar_${p.gx}_${p.gy}`,
         gx: p.gx,
         gy: p.gy,
         elev: safeElevAt(p.gx, p.gy),
-        scale: key === "pillar_broken" ? 1.32 : key === "statue_knight" ? 1.66 : 1.56,
-        yOff: 0.30,
+        scale: pillarScale,
+        yOff: (key === "blackstar_obelisk" || key === "stigma_shrine") ? 0.24 : 0.30,
+        ...(pillarGlow ? { glow: pillarGlow } : {}),
         occludable: true,
         tileFootprint: true,
       }, depth, unitBoxes);
@@ -3048,15 +3078,23 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
 
     function drawWallBlock(w, depth, unitBoxes) {
-      const key = w.orientation === "ne" ? "castle_wall_ne" : "castle_wall_nw";
+      const key = w.propKey || (w.orientation === "ne" ? "castle_wall_ne" : "castle_wall_nw");
+      const wallScale =
+        key === "bastion_corner_tower" ? 1.98 :
+        key === "iron_portcullis_arch" ? 2.08 :
+        (w.kind === "gate_arch" ? 1.85 : 1.62);
+      const wallYOff =
+        key === "iron_portcullis_arch" ? 0.14 :
+        key === "bastion_corner_tower" ? 0.26 :
+        0.24;
       const drawn = drawPropSprite({
         key,
         propId: `wall_${w.gx}_${w.gy}`,
         gx: w.gx,
         gy: w.gy,
         elev: safeElevAt(w.gx, w.gy),
-        scale: w.kind === "gate_arch" ? 1.85 : 1.62,
-        yOff: 0.24,
+        scale: wallScale,
+        yOff: wallYOff,
         occludable: true,
         tileFootprint: true,
       }, depth, unitBoxes);
@@ -3122,15 +3160,34 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const elev = safeElevAt(obs.gx, obs.gy);
       const key = obs.propKey || obs.kind || "wood_fence";
       const isGate = obs.kind === "wood_gate";
+      const isTallObs = isGate || obs.kind === "wood_fence" || obs.kind === "siege_shield_wall" || obs.kind === "blackstar_ward_crystal";
+      const obsScale =
+        isGate ? 1.56 :
+        obs.kind === "wood_fence" ? 1.42 :
+        obs.kind === "sandbag_wall" ? 1.14 :
+        obs.kind === "cheval_de_frise" ? 1.30 :
+        obs.kind === "siege_shield_wall" ? 1.54 :
+        obs.kind === "alchemy_powder_keg" ? 1.18 :
+        obs.kind === "blackstar_ward_crystal" ? 1.70 :
+        1.24;
+      const obsYOff =
+        (obs.kind === "cheval_de_frise" || obs.kind === "siege_shield_wall") ? 0.14 :
+        isGate ? 0.20 :
+        0.24;
+      const obsGlow =
+        obs.kind === "alchemy_powder_keg" ? "rgba(251, 146, 60, 0.28)" :
+        obs.kind === "blackstar_ward_crystal" ? "rgba(244, 63, 94, 0.36)" :
+        null;
       const drawn = drawPropSprite({
         key,
         propId: `obs_${obs.id}`,
         gx: obs.gx,
         gy: obs.gy,
         elev,
-        scale: isGate ? 1.56 : obs.kind === "wood_fence" ? 1.42 : 1.24,
-        yOff: isGate ? 0.20 : 0.24,
-        occludable: isGate || obs.kind === "wood_fence",
+        scale: obsScale,
+        yOff: obsYOff,
+        ...(obsGlow ? { glow: obsGlow } : {}),
+        occludable: isTallObs,
         tileFootprint: true,
       }, depth, unitBoxes);
 
@@ -3152,7 +3209,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (showHp) {
         const barW = 38 * Math.max(0.7, cam.zoom);
         const barX = c.x - barW / 2;
-        const barY = c.y - BASE_TILE_W * (isGate ? 1.26 : 1.06) * cam.zoom;
+        const barY = c.y - BASE_TILE_W * (isTallObs ? 1.28 : 1.06) * cam.zoom;
         const pct = clamp(obs.hp / Math.max(1, obs.maxHp), 0, 1);
         ctx.save();
         ctx.fillStyle = "rgba(8, 12, 18, 0.90)";
@@ -3907,9 +3964,15 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         }
       }
 
-      // Draw destroyed obstacle rubble flat on the ground BEFORE standing units!
+      // Draw destroyed obstacle rubble + flat ground sigils (e.g. stigma_sigil) flat on the ground BEFORE standing units!
       for (const obs of (battle.obstacles || [])) {
         if (obs.destroyed) drawDestroyedRubble(obs);
+      }
+      for (let i = 0; i < BATTLEFIELD_DECOR_V9.length; i++) {
+        const d = BATTLEFIELD_DECOR_V9[i];
+        if (d.flat || d.key === "stigma_sigil") {
+          drawPropSprite({ ...d, shadow: false, occludable: false }, d.gx + d.gy - 0.4, []);
+        }
       }
 
       drawSealedGapBarriers();
@@ -3964,7 +4027,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const entities = [];
       for (let i = 0; i < BATTLEFIELD_DECOR_V9.length; i++) {
         const d = BATTLEFIELD_DECOR_V9[i];
-        const tall = d.key === "gate_iron" || d.key === "watchtower_mini" || d.key === "statue_knight" || d.key === "camp_tent" || d.key.startsWith("banner_");
+        if (d.flat || d.key === "stigma_sigil") continue;
+        const tall = Boolean(d.occludable) || d.key === "gate_iron" || d.key === "watchtower_mini" || d.key === "statue_knight" || d.key === "camp_tent" || d.key.startsWith("banner_") || d.key === "imperial_throne" || d.key === "iron_cage_gallows" || d.key === "siege_ballista" || d.key === "siege_catapult" || d.key === "supply_wagon";
         entities.push({
           depth: d.gx + d.gy + (d.gy < 4 ? -0.5 : (d.gy > 68 ? 0.5 : 0)),
           kind: "prop",
