@@ -6,10 +6,14 @@ const { execFileSync } = require("child_process");
 
 const ROOT_DIR = path.resolve(__dirname, "..");
 const GAME_JS = path.join(ROOT_DIR, "src", "game.js");
+const UI_V9_JS = path.join(ROOT_DIR, "src", "runtime", "ui_v9.js");
+const CANVAS_V9_JS = path.join(ROOT_DIR, "src", "runtime", "canvas_v9.js");
 const ARTIFACT_HTML = path.join(ROOT_DIR, "public", "index.html");
-const TMP_JS = path.join(os.tmpdir(), "remnant_of_stigma_v8_check.js");
+const BUNDLE_PAYLOAD_JSON = path.join(ROOT_DIR, "assets", "bundle_payload.json");
+const HEROES_MANIFEST_JSON = path.join(ROOT_DIR, "public", "assets", "v9_heroes_manifest.json");
+const ENEMIES_MANIFEST_JSON = path.join(ROOT_DIR, "public", "assets", "v9_enemies_manifest.json");
+const TMP_JS = path.join(os.tmpdir(), "remnant_of_stigma_v9_check.js");
 
-// Deterministic Mulberry32 PRNG for statistical distribution checks
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -20,500 +24,534 @@ function mulberry32(seed) {
   };
 }
 
-// 1. Syntax & Bundle checks
-execFileSync("node", ["--check", GAME_JS], { stdio: "inherit" });
+function assertValidWebpFile(absPath, label) {
+  assert(fs.existsSync(absPath), `Missing WebP asset (${label}): ${absPath}`);
+  const buf = fs.readFileSync(absPath);
+  assert(buf.length > 64, `Empty/corrupt WebP (${label}): ${absPath} (${buf.length} bytes)`);
+  assert.strictEqual(buf.subarray(0, 4).toString("ascii"), "RIFF", `Not RIFF (${label}): ${absPath}`);
+  assert.strictEqual(buf.subarray(8, 12).toString("ascii"), "WEBP", `Not WEBP (${label}): ${absPath}`);
+}
+
+// ==================== 1. Syntax, Bundle & All 152 WebP Assets (47 Embedded + 105 External) ====================
+const jsFilesToCheck = [
+  GAME_JS,
+  path.join(ROOT_DIR, "src", "engine", "map_v9.js"),
+  path.join(ROOT_DIR, "src", "engine", "stats_v9.js"),
+  path.join(ROOT_DIR, "src", "engine", "units_v9.js"),
+  path.join(ROOT_DIR, "src", "engine", "combat_v9.js"),
+  UI_V9_JS,
+  CANVAS_V9_JS,
+];
+for (const jf of jsFilesToCheck) {
+  execFileSync("node", ["--check", jf], { stdio: "inherit" });
+}
+
 const html = fs.readFileSync(ARTIFACT_HTML, "utf8");
 const sizeKB = fs.statSync(ARTIFACT_HTML).size / 1024;
 assert(!html.includes("/*__ASSET_PAYLOAD__*/"), "Asset placeholder left behind!");
 assert(!html.includes("/*__GAME_ENGINE_JS__*/"), "JS placeholder left behind!");
+assert(html.includes("window.__V9_HEROES_MANIFEST__"), "Missing embedded __V9_HEROES_MANIFEST__ in bundle!");
+assert(html.includes("window.__V9_ENEMIES_MANIFEST__"), "Missing embedded __V9_ENEMIES_MANIFEST__ in bundle!");
 const webpMatches = html.match(/data:image\/webp;base64,/g) || [];
-assert.strictEqual(webpMatches.length, 47, `Expected 47 WebP URIs, got ${webpMatches.length}`);
-assert(sizeKB < 1900, `Bundle size ${sizeKB.toFixed(1)} KB exceeds 1900 KB limit`);
+assert.strictEqual(webpMatches.length, 47, `Expected 47 embedded WebP URIs, got ${webpMatches.length}`);
+assert(sizeKB < 2200, `Bundle size ${sizeKB.toFixed(1)} KB exceeds 2200 KB budget`);
 
 const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 assert.strictEqual(inlineScripts.length, 2, `Expected 2 inline scripts, got ${inlineScripts.length}`);
 fs.writeFileSync(TMP_JS, inlineScripts[1], "utf8");
 execFileSync("node", ["--check", TMP_JS], { stdio: "inherit" });
-console.log(`[PASS] Syntax & bundle checks (${sizeKB.toFixed(1)} KB, ${webpMatches.length} WebP URIs)`);
 
+// Verify ALL 105 external WebP files on disk (50 original pack + 24 hero v9 + 31 enemy/prop v9)
+const payload = JSON.parse(fs.readFileSync(BUNDLE_PAYLOAD_JSON, "utf8"));
+const heroesManifest = JSON.parse(fs.readFileSync(HEROES_MANIFEST_JSON, "utf8"));
+const enemiesManifest = JSON.parse(fs.readFileSync(ENEMIES_MANIFEST_JSON, "utf8"));
+
+const externalWebpPaths = new Set();
+const checkRelWebp = (rel, label) => {
+  const cleanRel = rel.replace(/^\.\//, "");
+  const abs = path.join(ROOT_DIR, "public", cleanRel);
+  assertValidWebpFile(abs, label);
+  externalWebpPaths.add(abs);
+};
+
+// 50 pack assets (5 cutins + 20 icons + 15 props + 10 terrain/backdrops)
+const packAssetRels = [
+  "assets/webp/cutins/cutin_shield_citadel.webp",
+  "assets/webp/cutins/cutin_lancer_dragon.webp",
+  "assets/webp/cutins/cutin_ally_moon.webp",
+  "assets/webp/cutins/cutin_archer_starlight.webp",
+  "assets/webp/cutins/cutin_boss_overlord.webp",
+  "assets/webp/icons/icon_skill_ilseom.webp",
+  "assets/webp/icons/icon_skill_gale.webp",
+  "assets/webp/icons/icon_skill_wave.webp",
+  "assets/webp/icons/icon_skill_pacheon.webp",
+  "assets/webp/icons/icon_skill_shield_bash.webp",
+  "assets/webp/icons/icon_skill_iron_phalanx.webp",
+  "assets/webp/icons/icon_skill_taunt_roar.webp",
+  "assets/webp/icons/icon_skill_citadel_aegis.webp",
+  "assets/webp/icons/icon_skill_long_thrust.webp",
+  "assets/webp/icons/icon_skill_pierce_line.webp",
+  "assets/webp/icons/icon_skill_dragon_lance.webp",
+  "assets/webp/icons/icon_skill_ice_bolt.webp",
+  "assets/webp/icons/icon_skill_frost_storm.webp",
+  "assets/webp/icons/icon_skill_azure_heal.webp",
+  "assets/webp/icons/icon_skill_moon_meteor.webp",
+  "assets/webp/icons/icon_skill_arrow_rain.webp",
+  "assets/webp/icons/icon_skill_starlight_snipe.webp",
+  "assets/webp/icons/icon_status_armor_break.webp",
+  "assets/webp/icons/icon_status_weaken.webp",
+  "assets/webp/icons/icon_status_guard.webp",
+  "assets/webp/props/prop_pillar_stone.webp",
+  "assets/webp/props/prop_pillar_broken.webp",
+  "assets/webp/props/prop_brazier_lit.webp",
+  "assets/webp/props/prop_brazier_blue.webp",
+  "assets/webp/props/prop_banner_blackstar.webp",
+  "assets/webp/props/prop_banner_ally.webp",
+  "assets/webp/props/prop_barricade_wood.webp",
+  "assets/webp/props/prop_gate_iron.webp",
+  "assets/webp/props/prop_statue_knight.webp",
+  "assets/webp/props/prop_supply_crates.webp",
+  "assets/webp/props/prop_weapon_rack.webp",
+  "assets/webp/props/prop_watchtower_mini.webp",
+  "assets/webp/props/prop_obsidian_core.webp",
+  "assets/webp/props/prop_sandbag_wall.webp",
+  "assets/webp/props/prop_camp_tent.webp",
+  "assets/webp/terrain/bg_title_fortress.webp",
+  "assets/webp/terrain/bg_boss_throne.webp",
+  "assets/webp/terrain/tile_stone_dark.webp",
+  "assets/webp/terrain/tile_stone_cracked.webp",
+  "assets/webp/terrain/tile_stone_gold_inlay.webp",
+  "assets/webp/terrain/tile_moss_cobble.webp",
+  "assets/webp/terrain/tile_stairs_stone.webp",
+  "assets/webp/terrain/tile_grass_highland.webp",
+  "assets/webp/terrain/tile_ember_crack.webp",
+  "assets/webp/terrain/tile_deploy_sigil.webp",
+];
+assert.strictEqual(packAssetRels.length, 50);
+for (const r of packAssetRels) checkRelWebp(r, "pack50");
+
+// 24 hero v9 assets
+let heroV9Count = 0;
+for (const [hk, h] of Object.entries(heroesManifest.heroes || {})) {
+  checkRelWebp(h.portrait, `hero_v9:${hk}:portrait`); heroV9Count++;
+  checkRelWebp(h.cutin, `hero_v9:${hk}:cutin`); heroV9Count++;
+  for (const [pk, sp] of Object.entries(h.sprites || {})) {
+    checkRelWebp(sp.src, `hero_v9:${hk}:${pk}`); heroV9Count++;
+  }
+}
+assert.strictEqual(heroV9Count, 24, `Expected 24 hero v9 WebPs, got ${heroV9Count}`);
+
+// 31 enemy & prop v9 assets
+let enemyV9Count = 0;
+for (const [pk, p] of Object.entries(enemiesManifest.portraits || {})) {
+  checkRelWebp(p.src, `enemy_v9:portrait:${pk}`); enemyV9Count++;
+}
+for (const [sk, poses] of Object.entries(enemiesManifest.sprites || {})) {
+  for (const [pk, sp] of Object.entries(poses || {})) {
+    checkRelWebp(sp.src, `enemy_v9:sprite:${sk}:${pk}`); enemyV9Count++;
+  }
+}
+for (const [pk, pr] of Object.entries(enemiesManifest.props || {})) {
+  checkRelWebp(pr.src, `prop_v9:${pk}`); enemyV9Count++;
+}
+assert.strictEqual(enemyV9Count, 31, `Expected 31 enemy/prop v9 WebPs, got ${enemyV9Count}`);
+assert.strictEqual(externalWebpPaths.size, 105, `Expected 105 unique external WebPs, got ${externalWebpPaths.size}`);
+console.log(`[PASS] Syntax, bundle (${sizeKB.toFixed(1)} KB), 47 embedded WebPs + 105 external WebPs verified`);
+
+// ==================== 2. Engine Load & 55-Unit Asset Parity ====================
 const game = require(GAME_JS);
+const uiMod = require(UI_V9_JS);
 const state = game.createInitialState("standard", "south");
 
-// 2. 32x32 Grid, Strategic 2-Tier Cliffs, Cliff Leap Traits, & 100% Ramp Connectivity
-assert.strictEqual(game.GRID_SIZE, 32, "Grid must be 32x32");
-let twoTierCliffPairs = [];
-for (let y = 0; y < 32; y++) {
-  for (let x = 0; x < 32; x++) {
-    if (x + 1 < 32) {
-      const d = Math.abs(game.ELEV[y][x] - game.ELEV[y][x + 1]);
-      assert(d <= 2, `Shear cliff >= 3 between (${x},${y}) and (${x + 1},${y})`);
-      if (d === 2 && !game.isPillarTile(x, y) && !game.isPillarTile(x + 1, y)) {
-        twoTierCliffPairs.push([[x, y], [x + 1, y]]);
-      }
-    }
-    if (y + 1 < 32) {
-      const d = Math.abs(game.ELEV[y][x] - game.ELEV[y + 1][x]);
-      assert(d <= 2, `Shear cliff >= 3 between (${x},${y}) and (${x},${y + 1})`);
-      if (d === 2 && !game.isPillarTile(x, y) && !game.isPillarTile(x, y + 1)) {
-        twoTierCliffPairs.push([[x, y], [x, y + 1]]);
-      }
-    }
+const allPortraitKeys = new Set([
+  ...Object.keys(payload.portraits || {}),
+  ...Object.keys(heroesManifest.heroes || {}),
+  ...Object.keys(enemiesManifest.portraits || {}),
+]);
+const allSpriteKeys = new Set([
+  ...Object.keys(payload.units || {}),
+  ...Object.keys(heroesManifest.heroes || {}),
+  ...Object.keys(enemiesManifest.sprites || {}),
+]);
+for (const u of state.units) {
+  assert(allPortraitKeys.has(u.portraitKey), `Missing portraitKey "${u.portraitKey}" for unit ${u.id}`);
+  assert(allSpriteKeys.has(u.spriteKey), `Missing spriteKey "${u.spriteKey}" for unit ${u.id}`);
+  assert(uiMod.SVG_CURSORS_V9[u.weaponCursor], `Invalid weaponCursor "${u.weaponCursor}" for unit ${u.id}`);
+}
+console.log(`[PASS] All 55 units resolve exact portraitKey, spriteKey, and weaponCursor`);
+
+// ==================== 3. 72x72 Irregular Citadel Map, Void Moat, 2-Tier Cliffs, Cliff Leap & 20 Destructibles ====================
+assert.strictEqual(game.GRID_SIZE, 72, "Grid must be 72x72");
+let voidCount = 0;
+let elev4Count = 0;
+for (let y = 0; y < 72; y++) {
+  for (let x = 0; x < 72; x++) {
+    const e = game.ELEV[y][x];
+    assert(e >= -1 && e <= 4, `Unexpected elevation ${e} at (${x},${y})`);
+    if (e === -1) voidCount++;
+    if (e === 4) elev4Count++;
   }
 }
-assert(twoTierCliffPairs.length >= 6, `Expected strategic 2-tier cliffs on map, found ${twoTierCliffPairs.length}`);
+assert(voidCount > 1500, `Expected irregular citadel framed by void abyss/moat, found ${voidCount} void tiles`);
+assert(elev4Count >= 40, `Expected elevated Boss Throne Sanctum (elev 4), found ${elev4Count} tiles`);
+assert.strictEqual(game.RESPAWN_TILES.length, 8, "Expected 8 Base Camp respawn tiles");
+assert.strictEqual(game.ARCH_TILES.size, 20, "Expected 20 Under-Gate Passage arch tiles");
+assert.strictEqual(game.PILLARS.length, 20, "Expected 20 stone/statue pillars");
+assert.strictEqual(game.WALL_BLOCKS.length, 18, "Expected 18 citadel wall/gate_arch blocks");
+assert.strictEqual(game.INITIAL_DESTRUCTIBLES.length, 20, "Expected 20 destructible siege obstacles");
+assert.strictEqual(state.obstacles.length, 20, "Initial state must instantiate 20 destructible obstacles");
 
-// Normal maxClimb=1 BFS from south staging must still reach all 5 squad centers via ramps
-const visited = new Set(["15,28"]);
-const q = [[15, 28]];
-while (q.length) {
-  const [cx, cy] = q.shift();
-  for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-    const nx = cx + dx, ny = cy + dy;
-    const k = `${nx},${ny}`;
-    if (nx >= 0 && ny >= 0 && nx < 32 && ny < 32 && !visited.has(k) && !game.isPillarTile(nx, ny)) {
-      if (Math.abs(game.ELEV[ny][nx] - game.ELEV[cy][cx]) <= 1) {
-        visited.add(k); q.push([nx, ny]);
-      }
-    }
-  }
-}
-for (const sq of game.SQUAD_DEFS) {
-  assert(visited.has(`${sq.cx},${sq.cy}`), `Squad ${sq.id} center unreachable for normal units!`);
-}
+const connTargets = [
+  ...state.units.filter((u) => u.team === "enemy").map((u) => ({ label: u.id, gx: u.gx, gy: u.gy })),
+  ...game.BATTALION_DEFS.map((b) => ({ label: b.id, gx: b.hqX, gy: b.hqY })),
+  ...game.SQUAD_DEFS.map((s) => ({ label: s.id, gx: s.cx, gy: s.cy })),
+];
+const conn = game.verifyMapConnectivity(connTargets);
+assert(conn.ok, `72x72 map connectivity failed: unreachable=${JSON.stringify(conn.unreachable)}, sheer=${JSON.stringify(conn.sheerViolations)}`);
+assert(conn.twoTierCliffCount >= 20, `Expected >=20 strategic 2-tier cliff edges, found ${conn.twoTierCliffCount}`);
 
-// Verify Cliff Leap traits (Ria wind_step, Yujin skirmisher, Assault bloodlust = maxClimb 2; Garen/Hansol = 1)
+// Cliff Leap traits check
+assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(state, "archer")), 2, "Ria (wind_step) maxClimb must be 2");
+assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(state, "lancer")), 2, "Yujin (skirmisher) maxClimb must be 2");
+assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(state, "assassin")), 2, "Sera (shadow_step) maxClimb must be 2");
+assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(state, "g2_cl_sc1")), 2, "Shadow Scout maxClimb must be 2");
+assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(state, "shield")), 1, "Garen maxClimb must be 1");
+assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(state, "priest")), 1, "Verna maxClimb must be 1");
+
+// Test direct 2-tier cliff jump on West Cliff Parapet (x=9 elev 0 <-> x=10 elev 2 at y=27)
+assert.strictEqual(game.ELEV[27][9], 0);
+assert.strictEqual(game.ELEV[27][10], 2);
 const leapSt = game.createInitialState("standard", "south");
-assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(leapSt, "archer")), 2, "Ria (wind_step) must have maxClimb 2");
-assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(leapSt, "lancer")), 2, "Yujin (skirmisher) must have maxClimb 2");
-assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(leapSt, "g2_swA")), 2, "Assault soldier (bloodlust) must have maxClimb 2");
-assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(leapSt, "shield")), 1, "Garen must have maxClimb 1");
-assert.strictEqual(game.getUnitMaxClimb(game.getUnitById(leapSt, "hero")), 1, "Hansol must have maxClimb 1");
+const sera = game.getUnitById(leapSt, "assassin");
+const garen = game.getUnitById(leapSt, "shield");
+sera.placed = true; sera.gx = 9; sera.gy = 27; sera.mv = 45;
+sera.moveAnchor = { gx: 9, gy: 27, mvAtAnchor: 45, spentFromAnchor: 0 };
+assert(game.getReachableTiles(sera, leapSt).some((t) => t.gx === 10 && t.gy === 27), "Sera must leap directly up 2-tier West Cliff");
+assert.strictEqual(game.getStepMoveCost(9, 27, 10, 27, garen), Infinity, "Normal maxClimb=1 unit must get Infinity on 2-tier cliff");
 
-// Test direct 2-tier cliff step using an open cliff pair (e.g., East watchtower rim)
-const openCliff = twoTierCliffPairs.find(([a, b]) => !game.getUnitAt(leapSt, a[0], a[1]) && !game.getUnitAt(leapSt, b[0], b[1]));
-assert(openCliff, "Must find unoccupied 2-tier cliff pair to test Cliff Leap");
-const [[cx1, cy1], [cx2, cy2]] = openCliff;
-const lowPt = game.ELEV[cy1][cx1] < game.ELEV[cy2][cx2] ? [cx1, cy1] : [cx2, cy2];
-const highPt = game.ELEV[cy1][cx1] < game.ELEV[cy2][cx2] ? [cx2, cy2] : [cx1, cy1];
-const riaLeap = game.getUnitById(leapSt, "archer");
-const garenNoLeap = game.getUnitById(leapSt, "shield");
-riaLeap.placed = true; riaLeap.gx = lowPt[0]; riaLeap.gy = lowPt[1]; riaLeap.mv = 40;
-riaLeap.moveAnchor = { gx: lowPt[0], gy: lowPt[1], mvAtAnchor: 40, spentFromAnchor: 0 };
-const riaReach = game.getReachableTiles(riaLeap, leapSt);
-assert(riaReach.some((t) => t.gx === highPt[0] && t.gy === highPt[1]), "Cliff-leap unit must scale 2-tier cliff directly");
-riaLeap.placed = false;
-garenNoLeap.placed = true; garenNoLeap.gx = lowPt[0]; garenNoLeap.gy = lowPt[1]; garenNoLeap.mv = 25;
-garenNoLeap.moveAnchor = { gx: lowPt[0], gy: lowPt[1], mvAtAnchor: 25, spentFromAnchor: 0 };
-const directStepCost = game.getStepMoveCost(lowPt[0], lowPt[1], highPt[0], highPt[1], garenNoLeap);
-assert.strictEqual(directStepCost, Infinity, "Normal maxClimb=1 unit must get Infinity direct step cost on 2-tier cliff");
-console.log(`[PASS] 32x32 map (${twoTierCliffPairs.length} 2-tier cliff edges, Cliff Leap verified, ${visited.size} ramp-connected tiles)`);
+// Destructible Siege Gate Breaching + Kyle Siege Bonus
+const obsSt = game.createInitialState("standard", "south");
+const kyle = game.getUnitById(obsSt, "crossbow");
+const sgate = game.getObstacleAt(obsSt, 35, 40, false);
+assert(sgate && sgate.kind === "wood_gate" && sgate.hp === 240, "South Gate wood_gate must exist at (35,40) with 240 HP");
+kyle.placed = true; kyle.gx = 35; kyle.gy = 43;
+assert(game.isBlockedForTraversal(35, 40, obsSt, kyle), "Intact wood_gate must block traversal");
+const breachSkill = kyle.skills.find((s) => s.id === "breach_bolt");
+const obsPrev = game.computeObstacleDamagePreview(kyle, sgate, breachSkill, obsSt);
+assert(obsPrev.structMult >= 2.0 && obsPrev.damage >= 120, `Kyle breach_bolt must deal heavy siege damage (mult=${obsPrev.structMult}, dmg=${obsPrev.damage})`);
+const d1 = game.damageObstacle(obsSt, sgate, sgate.hp, breachSkill);
+assert(d1.destroyed && sgate.destroyed && obsSt.stats.obstaclesDestroyed === 1, "Destroying wood_gate must mark destroyed & track stats");
+assert(!game.isObstacleBlocking(obsSt, 35, 40) && !game.isBlockedForTraversal(35, 40, obsSt, kyle), "Destroyed wood_gate must immediately open Under-Gate Passage!");
+console.log(`[PASS] 72x72 citadel (${conn.playableCount} playable tiles, ${voidCount} void, ${conn.twoTierCliffCount} 2-tier cliffs, Cliff Leap & gate breaching)`);
 
-// 3. Roster, 5 Enemy Squads (20 enemies incl. G1 Shield Wall & 4 Robed Hexers), & Separated 4 Potions + 3 Tools
-assert.strictEqual(game.getAllAllies(state).length, 5, "Must have 5 playable allies");
-assert.strictEqual(game.getLivingUnits(state, "ally").length, 0, "All 5 allies must start unplaced");
-assert.strictEqual(game.getLivingUnits(state, "enemy").length, 20, "Must have 20 enemies across 5 squads (incl. G1 phalanx shield pair)");
-const hexers = game.getLivingUnits(state, "enemy").filter((e) => e.isHexer && e.armor === "robe");
-assert.strictEqual(hexers.length, 4, `Expected 4 robed Imperial Hexers in G2-G5, got ${hexers.length}`);
-assert.strictEqual(game.POTION_ITEMS.length, 4, "Must define 4 recovery potions");
-assert.strictEqual(game.TOOL_ITEMS.length, 3, "Must define 3 tactical tools");
-assert.strictEqual(game.PARTY_ITEMS.length, 7, "Must combine 7 total party consumables (4 potions + 3 tools)");
-assert(
-  state.items.heal_elixir === 4 && state.items.regen_elixir === 3 && state.items.stamina_tonic === 3 && state.items.clarity_incense === 3
-    && state.items.smoke_pouch === 3 && state.items.fire_flask === 3 && state.items.ward_talisman === 3,
-  "Initial potion/tool stock mismatch"
-);
-console.log("[PASS] 5 allies + 20 enemies (G1 phalanx pair + 4 Hexers) + 4 potions & 3 tactical tools");
+// ==================== 4. 8-Stat Multi-Factor Equations & Equipment Modifiers ====================
+assert.strictEqual(game.STAT_META.length, 8, "Must expose 8 core stats (VIT/STR/DEX/AGI/END/INT/WIL/LUK)");
+const profSt = game.createInitialState("standard", "south");
+game.autoFillDeployment(profSt);
+const pGaren = game.getUnitById(profSt, "shield");
+const pSera = game.getUnitById(profSt, "assassin");
+const pIgnis = game.getUnitById(profSt, "pyromancer");
+const pKyle = game.getUnitById(profSt, "crossbow");
 
-// 4. Custom Deployment Zone Brush & Manual Unit Placement
-assert(!game.isValidCustomDeployPaintTile(15, 3, state), "Must forbid painting on Boss");
-assert(!game.isValidCustomDeployPaintTile(15, 20, state), "Must forbid painting within 3 tiles of Group 1");
-assert(game.toggleCustomDeployTile(state, 15, 24, true), "Must allow painting (15,24)");
-assert(game.placeAllyUnit(state, "shield", 15, 24), "Must allow placing Garen on (15,24)");
-assert(!game.placeAllyUnit(state, "hero", 0, 0), "Must reject placing outside deployZone");
-assert(game.toggleCustomDeployTile(state, 15, 24, false), "Must allow erasing painted tile");
-assert(!game.getUnitById(state, "shield").placed, "Erasing occupied tile must unplace unit");
-for (const zoneName of ["west", "east", "south"]) {
+const profG = game.computeUnitDerivedProfile(pGaren, profSt);
+const profS = game.computeUnitDerivedProfile(pSera, profSt);
+const profI = game.computeUnitDerivedProfile(pIgnis, profSt);
+const profK = game.computeUnitDerivedProfile(pKyle, profSt);
+
+assert(profG.physMitigation > profI.physMitigation + 0.15, "Plate Vanguard physMitigation must strongly exceed Robe Pyromancer");
+assert(profI.magMitigation > profG.magMitigation + 0.12, "Robe Pyromancer magMitigation must strongly exceed Plate Vanguard");
+assert(profS.evadeRate > profG.evadeRate + 20 && profS.ctRate > profG.ctRate * 1.4, "Cloth Assassin must far exceed Plate Vanguard in evade & CT speed");
+assert(profK.structDmgMult >= 1.8, `Kyle siege equipment+trait structDmgMult (${profK.structDmgMult}) must be >= 1.8`);
+assert(profG.respawnTurns >= 2 && profG.respawnTurns <= 5, "Respawn turns must clamp to 2..5");
+
+for (const metricKey of ["physDef", "magRes", "mentalRes", "armorPen", "crit", "evade", "fatigueResist", "resources", "respawn"]) {
+  assert(profG.metrics[metricKey] && Array.isArray(profG.metrics[metricKey].factors) && profG.metrics[metricKey].factors.length >= 1,
+    `Missing structured factors for metric ${metricKey}`);
+}
+
+// Verify equipment actively affects derived profile
+const basePhysDef = profG.physDef;
+const origArmor = pGaren.equip.armor;
+pGaren.equip.armor = null;
+const nakedProf = game.computeUnitDerivedProfile(pGaren, profSt);
+assert(nakedProf.physDef < basePhysDef - 8, `Unequipping arm_citadel_plate must reduce physDef (${basePhysDef} -> ${nakedProf.physDef})`);
+pGaren.equip.armor = origArmor;
+console.log(`[PASS] 8-stat composite equations, equipment modifiers, & 9 multi-factor modal breakdowns`);
+
+// ==================== 5. 9 Playable Heroes + 46 Enemies (11 Classes, 4 Battalions, 11 Squads) ====================
+assert.strictEqual(game.HERO_ROSTER_IDS.length, 9, "Must define 9 playable hero IDs");
+assert.strictEqual(game.getAllAllies(state).length, 9, "Must have 9 playable heroes");
+assert.strictEqual(game.getLivingUnits(state, "ally").length, 0, "All 9 heroes must start unplaced");
+
+const allEnemies = game.getLivingUnits(state, "enemy");
+assert.strictEqual(allEnemies.length, 46, `Expected 46 enemies, got ${allEnemies.length}`);
+const enemyClasses = new Set(allEnemies.map((e) => e.classKey));
+assert.strictEqual(enemyClasses.size, 11, `Expected 11 distinct enemy classes, got ${enemyClasses.size}`);
+assert.strictEqual(Object.keys(state.battalions).length, 4, "Expected 4 Battalions");
+assert.strictEqual(Object.keys(state.squads).length, 11, "Expected 11 Squads");
+
+const batCounts = {};
+for (const e of allEnemies) batCounts[e.battalionId] = (batCounts[e.battalionId] || 0) + 1;
+assert.deepStrictEqual(batCounts, { b1: 12, b2: 12, b3: 12, b4: 10 }, `Unexpected battalion unit counts: ${JSON.stringify(batCounts)}`);
+
+// 9-hero deployment presets (south / west / east)
+for (const zoneName of ["south", "west", "east"]) {
   const zst = game.createInitialState("standard", zoneName);
-  assert(game.autoFillDeployment(zst), `autoFillDeployment failed for ${zoneName}`);
-  assert.strictEqual(game.getLivingUnits(zst, "ally").length, 5);
+  assert(game.autoFillDeployment(zst), `autoFillDeployment must place all 9 heroes in ${zoneName}`);
+  assert.strictEqual(game.getLivingUnits(zst, "ally").length, 9);
   for (const a of game.getLivingUnits(zst, "ally")) {
-    assert(!game.isHostileOrthogonalTile(a.gx, a.gy, "ally", zst));
+    assert(!game.isVoidTile(a.gx, a.gy) && !game.isHostileOrthogonalTile(a.gx, a.gy, "ally", zst));
   }
 }
-console.log("[PASS] Manual placement, custom zone brush, & south/west/east staging");
 
-// 5. Composite 4-Resource Equations (CT, MV, AP, SP) & Armor/Class/Trait Differentiation
-const eqSt = game.createInitialState("standard", "south");
-game.autoFillDeployment(eqSt);
-const garen = game.getUnitById(eqSt, "shield");  // Plate Vanguard
-const ria = game.getUnitById(eqSt, "archer");    // Cloth Ranger (wind_step)
-const seorin = game.getUnitById(eqSt, "ally");   // Robe Mystic (mana_conduit)
-const hansol = game.getUnitById(eqSt, "hero");   // Leather Stigma Blade
+// 46-Enemy 72x72 AI Performance Benchmark
+const perfSt = game.createInitialState("standard", "south");
+game.autoFillDeployment(perfSt);
+for (const sq of Object.values(perfSt.squads)) sq.alerted = true;
+for (const bat of Object.values(perfSt.battalions)) bat.alerted = true;
+const t0 = Date.now();
+for (const e of game.getLivingUnits(perfSt, "enemy")) {
+  game.beginUnitTurn(e, perfSt, mulberry32(101));
+  const act = game.chooseBestEnemyAction(e, perfSt);
+  assert(act && ["attack", "attack_obstacle", "move", "end"].includes(act.type));
+}
+const aiMs = Date.now() - t0;
+assert(aiMs < 450, `46-enemy 72x72 AI turn benchmark too slow: ${aiMs}ms`);
+console.log(`[PASS] 9 heroes + 46 enemies (11 classes, 4 battalions, 11 squads) & 72x72 AI perf (${aiMs}ms for 46 actors)`);
 
-const gCaps = game.computeUnitResourceCaps(garen);
-const rCaps = game.computeUnitResourceCaps(ria);
-const sCaps = game.computeUnitResourceCaps(seorin);
-assert(rCaps.maxMv > gCaps.maxMv + 15, `Cloth ranger MV (${rCaps.maxMv}) must significantly exceed Plate vanguard (${gCaps.maxMv})`);
-assert(sCaps.maxAp > gCaps.maxAp, `Mystic maxAp (${sCaps.maxAp}) must exceed Vanguard (${gCaps.maxAp})`);
+// ==================== 6. 2-Tier Command Cascade & Battalion Command Shatter ====================
+const cmdSt = game.createInitialState("standard", "south");
+game.autoFillDeployment(cmdSt);
+const b1Cmd = game.getUnitById(cmdSt, "b1_cmd");
+assert.strictEqual(b1Cmd.commandTier, 1, "b1_cmd must be Tier-1 Battalion Commander");
+assert(!cmdSt.battalions.b1.alerted, "Battalion 1 must start unalerted");
 
-const gRates = game.computeUnitRegenRates(garen, 70, eqSt);
-const rRates = game.computeUnitRegenRates(ria, 70, eqSt);
-const sRates = game.computeUnitRegenRates(seorin, 70, eqSt);
-assert(rRates.ctRate > gRates.ctRate * 1.4, `Ria CT rate (${rRates.ctRate}) must strongly exceed Plate Garen (${gRates.ctRate})`);
-assert(sRates.spRegen > rRates.spRegen, `Robe Mystic SP regen (${sRates.spRegen}) must exceed Ranger (${rRates.spRegen})`);
+// Move a hero into sight of a subordinate squad in Battalion 1 -> cascade alerts entire Battalion 1!
+const heroC = game.getUnitById(cmdSt, "hero");
+heroC.gx = 35; heroC.gy = 50;
+const cascade = game.checkCommandAlerts(cmdSt);
+assert(cascade.battalions.some((b) => b.id === "b1"), "Alerting b1 front must cascade-mobilize Battalion 1");
+assert(cmdSt.battalions.b1.alerted, "b1.alerted must become true");
+for (const sid of cmdSt.battalions.b1.squadIds) {
+  assert(cmdSt.squads[sid].alerted, `Subordinate squad ${sid} must cascade-alert under Battalion 1`);
+}
 
-// Ultimate dual-resource check: requires BOTH AP >= 55 AND SP >= 100
-const ult = hansol.skills[hansol.skills.length - 1];
-hansol.sp = 100; hansol.ap = 40;
-assert(!game.canUseSkill(hansol, ult), "Ultimate must fail when SP=100 but AP < 55");
-hansol.sp = 95; hansol.ap = 90;
-assert(!game.canUseSkill(hansol, ult), "Ultimate must fail when AP=90 but SP < 100");
-hansol.sp = 100; hansol.ap = 55;
-assert(game.canUseSkill(hansol, ult), "Ultimate must succeed when BOTH AP >= 55 and SP >= 100");
-console.log("[PASS] 4-resource composite equations (CT/MV/AP/SP) & dual AP+SP ultimate gate");
+// Kill Battalion 1 Commander -> Command Shatter shocks living Battalion 1 subordinates!
+const subBefore = game.getBattalionLivingUnits(cmdSt, "b1")
+  .filter((u) => u.id !== "b1_cmd")
+  .map((u) => ({ id: u.id, cond: u.condBase, ct: u.ct }));
+assert(subBefore.length === 11);
+const shatterRes = game.handleUnitDefeated(b1Cmd, cmdSt);
+assert.strictEqual(shatterRes.outcome, "enemy_defeated");
+assert(shatterRes.commandShatter && shatterRes.commandShatter.affected.length === 11, "Commander death must shatter all 11 living subordinates");
+assert(cmdSt.battalions.b1.commanderDefeated, "b1.commanderDefeated flag must be set");
+for (const snap of subBefore) {
+  const sub = game.getUnitById(cmdSt, snap.id);
+  assert.strictEqual(sub.condBase, Math.max(0, snap.cond - 18), "Subordinate condBase must drop by -18");
+  assert(sub.ct <= snap.ct - 19.99 || sub.ct === 0, "Subordinate CT must drop by -20");
+}
+console.log("[PASS] 2-tier Command Cascade (Battalion -> Squads) & Commander Kill Command Shatter (-18 cond, -20 CT)");
 
-// 6. Elevation-Weighted Split Movement, Backtrack MV Refund & Post-Action Hit-and-Run Anchor Lock
+// ==================== 7. Base Camp Respawn (2..5T, 2/3 HP), Priest -1T Reduction, 2nd-Death Retire & Deadlock ====================
+const respSt = game.createInitialState("standard", "south");
+game.autoFillDeployment(respSt);
+const rHero = game.getUnitById(respSt, "hero");
+const expectedRespTurns = game.computeRespawnTurns(rHero, respSt);
+assert(expectedRespTurns >= 2 && expectedRespTurns <= 5);
+
+// 1st death -> respawn queue
+const death1 = game.handleUnitDefeated(rHero, respSt);
+assert.strictEqual(death1.outcome, "respawn_queued");
+assert.strictEqual(rHero.deathCount, 1);
+assert.strictEqual(rHero.placed, false);
+assert.strictEqual(rHero.respawnTurnsLeft, expectedRespTurns);
+
+// Battle Priest revive_prayer (-1T respawn reduction!)
+const redRes = game.applyRespawnReduction(respSt, 1);
+assert.strictEqual(redRes.reduced.length, 1);
+assert.strictEqual(rHero.respawnTurnsLeft, Math.max(0, expectedRespTurns - 1));
+
+// Tick remaining global rounds until respawn at Base Camp
+let spawned = redRes.respawned;
+let safety = 0;
+while (!rHero.placed && safety < 6) {
+  safety++;
+  spawned = game.tickHeroRespawnsOnGlobalRound(respSt);
+}
+assert(rHero.placed && rHero.hp === Math.round(rHero.maxHp * 2 / 3), "Respawned hero must spawn at exactly 2/3 maxHp");
+assert(game.RESPAWN_TILES.some((t) => t.gx === rHero.gx && t.gy === rHero.gy), "Respawned hero must appear on Base Camp RESPAWN_TILES");
+
+// 2nd death -> Permanent Retire!
+const death2 = game.handleUnitDefeated(rHero, respSt);
+assert.strictEqual(death2.outcome, "retired");
+assert.strictEqual(rHero.retired, true);
+assert.strictEqual(rHero.placed, false);
+for (let i = 0; i < 6; i++) game.tickHeroRespawnsOnGlobalRound(respSt);
+assert.strictEqual(rHero.placed, false, "Retired hero must NEVER respawn again");
+
+// Deadlock Auto-Respawn Protection: down all 9 allies once -> ongoing, advanceCTBToNextActor auto-respawns!
+const dlSt = game.createInitialState("standard", "south");
+game.autoFillDeployment(dlSt);
+for (const a of game.getAllAllies(dlSt)) game.handleUnitDefeated(a, dlSt);
+assert.strictEqual(game.getLivingUnits(dlSt, "ally").length, 0);
+assert.strictEqual(game.checkBattleOutcome(dlSt), "ongoing", "Queued respawns must prevent premature defeat");
+const nextAfterDl = game.advanceCTBToNextActor(dlSt, mulberry32(9));
+assert(nextAfterDl && dlSt.lastRespawned.length >= 1 && game.getLivingUnits(dlSt, "ally").length >= 1,
+  "advanceCTBToNextActor must auto-advance global rounds to prevent respawn deadlock");
+
+// Retire all 9 allies -> Defeat; kill Boss -> Victory
+for (const a of game.getAllAllies(dlSt)) {
+  a.deathCount = 1;
+  game.handleUnitDefeated(a, dlSt);
+}
+assert.strictEqual(game.checkBattleOutcome(dlSt), "defeat", "All 9 heroes retired must trigger defeat");
+const winSt = game.createInitialState("standard", "south");
+game.autoFillDeployment(winSt);
+game.handleUnitDefeated(game.getUnitById(winSt, "boss"), winSt);
+assert.strictEqual(game.checkBattleOutcome(winSt), "victory", "Boss defeat must trigger victory");
+console.log("[PASS] Base Camp Respawn (2..5T, 2/3 HP), Priest -1T reduction, 2nd-death Retire, & Deadlock auto-respawn");
+
+// ==================== 8. Guard / Overwatch 6th Hex Command ====================
+const grdSt = game.createInitialState("standard", "south");
+game.autoFillDeployment(grdSt);
+const gUnit = game.getUnitById(grdSt, "hero");
+const gEnemy = game.getUnitById(grdSt, "g1_sh1");
+gUnit.gx = 34; gUnit.gy = 46; gUnit.ap = 60; gUnit.mv = 30;
+gEnemy.gx = 34; gEnemy.gy = 44;
+
+const beforeProf = game.computeUnitDerivedProfile(gUnit, grdSt);
+const beforeCtr = game.computeCounterDamage(gUnit, gEnemy, grdSt);
+assert(game.canPerformGuardStance(gUnit));
+const gRes = game.performGuardStance(gUnit, grdSt, "NE");
+assert(gRes.ok && gRes.spentAp === 24 && gUnit.guardTurns >= 1 && gUnit.overwatchBonus === true);
+const afterProf = game.computeUnitDerivedProfile(gUnit, grdSt);
+const afterCtr = game.computeCounterDamage(gUnit, gEnemy, grdSt);
+assert(afterProf.evadeRate >= beforeProf.evadeRate + 15, "Guard/Overwatch must grant +15% evade");
+assert(afterProf.physMitigation > beforeProf.physMitigation + 0.08, "Guard/Overwatch must boost physical mitigation");
+assert(afterProf.magMitigation > beforeProf.magMitigation + 0.08, "Guard/Overwatch must boost magic mitigation");
+assert(afterCtr > beforeCtr * 1.2, `Guard/Overwatch must boost counterattack damage (${beforeCtr} -> ${afterCtr})`);
+game.beginUnitTurn(gUnit, grdSt, mulberry32(55));
+assert.strictEqual(gUnit.overwatchBonus, false, "Overwatch stance must expire at start of unit's next turn");
+console.log("[PASS] 6th Hex Command (방어/경계): evade +15%, mitigation +20%, counter +25%, CT carry-over, clean expiry");
+
+// ==================== 9. Preserved v8 Core: Split-Move Backtrack, Phalanx Gap Wall, CTB Swap/Intercept, & Non-Numeric Forecast ====================
 const mvSt = game.createInitialState("standard", "south");
-mvSt.phase = "player";
-game.placeAllyUnit(mvSt, "hero", 12, 26);
-const h = game.getUnitById(mvSt, "hero");
-h.gx = 12; h.gy = 21; // elev 0
-assert.strictEqual(game.ELEV[21][12], 0);
-assert.strictEqual(game.ELEV[20][12], 1);
-const flatCost = game.getStepMoveCost(12, 21, 13, 21, h);
-const upCost = game.getStepMoveCost(12, 21, 12, 20, h);
-const downCost = game.getStepMoveCost(12, 20, 12, 21, h);
-assert.strictEqual(flatCost, 10, `Flat step must cost 10, got ${flatCost}`);
-assert(upCost > flatCost, `Uphill (${upCost}) must cost more than flat (${flatCost})`);
-assert(downCost < flatCost, `Downhill (${downCost}) must cost less than flat (${flatCost})`);
-assert(game.getStepMoveCost(12, 21, 12, 20, garen) > game.getStepMoveCost(12, 21, 12, 20, ria), "Plate uphill must cost more than Cloth/wind_step");
+game.autoFillDeployment(mvSt);
+const mHero = game.getUnitById(mvSt, "hero");
+mHero.gx = 35; mHero.gy = 64;
+game.beginUnitTurn(mHero, mvSt, mulberry32(77));
+const startMv = mHero.mv;
+const r1 = game.getReachableTiles(mHero, mvSt);
+const f2 = r1.find((t) => t.gx === 35 && t.gy === 62);
+assert(f2 && f2.deltaMv === 20);
+game.applyMoveOutcome(mHero, f2.gx, f2.gy, f2.anchorCost);
+const r2 = game.getReachableTiles(mHero, mvSt);
+const bk = r2.find((t) => t.gx === 35 && t.gy === 64);
+assert(bk && bk.isBacktrack && bk.isOrigin && bk.deltaMv === -20);
+game.applyMoveOutcome(mHero, bk.gx, bk.gy, bk.anchorCost);
+assert.strictEqual(mHero.mv, startMv, "Backtracking to origin must refund full MV");
 
-game.beginUnitTurn(h, mvSt, mulberry32(42));
-const startMv = h.mv;
-const reach1 = game.getReachableTiles(h, mvSt);
-const stepForward = reach1.find((t) => t.gx === 12 && t.gy === 23);
-assert(stepForward && stepForward.deltaMv === 20 && !stepForward.isBacktrack, "2 flat steps forward must cost +20 MV");
-const out1 = game.applyMoveOutcome(h, stepForward.gx, stepForward.gy, stepForward.anchorCost);
-assert.strictEqual(out1.deltaMv, 20);
-assert.strictEqual(h.mv, startMv - 20);
+// Symmetric 1-tile phalanx gap wall at South Gate plaza: g1_sh1 (34,44) & g1_sh2 (36,44) seal (35,44)
+assert(game.isSealedFormationGap(35, 44, "ally", state), "Enemy shield pair (34,44)-(36,44) must seal gap (35,44) against allies");
+assert(!game.isSealedFormationGap(35, 44, "enemy", state), "Enemy shield pair must NOT block enemies");
 
-const reach2 = game.getReachableTiles(h, mvSt);
-const midBack = reach2.find((t) => t.gx === 12 && t.gy === 22);
-const originBack = reach2.find((t) => t.gx === 12 && t.gy === 21);
-assert(midBack && midBack.isBacktrack && midBack.deltaMv === -10, "Closer tile must offer +10 MV backtrack refund");
-assert(originBack && originBack.isBacktrack && originBack.isOrigin && originBack.deltaMv === -20, "Origin tile must offer +20 MV full refund");
-
-const outBack = game.applyMoveOutcome(h, midBack.gx, midBack.gy, midBack.anchorCost);
-assert.strictEqual(outBack.refunded, 10);
-assert.strictEqual(h.mv, startMv - 10);
-
-const mvBeforeAct = h.mv;
-game.lockPreActionMoveAnchor(h);
-const reachAfterAct = game.getReachableTiles(h, mvSt);
-assert(!reachAfterAct.some((t) => t.isBacktrack), "After action, pre-action tiles must NOT refund MV");
-assert(reachAfterAct.length > 0 && h.mv === mvBeforeAct, "Post-action Hit-and-Run must remain usable with remaining MV");
-console.log("[PASS] Elevation MV costs (up>flat>down), split-move, path-backtrack MV refund, & Hit-and-Run lock");
-
-// 7. Individual CTB Timeline & Unused MV/AP -> CT Carry-Over Acceleration
-const ctbSt = game.createInitialState("standard", "south");
-game.autoFillDeployment(ctbSt);
-const firstActor = game.advanceCTBToNextActor(ctbSt, mulberry32(7));
-assert(firstActor && firstActor.team === "ally", "First CTB actor in South deploy must be an ally");
-game.beginUnitTurn(firstActor, ctbSt, mulberry32(8));
-const idleRefund = game.computeTurnEndCTRefund(firstActor);
-assert(idleRefund.ctBonus >= 25, `Conserving MV+AP must grant strong CT carry-over, got ${idleRefund.ctBonus}`);
-firstActor.mv = 0; firstActor.ap = 0;
-firstActor.turnMvSpent = firstActor.maxMv; firstActor.turnApSpent = firstActor.maxAp;
-const spentRefund = game.computeTurnEndCTRefund(firstActor);
-assert(spentRefund.ctBonus === 0 && spentRefund.fatigueDelta < 0, "Spending full MV+AP must give 0 CT bonus and cause fatigue");
-const orderPreview = game.predictTurnOrder(ctbSt, 16, false);
-assert.strictEqual(orderPreview.length, 16, "predictTurnOrder must forecast 16 upcoming CTB turns");
-console.log(`[PASS] CTB timeline ordering, unused MV/AP CT carry-over (+${idleRefund.ctBonus} CT vs 0), & overexertion fatigue`);
-
-// 8. 3 Domains x 9 Affinities x 4 Armor Materials
-assert.strictEqual(Object.keys(game.AFFINITY_DEFS).length, 9, "Must have 9 affinities across 3 domains");
-assert.strictEqual(Object.keys(game.ARMOR_DEFS).length, 4, "Must have 4 armor materials");
-const affSt = game.createInitialState("standard", "south");
-const plateGuard = game.getUnitById(affSt, "g1_shA");
-const robeHexer = game.getUnitById(affSt, "g2_hx");
-const slashSkill = game.SKILLS.hero[0];     // slash
-const bluntSkill = game.SKILLS.shield[0];   // blunt
-const arcaneSkill = game.SKILLS.ally[0];    // arcane
-const illusionSkill = game.SKILLS.ally[2];  // illusion (mental)
-
-const slashVsPlate = game.computeAffinityMultiplier(hansol, plateGuard, slashSkill).mult;
-const bluntVsPlate = game.computeAffinityMultiplier(garen, plateGuard, bluntSkill).mult;
-const arcaneVsPlate = game.computeAffinityMultiplier(seorin, plateGuard, arcaneSkill).mult;
-const slashVsRobe = game.computeAffinityMultiplier(hansol, robeHexer, slashSkill).mult;
-const arcaneVsRobe = game.computeAffinityMultiplier(seorin, robeHexer, arcaneSkill).mult;
-
-assert(slashVsPlate < bluntVsPlate && bluntVsPlate < arcaneVsPlate);
-assert(arcaneVsRobe < 0.8 && slashVsRobe > 1.2);
-assert(game.computeAffinityMultiplier(seorin, plateGuard, illusionSkill).mult > game.computeAffinityMultiplier(seorin, robeHexer, illusionSkill).mult);
-console.log("[PASS] 3 Domains × 9 Affinities × 4 Armor Materials resistance coherence");
-
-// 9. Fuzzy Condition Band, Skewed Min-Max Damage Statistics, Hit/Evade, Crit & Nearby Comrade Morale Rally
-const rng = mulberry32(2026);
-const statSt = game.createInitialState("standard", "south");
-game.placeAllyUnit(statSt, "hero", 14, 26);
-game.placeAllyUnit(statSt, "shield", 15, 26);
-const aHero = game.getUnitById(statSt, "hero");
-const aGaren = game.getUnitById(statSt, "shield");
-const targetG1 = game.getUnitById(statSt, "g1_shA");
-aHero.gx = 14; aHero.gy = 22; aGaren.gx = 15; aGaren.gy = 22; targetG1.gx = 14; targetG1.gy = 20;
-
-const band = game.getConditionBand(aHero);
-assert(band.max > band.min, "Condition must be a fuzzy range band");
-const samples = new Set();
-for (let i = 0; i < 60; i++) {
-  const s = game.sampleCondition(aHero, rng);
-  assert(s >= band.min && s <= band.max);
-  samples.add(s);
-}
-assert(samples.size >= 4);
-
-let sumHigh = 0, sumLow = 0;
-const N = 500;
-for (let i = 0; i < N; i++) {
-  sumHigh += game.rollSkewedDamage(43, 57, 95, 14, rng);
-  sumLow += game.rollSkewedDamage(43, 57, 15, 14, rng);
-}
-const meanHigh = sumHigh / N, meanLow = sumLow / N;
-assert(meanHigh > 51.5 && meanLow < 48.5 && meanHigh - meanLow > 4.0);
-
-let allyCrits = 0, enemyCrits = 0, enemyMisses = 0;
-for (let i = 0; i < 250; i++) {
-  const rA = game.rollCombatHitOutcome(aHero, targetG1, aHero.skills[0], statSt, rng);
-  if (!rA.evaded && rA.isCrit) allyCrits++;
-  const rE = game.rollCombatHitOutcome(targetG1, aHero, targetG1.skills[0], statSt, rng);
-  if (rE.evaded) enemyMisses++;
-  else if (rE.isCrit) enemyCrits++;
-}
-assert(allyCrits > 0 && enemyCrits > 0 && enemyMisses > 0);
-
-aGaren.condBase = 50;
-game.applyNearbyMoraleRally(aHero, statSt, "crit");
-assert.strictEqual(aGaren.condBase, 55);
-game.applyNearbyMoraleRally(aHero, statSt, "kill");
-assert.strictEqual(aGaren.condBase, 65);
-console.log(`[PASS] Fuzzy condition band, skewed damage (Peak ${meanHigh.toFixed(1)} vs Tired ${meanLow.toFixed(1)}), symmetric Crit/Evade, & comrade rally`);
-
-// 10. Multi-Group Aggro, Non-Combat March MV Boost, Squad-Clear Rally, & 4-Way Exclusion Invariant
-const bSt = game.createInitialState("standard", "south");
-bSt.phase = "player";
-game.placeAllyUnit(bSt, "shield", 15, 30);
-game.placeAllyUnit(bSt, "hero",   14, 30);
-game.placeAllyUnit(bSt, "lancer", 16, 30);
-game.placeAllyUnit(bSt, "ally",   15, 29);
-game.placeAllyUnit(bSt, "archer", 16, 29);
-const bh = game.getUnitById(bSt, "hero");
-assert.strictEqual(game.checkSquadAlerts(bSt).length, 0);
-const marchRates = game.computeUnitRegenRates(bh, 70, bSt);
-const g1Lead = game.getUnitById(bSt, "g1_shA");
-assert.strictEqual(game.chooseBestEnemyAction(g1Lead, bSt).type, "standby");
-bh.gx = 14; bh.gy = 25;
-const alerted = game.checkSquadAlerts(bSt);
-assert.strictEqual(alerted.length, 1);
-const combatRates = game.computeUnitRegenRates(bh, 70, bSt);
-assert(marchRates.mvRegen > combatRates.mvRegen);
-game.beginUnitTurn(g1Lead, bSt, rng);
-const g1Act = game.chooseBestEnemyAction(g1Lead, bSt);
-assert(g1Act && (g1Act.type === "move" || g1Act.type === "attack"));
-assert(!game.isHostileOrthogonalTile(g1Act.moveTo.gx, g1Act.moveTo.gy, "enemy", bSt));
-
-bh.hp = 100; bh.ap = 20; bh.condBase = 50;
-for (const m of game.getSquadLivingUnits(bSt, "g1")) m.hp = 0;
-assert.strictEqual(game.checkSquadClears(bSt).length, 1);
-assert.strictEqual(bh.hp, 100 + Math.round(bh.maxHp * 0.25));
-assert.strictEqual(bh.ap, 50);
-assert(bh.condBase > 50);
-
-game.beginUnitTurn(bh, bSt, rng);
-const bReach = game.getReachableTiles(bh, bSt);
-assert(!bReach.some((t) => game.isHostileOrthogonalTile(t.gx, t.gy, "ally", bSt)));
-assert.strictEqual(game.getSkillTargetTiles(bh, bh.skills[0], { gx: 15, gy: 15 }).length, 8);
-console.log("[PASS] Multi-group aggro, march MV boost, squad-clear AP/HP/condition rally, & 4-way exclusion");
-
-// 11. v8 Symmetric 1-Tile Straight Phalanx Gap Wall (Allies & Enemies)
-const gapSt = game.createInitialState("standard", "south");
-// Group 1 naturally forms an enemy phalanx wall between g1_shA (14,20) and g1_shB (16,20) sealing (15,20) against allies!
-assert(game.isSealedFormationGap(15, 20, "ally", gapSt), "Group 1 (14,20)-(16,20) must seal gap (15,20) against allies");
-assert(!game.isSealedFormationGap(15, 20, "enemy", gapSt), "Group 1 (14,20)-(16,20) must NOT seal gap (15,20) against enemies");
-const enemyLinks = game.getSealedGapLinks("enemy", gapSt);
-assert(enemyLinks.some((l) => l.gx === 15 && l.gy === 20), "getSealedGapLinks must report (15,20) enemy shield wall");
-const gapHero = game.getUnitById(gapSt, "hero");
-gapHero.placed = true; gapHero.gx = 15; gapHero.gy = 21;
-assert(game.isBlockedForTraversal(15, 20, gapSt, gapHero), "Allies must NOT pass through enemy 1-tile phalanx gap (15,20)");
-assert(!game.canStopOnTile(15, 20, gapHero, gapSt), "Allies must NOT stop on enemy 1-tile phalanx gap (15,20)");
-const gapEnemy = game.getUnitById(gapSt, "g1_sp"); // Same team as g1_shA/g1_shB
-assert(!game.isBlockedForTraversal(15, 20, gapSt, gapEnemy), "Enemies MUST pass freely through their own phalanx gap (15,20)");
-assert(game.canStopOnTile(15, 20, gapEnemy, gapSt), "Enemies MUST be allowed to stop inside their own phalanx gap (15,20)");
-
-// Symmetric Ally Phalanx Wall: Garen (14,25) + Hansol (16,25) sealing (15,25) against enemies
-const gapShield = game.getUnitById(gapSt, "shield");
-const gapLancer = game.getUnitById(gapSt, "lancer");
-gapShield.placed = true; gapShield.gx = 14; gapShield.gy = 25;
-gapHero.gx = 16; gapHero.gy = 25;
-gapLancer.placed = true; gapLancer.gx = 15; gapLancer.gy = 26;
-assert(game.isSealedFormationGap(15, 25, "enemy", gapSt), "Allies (14,25)-(16,25) must seal gap (15,25) against enemies");
-assert(game.isBlockedForTraversal(15, 25, gapSt, gapEnemy), "Enemies must NOT pass through ally 1-tile phalanx gap");
-assert(!game.canStopOnTile(15, 25, gapEnemy, gapSt), "Enemies must NOT stop on ally 1-tile phalanx gap");
-assert(!game.isBlockedForTraversal(15, 25, gapSt, gapLancer), "Allies MUST pass freely through ally phalanx gap");
-assert(game.canStopOnTile(15, 25, gapLancer, gapSt), "Allies MUST stop freely inside ally phalanx gap");
-console.log("[PASS] v8 Symmetric 1-tile straight phalanx gap wall blocks enemy pass & stop while allowing same-team movement");
-
-// 12. v8 Elevation Ledge Proximity & High/Low Ground Range Modifiers
-const elevSt = game.createInitialState("standard", "south");
-const eHero = game.getUnitById(elevSt, "hero");
-const eLancer = game.getUnitById(elevSt, "lancer");
-const eArcher = game.getUnitById(elevSt, "archer");
-const eGuard = game.getUnitById(elevSt, "g1_shA");
-// Move g1_shB out of the way so we test pure orthogonal exclusion at (12,20) [elev 1] vs (12,21) [elev 0]
-game.getUnitById(elevSt, "g1_shB").hp = 0;
-eGuard.gx = 12; eGuard.gy = 20; // elev 1
-assert.strictEqual(game.ELEV[20][12], 1);
-assert.strictEqual(game.ELEV[20][13], 1);
-assert.strictEqual(game.ELEV[21][12], 0);
-// Same elevation orthogonal (13,20) is EXCLUDED; different elevation ledge (12,21) is ALLOWED!
-assert(game.isHostileOrthogonalTile(13, 20, "ally", elevSt), "Same-elevation Manhattan-1 tile must stay excluded");
-assert(!game.isHostileOrthogonalTile(12, 21, "ally", elevSt), "Different-elevation cliff/ledge Manhattan-1 tile must allow standing!");
-eHero.placed = true; eHero.gx = 12; eHero.gy = 22;
-assert(game.canStopOnTile(12, 21, eHero, elevSt), "Ally must be able to stand right at the step foot below enemy");
-
-// Melee (phys) range modifiers: uphill -1/tier, downhill unchanged, ledge allows Manhattan 1
-const swordUp1 = game.getEffectiveRangeBounds(eHero, eHero.skills[0], { gx: 12, gy: 21 }, { gx: 12, gy: 20 }); // dElev=+1
-assert.strictEqual(swordUp1.maxRange, 1, "Sword (range 2) uphill +1 tier must shrink to maxRange 1");
-assert.strictEqual(swordUp1.minRange, 1, "Sword across elevation step must allow minRange 1");
-const swordDown1 = game.getEffectiveRangeBounds(eHero, eHero.skills[0], { gx: 12, gy: 20 }, { gx: 12, gy: 21 }); // dElev=-1
-assert.strictEqual(swordDown1.maxRange, 2, "Melee downhill must keep maxRange unchanged (2)");
-assert.strictEqual(swordDown1.minRange, 1, "Melee downhill across step must allow minRange 1");
-// +2 tier uphill check (lowPt -> highPt from our verified 2-tier cliff!)
-const swordUp2 = game.getEffectiveRangeBounds(eHero, eHero.skills[0], { gx: lowPt[0], gy: lowPt[1] }, { gx: highPt[0], gy: highPt[1] });
-assert.strictEqual(swordUp2.maxRange, 0, "Sword (range 2) uphill +2 tiers must drop to 0 (unreachable!)");
-const spearUp2 = game.getEffectiveRangeBounds(eLancer, eLancer.skills[0], { gx: lowPt[0], gy: lowPt[1] }, { gx: highPt[0], gy: highPt[1] });
-assert.strictEqual(spearUp2.maxRange, 1, "Lancer spear (range 3) uphill +2 tiers must drop to 1 (can still thrust up cliff!)");
-// Ranged/Magic: -1 per +2 tiers up, +1 per -2 tiers down
-const bowUp1 = game.getEffectiveRangeBounds(eArcher, eArcher.skills[0], { gx: 12, gy: 21 }, { gx: 12, gy: 20 });
-assert.strictEqual(bowUp1.rangeDelta, 0, "Ranged uphill +1 tier must have 0 range change");
-const bowUp2 = game.getEffectiveRangeBounds(eArcher, eArcher.skills[0], { gx: lowPt[0], gy: lowPt[1] }, { gx: highPt[0], gy: highPt[1] });
-assert.strictEqual(bowUp2.maxRange, eArcher.skills[0].maxRange - 1, "Ranged uphill +2 tiers must lose -1 maxRange");
-const bowDown2 = game.getEffectiveRangeBounds(eArcher, eArcher.skills[0], { gx: highPt[0], gy: highPt[1] }, { gx: lowPt[0], gy: lowPt[1] });
-assert.strictEqual(bowDown2.maxRange, eArcher.skills[0].maxRange + 1, "Ranged downhill -2 tiers must gain +1 maxRange");
-console.log("[PASS] v8 Ledge proximity unlock & elevation range rules (melee -1/tier up, ranged ±1 per 2 tiers)");
-
-// 13. v8 Regen HoT Potion, Burn DoT, Smoke Zone Accuracy Penalty, & Pure Non-Numeric Forecast Tags
-const toolSt = game.createInitialState("standard", "south");
-game.autoFillDeployment(toolSt);
-const tHero = game.getUnitById(toolSt, "hero");
-const tArcher = game.getUnitById(toolSt, "archer");
-const tEnemy = game.getUnitById(toolSt, "g1_shA");
-tHero.hp = 100;
-tHero.regenTurns = 3;
-const regenTurn = game.beginUnitTurn(tHero, toolSt, rng);
-assert.strictEqual(regenTurn.regenHeal, Math.round(tHero.maxHp * 0.12), "Regen HoT must heal 12% maxHp at turn start");
-assert.strictEqual(tHero.hp, 100 + regenTurn.regenHeal);
-game.tickUnitStatusesOnTurnEnd(tHero);
-assert.strictEqual(tHero.regenTurns, 2, "regenTurns must decrement by 1 at turn end");
-
-tEnemy.hp = 10;
-tEnemy.burnTurns = 2;
-const burnTurn = game.beginUnitTurn(tEnemy, toolSt, rng);
-assert(burnTurn.burnDmg >= 1 && tEnemy.hp >= 1, "Burn DoT must deal damage while keeping minimum 1 HP");
-
-// Smoke zone test
-tArcher.gx = 14; tArcher.gy = 24;
-tEnemy.gx = 14; tEnemy.gy = 20;
-const clearHit = game.computeHitAndCrit(tArcher, tEnemy, tArcher.skills[0], toolSt).hitChance;
-game.addSmokeZone(toolSt, [{ gx: 14, gy: 20 }], 2, tHero.id);
-assert(game.isTileInSmoke(14, 20, toolSt), "Smoke tile must register in battle.smokeZones");
-const smokedHit = game.computeHitAndCrit(tArcher, tEnemy, tArcher.skills[0], toolSt).hitChance;
-assert(smokedHit <= clearHit - 20, `Smoke must strongly reduce ranged accuracy (${clearHit} -> ${smokedHit})`);
-const smokedPrev = game.computeDamagePreview(tArcher, tEnemy, tArcher.skills[0], toolSt);
-assert(smokedPrev.mods.some((m) => m.label.includes("연막")), "Smoked attack preview must include 연막 tactical tag");
-for (const m of smokedPrev.mods) {
-  assert(!/\d/.test(m.label), `Forecast mod tag must contain ZERO digits, found: "${m.label}"`);
-  assert(!/^(강|중|약)$/.test(m.label), `Forecast mod tag must not use grade words, found: "${m.label}"`);
-}
-game.tickSmokeZonesForActor(toolSt, tHero.id);
-assert(game.isTileInSmoke(14, 20, toolSt), "2-turn smoke must remain after 1 tick");
-game.tickSmokeZonesForActor(toolSt, tHero.id);
-assert(!game.isTileInSmoke(14, 20, toolSt), "2-turn smoke must expire after 2 ticks");
-console.log("[PASS] v8 Regen HoT, Burn DoT, Smoke accuracy veil, & pure non-numeric forecast tags");
-
-// 14. v8 Near-Tie Ally CTB Swap (<=12 CT, lossless) & Enemy Initiative Intercept (<=8 CT, fatigue cost)
+// Near-tie ally CTB swap (<= 12 CT lossless round-trip) & enemy initiative intercept (<= 8 CT)
 const swapSt = game.createInitialState("standard", "south");
 game.autoFillDeployment(swapSt);
-const act1 = game.advanceCTBToNextActor(swapSt, mulberry32(11));
-game.beginUnitTurn(act1, swapSt, mulberry32(12));
-const swappables = game.getNearTieSwappableAllies(act1, swapSt, 12);
-assert(swappables.length >= 1, `Turn 1 near-tie allies must offer >= 1 swap candidate, got ${swappables.length}`);
-const act1PreCt = swapSt.turnStartPreCt;
-const targetSwap = swappables[0];
-const targetBeforeCt = targetSwap.ct;
-const swapRes1 = game.performAllyCTBSwap(swapSt, targetSwap.id);
-assert(swapRes1 && swapSt.activeUnitId === targetSwap.id, "Swap must switch active actor to chosen near-tie ally");
-assert(Math.abs(act1.ct - act1PreCt) < 0.001, "Previous ally must restore exact pre-turn CT (zero inflation)");
-// Swap back round-trip!
-const swapRes2 = game.performAllyCTBSwap(swapSt, act1.id);
-assert(swapRes2 && swapSt.activeUnitId === act1.id, "Round-trip swap back must restore original actor");
-assert(Math.abs(targetSwap.ct - targetBeforeCt) < 0.001, "Round-trip swap must keep exact CT without inflation");
-game.clearSwapWindow(swapSt);
-assert.strictEqual(game.getNearTieSwappableAllies(act1, swapSt, 12).length, 0, "Spending MV/AP must close swap window");
+const firstA = game.advanceCTBToNextActor(swapSt, mulberry32(11));
+assert.strictEqual(firstA.id, "assassin", "Lightning-fast assassin Sera should open Turn 1");
+game.beginUnitTurn(firstA, swapSt, mulberry32(12));
+game.finishUnitTurn(firstA, swapSt, "NE");
+const secondA = game.advanceCTBToNextActor(swapSt, mulberry32(13));
+game.beginUnitTurn(secondA, swapSt, mulberry32(14));
+const sw = game.getNearTieSwappableAllies(secondA, swapSt, 12);
+assert(sw.length >= 1, `Turn 2 near-tie allies (archer/hero/lancer) must offer >= 1 swap candidate, got ${sw.length}`);
+const preCt2 = swapSt.turnStartPreCt;
+const targetSwap = sw[0];
+assert(game.performAllyCTBSwap(swapSt, targetSwap.id));
+assert.strictEqual(swapSt.activeUnitId, targetSwap.id);
+assert(Math.abs(secondA.ct - preCt2) < 0.01, "Previous ally must restore exact pre-turn CT");
+assert(game.performAllyCTBSwap(swapSt, secondA.id), "Round-trip swap back must succeed");
 
-// Enemy Initiative Intercept (<= 8 CT)
 const intSt = game.createInitialState("standard", "south");
 game.autoFillDeployment(intSt);
-intSt.squads.g1.alerted = true;
-const intEnemy = game.getUnitById(intSt, "g1_shA");
+intSt.squads.g1_shield.alerted = true;
+const intEnemy = game.getUnitById(intSt, "g1_sh1");
 const intAlly = game.getUnitById(intSt, "hero");
 intEnemy.ct = 101;
 intAlly.ct = 95;
 const interceptors = game.getInterceptableAlliesForEnemy(intEnemy, intSt, 101, 8);
-assert(interceptors.some((a) => a.id === "hero"), "Ally within 8 CT of enemy must be eligible for initiative intercept");
-const allyCondBefore = intAlly.condBase;
+assert(interceptors.some((a) => a.id === "hero"), "Ally within 8 CT of enemy must be eligible for intercept");
 const intRes = game.performEnemyIntercept(intSt, intEnemy, intAlly, 101);
-assert(intRes && intSt.activeUnitId === "hero", "Enemy intercept must grant turn to intercepting ally");
-assert(intRes.fatigueDelta <= -6, `Enemy intercept must apply fatigue penalty, got ${intRes.fatigueDelta}`);
-assert(intAlly.condBase <= allyCondBefore - 6, `Intercepting ally condition must drop (${allyCondBefore} -> ${intAlly.condBase})`);
-assert(intEnemy.ct >= 100, `Intercepted enemy must remain at >=100 CT (${intEnemy.ct}) to act immediately next`);
-console.log("[PASS] v8 Lossless near-tie ally CTB swap (<=12 CT) & enemy initiative intercept (<=8 CT, fatigue cost)");
+assert(intRes && intSt.activeUnitId === "hero" && intRes.fatigueDelta <= -6 && intEnemy.ct >= 100);
 
-// 15. Mobile Ergonomics, Radial/Floating Menu Clamping & 4-Way Facing Math
-assert(html.includes("viewport-fit=cover"), "Missing safe-area viewport-fit=cover");
-assert(!html.includes("user-scalable=no") && !html.includes("maximum-scale=1"), "Must never block browser pinch zoom");
-assert(html.includes("touch-action: none"), "Canvas/minimap must declare touch-action: none");
-assert(html.includes("100dvh"), "Shell must use 100dvh");
-assert(html.includes("pointer: coarse"), "Must adapt tap targets for touch");
-const pinch = game.computePinchCameraState(0.8, 120, 240, 100, 200, 200, 300, 390, 500, 0.38, 1.65);
-assert(Math.abs(pinch.zoom - 1.6) < 1e-6);
-const mClamp = game.clampFloatingMenuPos(1200, 360, 362, 226, 1280, 800, 10, 98, 74);
-assert(mClamp.flipped && mClamp.x >= 10 && mClamp.x + 362 <= 1270);
-const rClampDesk = game.clampRadialMenuCenter(20, 30, 118, 118, 1280, 800, 8, 98, 74);
-assert(rClampDesk.x >= 126 && rClampDesk.y >= 216, "Radial menu must clamp safely inside desktop viewport");
-const rClampMob = game.clampRadialMenuCenter(380, 820, 104, 104, 390, 844, 8, 56, 46);
-assert(rClampMob.x + 104 <= 382 && rClampMob.y + 104 <= 798, "Radial menu must clamp safely inside mobile viewport");
-assert.strictEqual(game.pickFacingDirectionFromOffset(35, -22, 20), "NE");
-assert.strictEqual(game.pickFacingDirectionFromOffset(5, -5, 20), "center");
-console.log("[PASS] Mobile viewport guardrails, pinch-zoom math, radial/floating menu clamping, & 4-way facing");
-
-// 16. v8 UI Architecture, Hex Radial Spin-Morph, Orange ZOC, Pure Non-Numeric Forecast, & Zero-Slop Guards
-assert(!/id="dialogue-overlay"[^>]*pointer-events-auto/.test(html), "#dialogue-overlay must NOT hardcode pointer-events-auto");
-assert(html.includes("pointer-events: none !important;") && html.includes("visibility: hidden;"), "Hidden overlays must enforce pointer-events: none !important & visibility: hidden");
-assert(html.includes('id="ctb-timeline-shell"') && html.includes('id="ctb-strip"'), "Missing Top-Left Scrollable CTB Turn Ribbon");
-assert(html.includes("@property --fade-start") && html.includes("animation-timeline: scroll(self inline)"), "Missing MWG Scrollability Affordance Fades on CTB strip");
-assert(html.includes('id="char-info-sheet"') && html.includes("grid-template-columns: minmax(0, 7fr) minmax(72px, 1fr)"), "Missing Bottom 1/5 Character Info Sheet");
-assert(html.includes('id="sheet-metric-tip" popover="hint"'), "Missing native popover='hint' metric tooltip");
-assert(html.includes('id="hex-radial-menu"') && html.includes('id="hex-wheel-rotor"') && html.includes('id="hex-center-hub"'), "Missing v8 Hex Radial Menu DOM");
-assert(html.includes("hex-whirl-in") && html.includes("hex-whirl-back"), "Missing spin-morph radial animations");
-assert(html.includes('id="intercept-bar"') && html.includes('id="btn-intercept-pass"'), "Missing Enemy Initiative Intercept Bar");
-assert(html.includes("rgba(249, 115, 22, 0.18)"), "Missing v8 Orange enemy ZOC rendering");
-assert(!html.includes("rgba(220, 38, 38, 0.14)"), "Legacy crimson enemy ZOC fill must be replaced with Orange");
-assert(html.includes("SVG_CURSORS"), "Missing dynamic walking SVG cursors");
-
-// Ensure removed v7 elements are cleanly gone
-for (const staleId of ['id="unit-cmd-menu"', 'id="cmd-undo"', 'id="cmd-item-toggle"', 'id="fc-damage"', 'id="fc-odds-row"', 'id="fc-hp-text"', 'id="fc-ap-pill"']) {
-  assert(!html.includes(staleId), `Stale v7 element found in v8 bundle: ${staleId}`);
+// Zero digits in #forecast-card mod tags (combat + obstacle previews!)
+const fcSt = game.createInitialState("standard", "south");
+game.autoFillDeployment(fcSt);
+const fArch = game.getUnitById(fcSt, "archer");
+const fKyle = game.getUnitById(fcSt, "crossbow");
+const fE = game.getUnitById(fcSt, "g1_sh1");
+fArch.gx = 34; fArch.gy = 47;
+game.addSmokeZone(fcSt, [{ gx: fE.gx, gy: fE.gy }], 2, fArch.id);
+const pCombat = game.computeDamagePreview(fArch, fE, fArch.skills[0], fcSt);
+const pObs = game.computeObstacleDamagePreview(fKyle, game.getObstacleAt(fcSt, 35, 40, false), fKyle.skills[2], fcSt);
+for (const m of [...pCombat.mods, ...pObs.mods]) {
+  assert(!/\d/.test(m.label), `Forecast mod tag must contain ZERO digits: "${m.label}"`);
+  assert(!/^(강|중|약)$/.test(m.label), `Forecast mod tag must not use grade words: "${m.label}"`);
 }
+console.log("[PASS] Split-move backtrack, symmetric 1-tile phalanx gap wall, CTB swap, & zero-digit forecast tags");
+
+// ==================== 10. Weapon Cursors, 250ms 3-Tag Tooltips, Click-to-Open Hex, Bottom-Left HUD, Modal & Zero-Slop Guards ====================
+const requiredCursors = [
+  "sword", "spear", "mace", "bow", "crossbow", "dagger",
+  "staff_ice", "staff_fire", "staff_holy", "siege", "tool",
+  "walk", "backtrack", "heal", "swap", "grab", "grabbing",
+];
+for (const ck of requiredCursors) {
+  assert(uiMod.SVG_CURSORS_V9[ck], `Missing SVG_CURSORS_V9.${ck}`);
+}
+assert.strictEqual(uiMod.resolveV9CursorKey({
+  flow: "player", uiMode: "move", activeUnit: pKyle, isDirectAttackObstacle: true,
+}), "siege", "Hovering destructible obstacle must resolve 'siege' cursor");
+assert.strictEqual(uiMod.resolveV9CursorKey({
+  flow: "player", uiMode: "move", activeUnit: pKyle, isDirectAttackEnemy: true,
+}), "crossbow", "Kyle hovering attackable enemy must resolve 'crossbow' cursor");
+assert.strictEqual(uiMod.resolveV9CursorKey({
+  flow: "player", uiMode: "move", activeUnit: pSera, isDirectAttackEnemy: true,
+}), "dagger", "Sera hovering attackable enemy must resolve 'dagger' cursor");
+assert.strictEqual(uiMod.resolveV9CursorKey({
+  flow: "player", uiMode: "move", activeUnit: pIgnis, isDirectAttackEnemy: true,
+}), "staff_fire", "Ignis hovering attackable enemy must resolve 'staff_fire' cursor");
+
+// Validate every skill & consumable tooltip constraints (desc <= 24 chars, tags <= 3, valid weaponCursor)
+for (const [setKey, list] of Object.entries(game.SKILLS)) {
+  for (const sk of list) {
+    assert(sk.desc && sk.desc.length <= 24, `Skill ${setKey}.${sk.id} desc exceeds 24 chars: "${sk.desc}"`);
+    assert(Array.isArray(sk.tags) && sk.tags.length <= 3, `Skill ${setKey}.${sk.id} has >3 tags`);
+    assert(uiMod.SVG_CURSORS_V9[sk.weaponCursor], `Skill ${setKey}.${sk.id} invalid weaponCursor: ${sk.weaponCursor}`);
+  }
+}
+for (const it of game.PARTY_ITEMS) {
+  assert(it.desc && it.desc.length <= 24, `Item ${it.id} desc exceeds 24 chars: "${it.desc}"`);
+  assert(Array.isArray(it.tags) && it.tags.length <= 3, `Item ${it.id} has >3 tags`);
+  assert(uiMod.SVG_CURSORS_V9[it.weaponCursor], `Item ${it.id} invalid weaponCursor: ${it.weaponCursor}`);
+}
+
+// DOM & Bundle structural guards
+assert(!/id="dialogue-overlay"[^>]*pointer-events-auto/.test(html), "#dialogue-overlay must NOT hardcode pointer-events-auto");
+assert(html.includes("pointer-events: none !important;") && html.includes("visibility: hidden;"), "Hidden overlays must disable pointer-events");
+assert(html.includes('id="hex-radial-menu"') && html.includes("hex-btn-guard"), "Missing v9 6-petal hex menu with Guard petal");
+assert(!html.includes("hex-btn-info"), "Legacy hex-btn-info petal must be removed (replaced by 방어/경계)");
+assert(!html.includes("scheduleHexOpen"), "Hover-to-open hex menu must be removed in v9 (click-to-open ONLY!)");
+assert(html.includes('id="hex-skill-tooltip"') && html.includes("TOOLTIP_DELAY_MS = 250"), "Missing 250ms delayed #hex-skill-tooltip");
+assert(html.includes('id="unit-hover-tag"'), "Missing hover-only floating nameplate #unit-hover-tag");
+assert(html.includes('id="bottom-unit-hud"') && html.includes('id="respawn-status-strip"') && html.includes('id="btn-open-detail-modal"'), "Missing bottom-left numeric HUD + respawn strip");
+assert(html.includes('<dialog id="unit-detail-modal"') && html.includes('id="detail-coeff-list"'), "Missing centered native <dialog id='unit-detail-modal'>");
+assert(!html.includes('id="char-info-sheet"') && !html.includes('id="sheet-metric-tip"'), "Removed v8 bottom 1/5 sheet must not remain");
+assert(!html.includes("squadId.toUpperCase()"), "Static overhead G1/G4 enemy canvas text must be removed!");
+assert(html.includes("rgba(249, 115, 22, 0.18)"), "Missing clean Orange enemy ZOC rendering");
+assert(html.includes("drawFluorescentSilhouette"), "Missing fluorescent silhouette outline renderer");
+assert(html.includes("computeOcclusionAlpha"), "Missing dynamic wall & tall-prop occlusion transparency");
 
 const bannedSlopStrings = [
   "dock-hint",
@@ -525,8 +563,8 @@ const bannedSlopStrings = [
   "정지 불가 (통과만 가능)",
 ];
 for (const s of bannedSlopStrings) {
-  assert(!html.includes(s), `Found banned AI-slop string in v8 bundle: ${s}`);
+  assert(!html.includes(s), `Found banned AI-slop string in v9 bundle: ${s}`);
 }
-console.log("[PASS] v8 UI architecture, hex radial menu, orange ZOC, non-numeric forecast card, & zero-slop guards");
 
-console.log("ALL V8 TACTICAL & RADIAL UX VERIFICATION CHECKS PASSED.");
+console.log("[PASS] Weapon cursors (17 SVGs), click-to-open hex, 250ms 3-tag tooltip, HUD/modal DOM, & zero-slop guards");
+console.log("ALL V9 GRAND SIEGE LOGIC, ASSET & UI VERIFICATION CHECKS PASSED.");

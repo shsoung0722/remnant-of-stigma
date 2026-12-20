@@ -1,0 +1,323 @@
+{
+  "version": "v9",
+  "counts": {
+    "portraits": 10,
+    "spriteSets": 4,
+    "spriteFiles": 16,
+    "props": 5
+  },
+  "portraits": {
+    "e_shield": {
+      "src": "./assets/webp/enemies_v9/portrait_e_shield.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 29580,
+      "classKo": "제국 방패병",
+      "unitClass": "heavy_guard"
+    },
+    "e_lancer": {
+      "src": "./assets/webp/enemies_v9/portrait_e_lancer.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 40314,
+      "classKo": "제국 창병",
+      "unitClass": "imperial_lancer"
+    },
+    "e_sword": {
+      "src": "./assets/webp/enemies_v9/portrait_e_sword.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 30470,
+      "classKo": "제국 돌격검병",
+      "unitClass": "assault_sword"
+    },
+    "e_crossbow": {
+      "src": "./assets/webp/enemies_v9/portrait_e_crossbow.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 30910,
+      "classKo": "제국 강노병",
+      "unitClass": "crossbow"
+    },
+    "e_sniper": {
+      "src": "./assets/webp/enemies_v9/portrait_e_sniper.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 30112,
+      "classKo": "제국 장궁 저격수",
+      "unitClass": "longbow_sniper"
+    },
+    "e_hexer": {
+      "src": "./assets/webp/enemies_v9/portrait_e_hexer.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 25914,
+      "classKo": "제국 주술사",
+      "unitClass": "imperial_hexer"
+    },
+    "e_sapper": {
+      "src": "./assets/webp/enemies_v9/portrait_e_sapper.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 35596,
+      "classKo": "제국 공성 파쇄병",
+      "unitClass": "siege_sapper"
+    },
+    "e_pyro": {
+      "src": "./assets/webp/enemies_v9/portrait_e_pyro.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 40502,
+      "classKo": "제국 화염마도사",
+      "unitClass": "battle_mage"
+    },
+    "e_captain": {
+      "src": "./assets/webp/enemies_v9/portrait_e_captain.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 38096,
+      "classKo": "제국 군단 지휘관",
+      "unitClass": "battalion_captain"
+    },
+    "e_scout": {
+      "src": "./assets/webp/enemies_v9/portrait_e_scout.webp",
+      "width": 360,
+      "height": 440,
+      "webpBytes": 28940,
+      "classKo": "제국 척후암살자",
+      "unitClass": "shadow_scout"
+    }
+  },
+  "sprites": {
+    "e_captain": {
+      "SW": {
+        "src": "./assets/webp/enemies_v9/unit_e_captain_SW.webp",
+        "width": 222,
+        "height": 229,
+        "footAnchorX": 148.41,
+        "footAnchorY": 225.96,
+        "bodyHeight": 220.7,
+        "transparencyRatio": 0.6614,
+        "webpBytes": 13800
+      },
+      "NE": {
+        "src": "./assets/webp/enemies_v9/unit_e_captain_NE.webp",
+        "width": 218,
+        "height": 229,
+        "footAnchorX": 68.54,
+        "footAnchorY": 225.28,
+        "bodyHeight": 220.7,
+        "transparencyRatio": 0.6455,
+        "webpBytes": 12380
+      },
+      "attack_SW": {
+        "src": "./assets/webp/enemies_v9/unit_e_captain_attack_SW.webp",
+        "width": 277,
+        "height": 229,
+        "footAnchorX": 173.16,
+        "footAnchorY": 225.32,
+        "bodyHeight": 220.7,
+        "transparencyRatio": 0.6752,
+        "webpBytes": 15692
+      },
+      "attack_NE": {
+        "src": "./assets/webp/enemies_v9/unit_e_captain_attack_NE.webp",
+        "width": 281,
+        "height": 231,
+        "footAnchorX": 108.65,
+        "footAnchorY": 227.39,
+        "bodyHeight": 220.7,
+        "transparencyRatio": 0.6754,
+        "webpBytes": 14932
+      }
+    },
+    "e_sapper": {
+      "SW": {
+        "src": "./assets/webp/enemies_v9/unit_e_sapper_SW.webp",
+        "width": 212,
+        "height": 223,
+        "footAnchorX": 132.42,
+        "footAnchorY": 220.01,
+        "bodyHeight": 207.9,
+        "transparencyRatio": 0.5444,
+        "webpBytes": 14766
+      },
+      "NE": {
+        "src": "./assets/webp/enemies_v9/unit_e_sapper_NE.webp",
+        "width": 212,
+        "height": 225,
+        "footAnchorX": 78.37,
+        "footAnchorY": 221.4,
+        "bodyHeight": 207.9,
+        "transparencyRatio": 0.5483,
+        "webpBytes": 14132
+      },
+      "attack_SW": {
+        "src": "./assets/webp/enemies_v9/unit_e_sapper_attack_SW.webp",
+        "width": 214,
+        "height": 222,
+        "footAnchorX": 122.02,
+        "footAnchorY": 218.68,
+        "bodyHeight": 207.9,
+        "transparencyRatio": 0.5923,
+        "webpBytes": 13976
+      },
+      "attack_NE": {
+        "src": "./assets/webp/enemies_v9/unit_e_sapper_attack_NE.webp",
+        "width": 228,
+        "height": 219,
+        "footAnchorX": 75.61,
+        "footAnchorY": 216.04,
+        "bodyHeight": 207.9,
+        "transparencyRatio": 0.5475,
+        "webpBytes": 15152
+      }
+    },
+    "e_mage": {
+      "SW": {
+        "src": "./assets/webp/enemies_v9/unit_e_mage_SW.webp",
+        "width": 160,
+        "height": 217,
+        "footAnchorX": 87.86,
+        "footAnchorY": 213.99,
+        "bodyHeight": 200.7,
+        "transparencyRatio": 0.5272,
+        "webpBytes": 12944
+      },
+      "NE": {
+        "src": "./assets/webp/enemies_v9/unit_e_mage_NE.webp",
+        "width": 149,
+        "height": 213,
+        "footAnchorX": 60.74,
+        "footAnchorY": 209.24,
+        "bodyHeight": 200.7,
+        "transparencyRatio": 0.4981,
+        "webpBytes": 11846
+      },
+      "attack_SW": {
+        "src": "./assets/webp/enemies_v9/unit_e_mage_attack_SW.webp",
+        "width": 221,
+        "height": 225,
+        "footAnchorX": 131.08,
+        "footAnchorY": 221.83,
+        "bodyHeight": 200.7,
+        "transparencyRatio": 0.6211,
+        "webpBytes": 14626
+      },
+      "attack_NE": {
+        "src": "./assets/webp/enemies_v9/unit_e_mage_attack_NE.webp",
+        "width": 215,
+        "height": 227,
+        "footAnchorX": 86.43,
+        "footAnchorY": 224.09,
+        "bodyHeight": 200.7,
+        "transparencyRatio": 0.6348,
+        "webpBytes": 13382
+      }
+    },
+    "e_scout": {
+      "SW": {
+        "src": "./assets/webp/enemies_v9/unit_e_scout_SW.webp",
+        "width": 192,
+        "height": 211,
+        "footAnchorX": 102.3,
+        "footAnchorY": 207.97,
+        "bodyHeight": 202.1,
+        "transparencyRatio": 0.646,
+        "webpBytes": 11284
+      },
+      "NE": {
+        "src": "./assets/webp/enemies_v9/unit_e_scout_NE.webp",
+        "width": 199,
+        "height": 211,
+        "footAnchorX": 95.84,
+        "footAnchorY": 207.99,
+        "bodyHeight": 202.1,
+        "transparencyRatio": 0.6529,
+        "webpBytes": 10924
+      },
+      "attack_SW": {
+        "src": "./assets/webp/enemies_v9/unit_e_scout_attack_SW.webp",
+        "width": 231,
+        "height": 211,
+        "footAnchorX": 134.74,
+        "footAnchorY": 208.07,
+        "bodyHeight": 202.1,
+        "transparencyRatio": 0.6662,
+        "webpBytes": 12620
+      },
+      "attack_NE": {
+        "src": "./assets/webp/enemies_v9/unit_e_scout_attack_NE.webp",
+        "width": 249,
+        "height": 211,
+        "footAnchorX": 111.31,
+        "footAnchorY": 206.77,
+        "bodyHeight": 202.1,
+        "transparencyRatio": 0.6824,
+        "webpBytes": 12742
+      }
+    }
+  },
+  "props": {
+    "castle_wall_nw": {
+      "src": "./assets/webp/props_v9/prop_castle_wall_nw.webp",
+      "width": 477,
+      "height": 512,
+      "footAnchorX": 238.5,
+      "footAnchorY": 449.0,
+      "transparencyRatio": 0.3423,
+      "webpBytes": 46124,
+      "titleKo": "흑성 석조 성벽 (NW-SE)",
+      "destructible": false,
+      "orientation": "NW-SE (\\)"
+    },
+    "castle_wall_ne": {
+      "src": "./assets/webp/props_v9/prop_castle_wall_ne.webp",
+      "width": 477,
+      "height": 512,
+      "footAnchorX": 238.5,
+      "footAnchorY": 450.0,
+      "transparencyRatio": 0.3611,
+      "webpBytes": 45832,
+      "titleKo": "흑성 석조 성벽 (SW-NE)",
+      "destructible": false,
+      "orientation": "SW-NE (/)"
+    },
+    "wood_fence": {
+      "src": "./assets/webp/props_v9/prop_wood_fence.webp",
+      "width": 433,
+      "height": 512,
+      "footAnchorX": 216.5,
+      "footAnchorY": 444.0,
+      "transparencyRatio": 0.3886,
+      "webpBytes": 48526,
+      "titleKo": "파괴 가능 목책 방책",
+      "destructible": true,
+      "orientation": "NW-SE (\\)"
+    },
+    "wood_gate": {
+      "src": "./assets/webp/props_v9/prop_wood_gate.webp",
+      "width": 376,
+      "height": 512,
+      "footAnchorX": 188.0,
+      "footAnchorY": 438.0,
+      "transparencyRatio": 0.365,
+      "webpBytes": 38426,
+      "titleKo": "파괴 가능 철제 목재 성문",
+      "destructible": true,
+      "orientation": "NW-SE (\\)"
+    },
+    "rubble_debris": {
+      "src": "./assets/webp/props_v9/prop_rubble_debris.webp",
+      "width": 480,
+      "height": 269,
+      "footAnchorX": 240.0,
+      "footAnchorY": 139.88,
+      "transparencyRatio": 0.4743,
+      "webpBytes": 40216,
+      "titleKo": "파괴 잔해 표식",
+      "destructible": false,
+      "orientation": "ground-tile"
+    }
+  }
+}

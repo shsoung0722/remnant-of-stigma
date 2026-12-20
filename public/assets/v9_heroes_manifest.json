@@ -1,0 +1,140 @@
+{
+  "heroes": {
+    "priest": {
+      "portrait": "./assets/webp/heroes_v9/portrait_priest.webp",
+      "cutin": "./assets/webp/heroes_v9/cutin_priest.webp",
+      "sprites": {
+        "SW": {
+          "src": "./assets/webp/heroes_v9/unit_priest_SW.webp",
+          "width": 178,
+          "height": 211,
+          "footAnchorX": 108.99,
+          "footAnchorY": 208.82
+        },
+        "NE": {
+          "src": "./assets/webp/heroes_v9/unit_priest_NE.webp",
+          "width": 186,
+          "height": 210,
+          "footAnchorX": 67.42,
+          "footAnchorY": 207.94
+        },
+        "attack_SW": {
+          "src": "./assets/webp/heroes_v9/unit_priest_attack_SW.webp",
+          "width": 208,
+          "height": 211,
+          "footAnchorX": 126.18,
+          "footAnchorY": 208.09
+        },
+        "attack_NE": {
+          "src": "./assets/webp/heroes_v9/unit_priest_attack_NE.webp",
+          "width": 213,
+          "height": 211,
+          "footAnchorX": 87.78,
+          "footAnchorY": 208.12
+        }
+      }
+    },
+    "crossbow": {
+      "portrait": "./assets/webp/heroes_v9/portrait_crossbow.webp",
+      "cutin": "./assets/webp/heroes_v9/cutin_crossbow.webp",
+      "sprites": {
+        "SW": {
+          "src": "./assets/webp/heroes_v9/unit_crossbow_SW.webp",
+          "width": 126,
+          "height": 215,
+          "footAnchorX": 55.29,
+          "footAnchorY": 212.23
+        },
+        "NE": {
+          "src": "./assets/webp/heroes_v9/unit_crossbow_NE.webp",
+          "width": 155,
+          "height": 214,
+          "footAnchorX": 52.95,
+          "footAnchorY": 211.42
+        },
+        "attack_SW": {
+          "src": "./assets/webp/heroes_v9/unit_crossbow_attack_SW.webp",
+          "width": 186,
+          "height": 216,
+          "footAnchorX": 117.15,
+          "footAnchorY": 213.02
+        },
+        "attack_NE": {
+          "src": "./assets/webp/heroes_v9/unit_crossbow_attack_NE.webp",
+          "width": 190,
+          "height": 214,
+          "footAnchorX": 72.22,
+          "footAnchorY": 211.69
+        }
+      }
+    },
+    "assassin": {
+      "portrait": "./assets/webp/heroes_v9/portrait_assassin.webp",
+      "cutin": "./assets/webp/heroes_v9/cutin_assassin.webp",
+      "sprites": {
+        "SW": {
+          "src": "./assets/webp/heroes_v9/unit_assassin_SW.webp",
+          "width": 185,
+          "height": 207,
+          "footAnchorX": 95.9,
+          "footAnchorY": 204.62
+        },
+        "NE": {
+          "src": "./assets/webp/heroes_v9/unit_assassin_NE.webp",
+          "width": 194,
+          "height": 204,
+          "footAnchorX": 99.19,
+          "footAnchorY": 201.83
+        },
+        "attack_SW": {
+          "src": "./assets/webp/heroes_v9/unit_assassin_attack_SW.webp",
+          "width": 219,
+          "height": 205,
+          "footAnchorX": 137.19,
+          "footAnchorY": 201.89
+        },
+        "attack_NE": {
+          "src": "./assets/webp/heroes_v9/unit_assassin_attack_NE.webp",
+          "width": 218,
+          "height": 211,
+          "footAnchorX": 88.53,
+          "footAnchorY": 208.65
+        }
+      }
+    },
+    "pyromancer": {
+      "portrait": "./assets/webp/heroes_v9/portrait_pyromancer.webp",
+      "cutin": "./assets/webp/heroes_v9/cutin_pyromancer.webp",
+      "sprites": {
+        "SW": {
+          "src": "./assets/webp/heroes_v9/unit_pyromancer_SW.webp",
+          "width": 157,
+          "height": 226,
+          "footAnchorX": 80.67,
+          "footAnchorY": 223.41
+        },
+        "NE": {
+          "src": "./assets/webp/heroes_v9/unit_pyromancer_NE.webp",
+          "width": 156,
+          "height": 224,
+          "footAnchorX": 71.27,
+          "footAnchorY": 221.14
+        },
+        "attack_SW": {
+          "src": "./assets/webp/heroes_v9/unit_pyromancer_attack_SW.webp",
+          "width": 239,
+          "height": 213,
+          "footAnchorX": 140.59,
+          "footAnchorY": 209.89
+        },
+        "attack_NE": {
+          "src": "./assets/webp/heroes_v9/unit_pyromancer_attack_NE.webp",
+          "width": 246,
+          "height": 211,
+          "footAnchorX": 100.57,
+          "footAnchorY": 208.43
+        }
+      }
+    }
+  }
+}
