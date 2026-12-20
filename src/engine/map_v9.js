@@ -383,23 +383,46 @@ const _PILLAR_GRID = new Uint8Array(GRID_SIZE * GRID_SIZE);
 const _WALL_GRID = new Uint8Array(GRID_SIZE * GRID_SIZE);
 const _SOLID_GRID = new Uint8Array(GRID_SIZE * GRID_SIZE);
 const _INIT_OBS_GRID = new Uint8Array(GRID_SIZE * GRID_SIZE);
-for (const p of PILLARS) {
-  if (inBounds(p.gx, p.gy)) {
-    const idx = p.gy * GRID_SIZE + p.gx;
-    _PILLAR_GRID[idx] = 1;
-    _SOLID_GRID[idx] = 1;
+
+function rebuildMapSpatialGrids() {
+  _PILLAR_GRID.fill(0);
+  _WALL_GRID.fill(0);
+  _SOLID_GRID.fill(0);
+  _INIT_OBS_GRID.fill(0);
+  for (const p of PILLARS) {
+    if (inBounds(p.gx, p.gy) && ELEV[p.gy][p.gx] >= 0) {
+      const idx = p.gy * GRID_SIZE + p.gx;
+      _PILLAR_GRID[idx] = 1;
+      _SOLID_GRID[idx] = 1;
+    }
+  }
+  for (const w of WALL_BLOCKS) {
+    if (inBounds(w.gx, w.gy) && ELEV[w.gy][w.gx] >= 0) {
+      const idx = w.gy * GRID_SIZE + w.gx;
+      _WALL_GRID[idx] = 1;
+      _SOLID_GRID[idx] = 1;
+    }
+  }
+  for (const o of INITIAL_DESTRUCTIBLES) {
+    if (inBounds(o.gx, o.gy) && ELEV[o.gy][o.gx] >= 0) {
+      _INIT_OBS_GRID[o.gy * GRID_SIZE + o.gx] = 1;
+    }
   }
 }
-for (const w of WALL_BLOCKS) {
-  if (inBounds(w.gx, w.gy)) {
-    const idx = w.gy * GRID_SIZE + w.gx;
-    _WALL_GRID[idx] = 1;
-    _SOLID_GRID[idx] = 1;
-  }
-}
-for (const o of INITIAL_DESTRUCTIBLES) {
-  if (inBounds(o.gx, o.gy)) _INIT_OBS_GRID[o.gy * GRID_SIZE + o.gx] = 1;
-}
+
+rebuildMapSpatialGrids();
+
+// Immutable boot-time snapshot of the canonical 72x72 Grand Citadel geometry for Map Editor resets
+const DEFAULT_MAP_SNAPSHOT = {
+  elev: ELEV.map((row) => row.slice()),
+  stairs: [...STAIR_TILES],
+  arches: [...ARCH_TILES],
+  pillars: PILLARS.map((p) => ({ ...p })),
+  walls: WALL_BLOCKS.map((w) => ({ ...w })),
+  braziers: BRAZIERS.map((b) => ({ ...b })),
+  destructibles: INITIAL_DESTRUCTIBLES.map((o) => ({ ...o })),
+  decor: BATTLEFIELD_DECOR_V9.map((d) => ({ ...d })),
+};
 
 function isVoidTile(gx, gy) {
   if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return true;
@@ -771,6 +794,8 @@ const _MAP_V9_EXPORTS = {
   getFacingFromDelta,
   rotateFacing,
   getRelativePosition,
+  rebuildMapSpatialGrids,
+  DEFAULT_MAP_SNAPSHOT,
   isVoidTile,
   isPillarTile,
   isWallBlockTile,

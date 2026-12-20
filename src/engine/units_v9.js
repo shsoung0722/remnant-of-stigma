@@ -689,76 +689,193 @@ const DIALOGUES = {
   ],
 };
 
-// ---- Initial State Factory (9 Heroes + 46 Enemies + 4 Battalions + 11 Squads + 20 Destructibles) ----
-function createInitialState(difficulty = "standard", zonePreset = "south") {
+// ---- Flat Skill Lookup Table (for Save/Load re-hydration without duplicating skill objects) ----
+const SKILLS_BY_ID = {};
+for (const arr of Object.values(SKILLS)) {
+  if (!Array.isArray(arr)) continue;
+  for (const sk of arr) {
+    if (sk && sk.id && !SKILLS_BY_ID[sk.id]) SKILLS_BY_ID[sk.id] = sk;
+  }
+}
+
+// ---- Reusable Enemy Class Templates (Shared by createInitialState & v10 Map Editor) ----
+const ENEMY_CLASS_TEMPLATES = {
+  heavy_guard: {
+    armor: "plate", traits: ["phalanx_drill"], isShield: true,
+    spriteKey: "soldier", portraitKey: "e_shield", weaponCursor: "mace",
+    equip: { weapon: "wpn_imp_tower_mace", armor: "arm_imp_plate", relic: "rel_imp_insignia" },
+    hp: 225, atk: 58, mag: 12, def: 30, move: 4, basicRange: [2, 2], skills: SKILLS.e_shield,
+    stats: { vit: 18, str: 16, dex: 11, agi: 9, end: 18, int: 8, wil: 14, luk: 9 },
+  },
+  imperial_lancer: {
+    armor: "leather", traits: ["spear_mastery"], isSpear: true,
+    spriteKey: "soldier", portraitKey: "e_lancer", weaponCursor: "spear",
+    equip: { weapon: "wpn_imp_halberd", armor: "arm_imp_leather", relic: "rel_imp_insignia" },
+    hp: 198, atk: 63, mag: 12, def: 20, move: 4, basicRange: [2, 3], skills: SKILLS.e_spear,
+    stats: { vit: 15, str: 15, dex: 14, agi: 14, end: 15, int: 9, wil: 11, luk: 11 },
+  },
+  assault_sword: {
+    armor: "leather", traits: ["bloodlust"],
+    spriteKey: "soldier", portraitKey: "e_sword", weaponCursor: "sword",
+    equip: { weapon: "wpn_imp_broadsword", armor: "arm_imp_leather", relic: "rel_imp_insignia" },
+    hp: 186, atk: 65, mag: 12, def: 18, move: 5, basicRange: [2, 2], skills: SKILLS.e_sword,
+    stats: { vit: 14, str: 16, dex: 15, agi: 17, end: 14, int: 9, wil: 10, luk: 13 },
+  },
+  crossbow: {
+    armor: "cloth", traits: ["eagle_eye"], isArcher: true,
+    spriteKey: "enemy_archer", portraitKey: "e_crossbow", weaponCursor: "crossbow",
+    equip: { weapon: "wpn_imp_crossbow", armor: "arm_imp_cloth", relic: "rel_imp_insignia" },
+    hp: 156, atk: 62, mag: 16, def: 15, move: 4, basicRange: [2, 5], skills: SKILLS.e_crossbow,
+    stats: { vit: 12, str: 12, dex: 17, agi: 15, end: 12, int: 10, wil: 11, luk: 13 },
+  },
+  longbow_sniper: {
+    armor: "cloth", traits: ["eagle_eye", "wind_step"], isArcher: true,
+    spriteKey: "enemy_archer", portraitKey: "e_sniper", weaponCursor: "bow",
+    equip: { weapon: "wpn_imp_longbow", armor: "arm_imp_cloth", relic: "rel_hawk_lens" },
+    hp: 152, atk: 65, mag: 14, def: 14, move: 4, basicRange: [3, 6], skills: SKILLS.e_sniper,
+    stats: { vit: 11, str: 12, dex: 19, agi: 17, end: 12, int: 10, wil: 11, luk: 15 },
+  },
+  imperial_hexer: {
+    armor: "robe", traits: ["dark_chant"], isMage: true, isHexer: true,
+    spriteKey: "e_mage", portraitKey: "e_hexer", weaponCursor: "staff_ice",
+    equip: { weapon: "wpn_imp_hex_staff", armor: "arm_imp_robe", relic: "rel_imp_insignia" },
+    hp: 162, atk: 34, mag: 68, def: 15, move: 4, basicRange: [2, 4], skills: SKILLS.e_hexer,
+    stats: { vit: 11, str: 8, dex: 13, agi: 13, end: 11, int: 18, wil: 17, luk: 12 },
+  },
+  siege_sapper: {
+    armor: "plate", traits: ["sapper_might", "phalanx_drill"], isShield: false,
+    spriteKey: "e_sapper", portraitKey: "e_sapper", weaponCursor: "siege",
+    equip: { weapon: "wpn_imp_warhammer", armor: "arm_imp_plate", relic: "rel_imp_insignia" },
+    hp: 235, atk: 68, mag: 12, def: 28, move: 4, basicRange: [2, 2], skills: SKILLS.e_sapper,
+    stats: { vit: 19, str: 19, dex: 12, agi: 9, end: 19, int: 8, wil: 13, luk: 10 },
+  },
+  battle_mage: {
+    armor: "robe", traits: ["ember_mastery"], isMage: true,
+    spriteKey: "e_mage", portraitKey: "e_pyro", weaponCursor: "staff_fire",
+    equip: { weapon: "wpn_imp_pyro_staff", armor: "arm_imp_robe", relic: "rel_crimson_core" },
+    hp: 164, atk: 34, mag: 70, def: 14, move: 4, basicRange: [2, 4], skills: SKILLS.e_pyro,
+    stats: { vit: 11, str: 8, dex: 14, agi: 13, end: 11, int: 19, wil: 15, luk: 13 },
+  },
+  shadow_scout: {
+    armor: "cloth", traits: ["shadow_step"],
+    spriteKey: "e_scout", portraitKey: "e_scout", weaponCursor: "dagger",
+    equip: { weapon: "wpn_imp_twin_blade", armor: "arm_imp_cloth", relic: "rel_night_veil" },
+    hp: 164, atk: 66, mag: 14, def: 15, move: 5, basicRange: [2, 2], skills: SKILLS.e_scout,
+    stats: { vit: 12, str: 14, dex: 17, agi: 19, end: 13, int: 10, wil: 11, luk: 16 },
+  },
+  battalion_captain: {
+    armor: "plate", traits: ["commander_presence", "steadfast"], commandTier: 1, isCommander: true,
+    spriteKey: "e_captain", portraitKey: "e_captain", weaponCursor: "sword",
+    equip: { weapon: "wpn_captain_greatsword", armor: "arm_imp_plate", relic: "rel_commander_seal" },
+    hp: 340, atk: 74, mag: 26, def: 32, move: 4, basicRange: [2, 2], skills: SKILLS.e_captain,
+    stats: { vit: 20, str: 18, dex: 15, agi: 13, end: 19, int: 13, wil: 18, luk: 13 },
+  },
+  overlord: {
+    armor: "plate", traits: ["iron_will", "dread_aura", "commander_presence"], commandTier: 1, isCommander: true, isBoss: true,
+    spriteKey: "boss", portraitKey: "boss", weaponCursor: "sword",
+    equip: { weapon: "wpn_overlord_blade", armor: "arm_overlord_plate", relic: "rel_blackstar_heart" },
+    hp: 840, atk: 90, mag: 58, def: 34, move: 4, basicRange: [2, 2], skills: SKILLS.boss,
+    stats: { vit: 24, str: 22, dex: 17, agi: 14, end: 23, int: 16, wil: 22, luk: 15 },
+  },
+};
+
+function _buildUnitRecord(cfg) {
+  const CLASS_DEFS_REF = _UNITS_STATS.CLASS_DEFS || {};
+  const computeCaps = _UNITS_STATS.computeUnitResourceCaps;
+  const cls = CLASS_DEFS_REF[cfg.classKey] || { label: cfg.classLabelKo || "" };
+  const sq = cfg.squadId ? SQUAD_DEFS.find((s) => s.id === cfg.squadId) : null;
+  const bat = cfg.battalionId
+    ? BATTALION_DEFS.find((b) => b.id === cfg.battalionId)
+    : (sq ? BATTALION_DEFS.find((b) => b.id === sq.battalionId) : null);
+
+  const u = {
+    placed: cfg.team === "ally" ? false : true,
+    ct: cfg.team === "ally" ? (cfg.initCt ?? 48) : (cfg.initCt ?? 24),
+    sp: cfg.sp ?? (cfg.team === "ally" ? 45 : 30),
+    maxSp: 100,
+    condBase: cfg.condBase ?? 72,
+    moved: false,
+    acted: false,
+    overwatchBonus: false,
+    overwatchPower: 0,
+    deathCount: 0,
+    respawnTurnsLeft: 0,
+    retired: false,
+    moveAnchor: null,
+    turnMvSpent: 0,
+    turnApSpent: 0,
+    usedSkillsThisTurn: [],
+    actionsTakenThisTurn: 0,
+    slowTurns: 0,
+    atkBuffTurns: 0,
+    armorBreakTurns: 0,
+    guardTurns: 0,
+    weakenTurns: 0,
+    brokenTurns: 0,
+    illusionTurns: 0,
+    fervorTurns: 0,
+    calmTurns: 0,
+    gloomTurns: 0,
+    fearTurns: 0,
+    regenTurns: 0,
+    burnTurns: 0,
+    battalionId: bat ? bat.id : null,
+    battalionNameKo: bat ? bat.name : null,
+    squadId: sq ? sq.id : null,
+    squadNameKo: sq ? sq.name : null,
+    commandTier: cfg.commandTier ?? (cfg.team === "enemy" ? 2 : 0),
+    classLabelKo: cfg.classLabelKo || cls.label,
+    ...cfg,
+    maxHp: cfg.maxHp ?? cfg.hp,
+  };
+
+  const caps = computeCaps ? computeCaps(u) : { maxMv: 40, maxAp: 100, maxSp: 100 };
+  u.maxMv = caps.maxMv;
+  u.maxAp = caps.maxAp;
+  u.mv = Math.round(caps.maxMv * 0.55);
+  u.ap = Math.round(caps.maxAp * 0.40);
+  return u;
+}
+
+function createEnemyUnitFromClass(id, squadId, name, classKey, gx, gy, overrides = {}, difficulty = "standard") {
   const isHard = difficulty === "tactical";
   const hpMult = isHard ? 1.18 : 1.0;
   const atkMult = isHard ? 1.10 : 1.0;
-
   const CLASS_DEFS_REF = _UNITS_STATS.CLASS_DEFS || {};
+  const sq = SQUAD_DEFS.find((s) => s.id === squadId) || SQUAD_DEFS[0];
+  const tpl = ENEMY_CLASS_TEMPLATES[classKey] || ENEMY_CLASS_TEMPLATES.imperial_lancer;
+  const hpScale = overrides.hpScale ?? 1.0;
+  const atkScale = overrides.atkScale ?? 1.0;
+  const finalName = name || CLASS_DEFS_REF[classKey]?.label || classKey;
+  return _buildUnitRecord({
+    ...tpl,
+    id,
+    squadId: sq.id,
+    battalionId: sq.battalionId,
+    name: finalName,
+    role: `${sq.name} · ${CLASS_DEFS_REF[classKey]?.label || classKey}`,
+    team: "enemy",
+    classKey,
+    gx,
+    gy,
+    facing: overrides.facing || "SW",
+    hp: Math.round(tpl.hp * hpScale * hpMult),
+    atk: Math.round(tpl.atk * atkScale * atkMult),
+    mag: Math.round(tpl.mag * atkScale * (tpl.isMage || tpl.isBoss ? atkMult : 1.0)),
+    traits: [...(overrides.traits || tpl.traits || [])],
+    stats: { ...tpl.stats, ...(overrides.stats || {}) },
+    equip: { ...tpl.equip, ...(overrides.equip || {}) },
+    ...overrides,
+  });
+}
+
+// ---- Initial State Factory (9 Heroes + 46 Enemies + 4 Battalions + 11 Squads + 20 Destructibles) ----
+function createInitialState(difficulty = "standard", zonePreset = "south") {
   const PARTY_ITEMS_REF = _UNITS_STATS.PARTY_ITEMS || [];
-  const computeCaps = _UNITS_STATS.computeUnitResourceCaps;
   const buildZone = _UNITS_MAP.buildZonePreset;
   const makeObs = _UNITS_MAP.createInitialObstacles;
 
-  const battalionById = {};
-  for (const b of BATTALION_DEFS) battalionById[b.id] = b;
-  const squadById = {};
-  for (const s of SQUAD_DEFS) squadById[s.id] = s;
-
-  const mk = (cfg) => {
-    const cls = CLASS_DEFS_REF[cfg.classKey] || { label: cfg.classLabelKo || "" };
-    const sq = cfg.squadId ? squadById[cfg.squadId] : null;
-    const bat = cfg.battalionId ? battalionById[cfg.battalionId] : (sq ? battalionById[sq.battalionId] : null);
-
-    const u = {
-      placed: cfg.team === "ally" ? false : true,
-      ct: cfg.team === "ally" ? (cfg.initCt ?? 48) : (cfg.initCt ?? 24),
-      sp: cfg.sp ?? (cfg.team === "ally" ? 45 : 30),
-      maxSp: 100,
-      condBase: cfg.condBase ?? 72,
-      moved: false,
-      acted: false,
-      overwatchBonus: false,
-      overwatchPower: 0,
-      deathCount: 0,
-      respawnTurnsLeft: 0,
-      retired: false,
-      moveAnchor: null,
-      turnMvSpent: 0,
-      turnApSpent: 0,
-      usedSkillsThisTurn: [],
-      actionsTakenThisTurn: 0,
-      slowTurns: 0,
-      atkBuffTurns: 0,
-      armorBreakTurns: 0,
-      guardTurns: 0,
-      weakenTurns: 0,
-      brokenTurns: 0,
-      illusionTurns: 0,
-      fervorTurns: 0,
-      calmTurns: 0,
-      gloomTurns: 0,
-      fearTurns: 0,
-      regenTurns: 0,
-      burnTurns: 0,
-      battalionId: bat ? bat.id : null,
-      battalionNameKo: bat ? bat.name : null,
-      squadId: sq ? sq.id : null,
-      squadNameKo: sq ? sq.name : null,
-      commandTier: cfg.commandTier ?? (cfg.team === "enemy" ? 2 : 0),
-      classLabelKo: cfg.classLabelKo || cls.label,
-      ...cfg,
-      maxHp: cfg.hp,
-    };
-
-    const caps = computeCaps ? computeCaps(u) : { maxMv: 40, maxAp: 100, maxSp: 100 };
-    u.maxMv = caps.maxMv;
-    u.maxAp = caps.maxAp;
-    u.mv = Math.round(caps.maxMv * 0.55);
-    u.ap = Math.round(caps.maxAp * 0.40);
-    return u;
-  };
+  const mk = (cfg) => _buildUnitRecord(cfg);
 
   const battalions = {};
   for (const b of BATTALION_DEFS) {
@@ -779,110 +896,8 @@ function createInitialState(difficulty = "standard", zonePreset = "south") {
   const items = {};
   for (const it of PARTY_ITEMS_REF) items[it.id] = it.initQty;
 
-  const mkEnemy = (id, squadId, name, classKey, gx, gy, overrides = {}) => {
-    const sq = squadById[squadId];
-    const templates = {
-      heavy_guard: {
-        armor: "plate", traits: ["phalanx_drill"], isShield: true,
-        spriteKey: "soldier", portraitKey: "e_shield", weaponCursor: "mace",
-        equip: { weapon: "wpn_imp_tower_mace", armor: "arm_imp_plate", relic: "rel_imp_insignia" },
-        hp: 225, atk: 58, mag: 12, def: 30, move: 4, basicRange: [2, 2], skills: SKILLS.e_shield,
-        stats: { vit: 18, str: 16, dex: 11, agi: 9, end: 18, int: 8, wil: 14, luk: 9 },
-      },
-      imperial_lancer: {
-        armor: "leather", traits: ["spear_mastery"], isSpear: true,
-        spriteKey: "soldier", portraitKey: "e_lancer", weaponCursor: "spear",
-        equip: { weapon: "wpn_imp_halberd", armor: "arm_imp_leather", relic: "rel_imp_insignia" },
-        hp: 198, atk: 63, mag: 12, def: 20, move: 4, basicRange: [2, 3], skills: SKILLS.e_spear,
-        stats: { vit: 15, str: 15, dex: 14, agi: 14, end: 15, int: 9, wil: 11, luk: 11 },
-      },
-      assault_sword: {
-        armor: "leather", traits: ["bloodlust"],
-        spriteKey: "soldier", portraitKey: "e_sword", weaponCursor: "sword",
-        equip: { weapon: "wpn_imp_broadsword", armor: "arm_imp_leather", relic: "rel_imp_insignia" },
-        hp: 186, atk: 65, mag: 12, def: 18, move: 5, basicRange: [2, 2], skills: SKILLS.e_sword,
-        stats: { vit: 14, str: 16, dex: 15, agi: 17, end: 14, int: 9, wil: 10, luk: 13 },
-      },
-      crossbow: {
-        armor: "cloth", traits: ["eagle_eye"], isArcher: true,
-        spriteKey: "enemy_archer", portraitKey: "e_crossbow", weaponCursor: "crossbow",
-        equip: { weapon: "wpn_imp_crossbow", armor: "arm_imp_cloth", relic: "rel_imp_insignia" },
-        hp: 156, atk: 62, mag: 16, def: 15, move: 4, basicRange: [2, 5], skills: SKILLS.e_crossbow,
-        stats: { vit: 12, str: 12, dex: 17, agi: 15, end: 12, int: 10, wil: 11, luk: 13 },
-      },
-      longbow_sniper: {
-        armor: "cloth", traits: ["eagle_eye", "wind_step"], isArcher: true,
-        spriteKey: "enemy_archer", portraitKey: "e_sniper", weaponCursor: "bow",
-        equip: { weapon: "wpn_imp_longbow", armor: "arm_imp_cloth", relic: "rel_hawk_lens" },
-        hp: 152, atk: 65, mag: 14, def: 14, move: 4, basicRange: [3, 6], skills: SKILLS.e_sniper,
-        stats: { vit: 11, str: 12, dex: 19, agi: 17, end: 12, int: 10, wil: 11, luk: 15 },
-      },
-      imperial_hexer: {
-        armor: "robe", traits: ["dark_chant"], isMage: true, isHexer: true,
-        spriteKey: "e_mage", portraitKey: "e_hexer", weaponCursor: "staff_ice",
-        equip: { weapon: "wpn_imp_hex_staff", armor: "arm_imp_robe", relic: "rel_imp_insignia" },
-        hp: 162, atk: 34, mag: 68, def: 15, move: 4, basicRange: [2, 4], skills: SKILLS.e_hexer,
-        stats: { vit: 11, str: 8, dex: 13, agi: 13, end: 11, int: 18, wil: 17, luk: 12 },
-      },
-      siege_sapper: {
-        armor: "plate", traits: ["sapper_might", "phalanx_drill"], isShield: false,
-        spriteKey: "e_sapper", portraitKey: "e_sapper", weaponCursor: "siege",
-        equip: { weapon: "wpn_imp_warhammer", armor: "arm_imp_plate", relic: "rel_imp_insignia" },
-        hp: 235, atk: 68, mag: 12, def: 28, move: 4, basicRange: [2, 2], skills: SKILLS.e_sapper,
-        stats: { vit: 19, str: 19, dex: 12, agi: 9, end: 19, int: 8, wil: 13, luk: 10 },
-      },
-      battle_mage: {
-        armor: "robe", traits: ["ember_mastery"], isMage: true,
-        spriteKey: "e_mage", portraitKey: "e_pyro", weaponCursor: "staff_fire",
-        equip: { weapon: "wpn_imp_pyro_staff", armor: "arm_imp_robe", relic: "rel_crimson_core" },
-        hp: 164, atk: 34, mag: 70, def: 14, move: 4, basicRange: [2, 4], skills: SKILLS.e_pyro,
-        stats: { vit: 11, str: 8, dex: 14, agi: 13, end: 11, int: 19, wil: 15, luk: 13 },
-      },
-      shadow_scout: {
-        armor: "cloth", traits: ["shadow_step"],
-        spriteKey: "e_scout", portraitKey: "e_scout", weaponCursor: "dagger",
-        equip: { weapon: "wpn_imp_twin_blade", armor: "arm_imp_cloth", relic: "rel_night_veil" },
-        hp: 164, atk: 66, mag: 14, def: 15, move: 5, basicRange: [2, 2], skills: SKILLS.e_scout,
-        stats: { vit: 12, str: 14, dex: 17, agi: 19, end: 13, int: 10, wil: 11, luk: 16 },
-      },
-      battalion_captain: {
-        armor: "plate", traits: ["commander_presence", "steadfast"], commandTier: 1, isCommander: true,
-        spriteKey: "e_captain", portraitKey: "e_captain", weaponCursor: "sword",
-        equip: { weapon: "wpn_captain_greatsword", armor: "arm_imp_plate", relic: "rel_commander_seal" },
-        hp: 340, atk: 74, mag: 26, def: 32, move: 4, basicRange: [2, 2], skills: SKILLS.e_captain,
-        stats: { vit: 20, str: 18, dex: 15, agi: 13, end: 19, int: 13, wil: 18, luk: 13 },
-      },
-      overlord: {
-        armor: "plate", traits: ["iron_will", "dread_aura", "commander_presence"], commandTier: 1, isCommander: true, isBoss: true,
-        spriteKey: "boss", portraitKey: "boss", weaponCursor: "sword",
-        equip: { weapon: "wpn_overlord_blade", armor: "arm_overlord_plate", relic: "rel_blackstar_heart" },
-        hp: 840, atk: 90, mag: 58, def: 34, move: 4, basicRange: [2, 2], skills: SKILLS.boss,
-        stats: { vit: 24, str: 22, dex: 17, agi: 14, end: 23, int: 16, wil: 22, luk: 15 },
-      },
-    };
-    const tpl = templates[classKey];
-    const hpScale = overrides.hpScale ?? 1.0;
-    const atkScale = overrides.atkScale ?? 1.0;
-    return mk({
-      ...tpl,
-      id,
-      squadId,
-      battalionId: sq.battalionId,
-      name,
-      role: `${sq.name} · ${CLASS_DEFS_REF[classKey]?.label || classKey}`,
-      team: "enemy",
-      classKey,
-      gx,
-      gy,
-      facing: overrides.facing || "SW",
-      hp: Math.round(tpl.hp * hpScale * hpMult),
-      atk: Math.round(tpl.atk * atkScale * atkMult),
-      mag: Math.round(tpl.mag * atkScale * (tpl.isMage || tpl.isBoss ? atkMult : 1.0)),
-      stats: { ...tpl.stats, ...(overrides.stats || {}) },
-      equip: { ...tpl.equip, ...(overrides.equip || {}) },
-      ...overrides,
-    });
-  };
+  const mkEnemy = (id, squadId, name, classKey, gx, gy, overrides = {}) =>
+    createEnemyUnitFromClass(id, squadId, name, classKey, gx, gy, overrides, difficulty);
 
   const units = [
     // ==================== 9 PLAYABLE HEROES ====================
@@ -1077,6 +1092,9 @@ const _UNITS_V9_EXPORTS = {
   SQUAD_DEFS,
   HERO_ROSTER_IDS,
   SKILLS,
+  SKILLS_BY_ID,
+  ENEMY_CLASS_TEMPLATES,
+  createEnemyUnitFromClass,
   DIALOGUES,
   createInitialState,
 };

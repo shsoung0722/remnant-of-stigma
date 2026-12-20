@@ -12,10 +12,13 @@ ENGINE_PARTS = [
     os.path.join(ROOT_DIR, "src", "engine", "stats_v9.js"),
     os.path.join(ROOT_DIR, "src", "engine", "units_v9.js"),
     os.path.join(ROOT_DIR, "src", "engine", "combat_v9.js"),
+    os.path.join(ROOT_DIR, "src", "engine", "studio_v10.js"),
 ]
 
 RUNTIME_PARTS = [
     os.path.join(ROOT_DIR, "src", "runtime", "ui_v9.js"),
+    os.path.join(ROOT_DIR, "src", "runtime", "cloud_v10.js"),
+    os.path.join(ROOT_DIR, "src", "runtime", "studio_ui_v10.js"),
     os.path.join(ROOT_DIR, "src", "runtime", "canvas_v9.js"),
 ]
 

@@ -504,7 +504,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     minimapBaseCanvas.height = 180;
     const mbCtx = minimapBaseCanvas.getContext("2d");
 
-    (function bakeMinimapBase() {
+    function rebakeMinimapBase() {
       const cell = minimapBaseCanvas.width / GRID_SIZE;
       const elevCols = ["#1c2430", "#293444", "#39465a", "#4b556b", "#645f52"];
       mbCtx.fillStyle = "#05080f";
@@ -531,7 +531,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       // Base camp respawn pad highlight
       mbCtx.fillStyle = "rgba(56, 189, 248, 0.32)";
       for (const r of RESPAWN_TILES) mbCtx.fillRect(r.gx * cell, r.gy * cell, cell, cell);
-    })();
+    }
+    rebakeMinimapBase();
 
     // Progressive Popover API polyfill (Modern Web Guidance)
     if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
@@ -804,6 +805,23 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       return nearest;
     }
 
+    let flowBeforeMapEditor = "deploy";
+    let mapPaintActive = false;
+    let mapPaintLastKey = "";
+
+    function pickTileIncludeVoid(px, py) {
+      const hit = pickTile(px, py, false);
+      if (hit) return hit;
+      const wx = (px - view.w / 2) / cam.zoom + cam.x;
+      const wy = (py - view.h / 2) / cam.zoom + cam.y;
+      const sum = wy / (BASE_TILE_H / 2) + (GRID_SIZE - 1);
+      const diff = wx / (BASE_TILE_W / 2);
+      const gx = Math.round((sum + diff) / 2);
+      const gy = Math.round((sum - diff) / 2);
+      if (inBounds(gx, gy)) return { gx, gy };
+      return null;
+    }
+
     function pickSpriteUnitAt(px, py) {
       // Check frontmost rendered unit tight torso hit-boxes first (prevents wide front-row sprites from stealing back-row hover/clicks)
       for (let i = lastUnitBoxes.length - 1; i >= 0; i--) {
@@ -988,6 +1006,162 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       },
     });
 
+    // ==================== Instantiate v10 Cloud & Studio Controllers ====================
+    const cloud = typeof window.createCloudV10Client === "function"
+      ? window.createCloudV10Client()
+      : null;
+
+    function enterMapEditorMode() {
+      if (flow !== "map_editor") {
+        flowBeforeMapEditor = (flow === "dialogue" || flow === "result") ? "deploy" : flow;
+      }
+      dialogueOverlay.classList.add("dialogue-hidden", "pointer-events-none");
+      dialogueOverlay.classList.remove("pointer-events-auto");
+      dlgOnComplete = null;
+      resultModal.classList.add("hidden");
+      deployTray.classList.add("hidden");
+      deployUnitTools.classList.add("cmd-hidden");
+      ui.closeHexMenu();
+      ui.hideHoverTag();
+      if (ui.isDetailModalOpen()) ui.closeDetailModal();
+      flow = "map_editor";
+      uiMode = "move";
+      reachableTiles = []; directAttackTargets = []; directAttackObstacles = []; skillTargetTiles = [];
+      pendingTarget = null; pendingIntercept = null;
+      updateHUD();
+      studio?.syncMapEditorStatus();
+    }
+
+    function startCustomMapDeploy() {
+      dialogueOverlay.classList.add("dialogue-hidden", "pointer-events-none");
+      dialogueOverlay.classList.remove("pointer-events-auto");
+      dlgOnComplete = null;
+      resultModal.classList.add("hidden");
+      battle.phase = "deploy";
+      battle.turn = 1;
+      battle.turnCount = 0;
+      battle.activeUnitId = null;
+      battle.smokeZones = [];
+      battle.telegraph = null;
+      battle.bossAwakened = false;
+      battle.obstacles = ENG.createInitialObstacles();
+      for (const b of Object.values(battle.battalions || {})) {
+        b.alerted = false; b.cleared = false; b.commanderDefeated = false;
+      }
+      for (const s of Object.values(battle.squads || {})) {
+        s.alerted = false; s.cleared = false;
+      }
+      for (const u of battle.units) {
+        u.hp = u.maxHp;
+        u.retired = false;
+        u.deathCount = 0;
+        u.respawnTurnsLeft = 0;
+        u.moved = false;
+        u.acted = false;
+        if (u.team === "ally") {
+          u.placed = false; u.gx = -1; u.gy = -1;
+        }
+      }
+      if (!battle.deployZone || battle.deployZone.size === 0) {
+        battle.deployZone = buildZonePreset("south");
+      }
+      initVisuals();
+      rebakeMinimapBase();
+      enterDeployPhase();
+      autoFillDeployment(battle);
+      syncAllVisPositions();
+      updateHUD();
+    }
+
+    function exitMapEditorMode(playImmediately = false) {
+      mapPaintActive = false;
+      mapPaintLastKey = "";
+      if (playImmediately) {
+        startCustomMapDeploy();
+        studio?.syncMapEditorStatus();
+        return;
+      }
+      const nextFlow = flowBeforeMapEditor || "deploy";
+      if (nextFlow === "deploy" || battle.phase === "deploy") {
+        enterDeployPhase();
+      } else {
+        flow = nextFlow;
+        recomputeHighlights();
+        updateHUD();
+      }
+      studio?.syncMapEditorStatus();
+    }
+
+    function restoreBattleState(newState) {
+      if (!newState) return;
+      dialogueOverlay.classList.add("dialogue-hidden", "pointer-events-none");
+      dialogueOverlay.classList.remove("pointer-events-auto");
+      dlgOnComplete = null;
+      cutinBanner.classList.remove("active");
+      cutinOverlay.classList.add("hidden");
+      resultModal.classList.add("hidden");
+      deployTray.classList.add("hidden");
+      deployUnitTools.classList.add("cmd-hidden");
+      if (ui.isDetailModalOpen()) ui.closeDetailModal();
+
+      difficulty = newState.difficulty === "tactical" ? "tactical" : "standard";
+      battle = newState;
+      initVisuals();
+      rebakeMinimapBase();
+      syncAllVisPositions();
+
+      if (battle.phase === "deploy") {
+        enterDeployPhase();
+      } else if (battle.phase === "result") {
+        const outcome = checkBattleOutcome(battle);
+        triggerOutcome(outcome === "victory" ? "victory" : "defeat");
+      } else {
+        const active = getUnitById(battle, battle.activeUnitId)
+          || getLivingUnits(battle, "ally")[0]
+          || getLivingUnits(battle)[0];
+        if (active && active.team === "ally" && active.hp > 0 && active.placed) {
+          battle.activeUnitId = active.id;
+          selectedUnitId = active.id;
+          flow = "player";
+          battle.phase = "player";
+          uiMode = "move";
+          if (!active.moveAnchor) {
+            active.moveAnchor = { gx: active.gx, gy: active.gy, mvAtAnchor: active.mv, spentFromAnchor: 0 };
+          }
+          focusCameraOnTile(active.gx, active.gy, true);
+          recomputeHighlights();
+          updateHUD();
+        } else {
+          startNextCTBTurn();
+        }
+      }
+      studio?.syncMapEditorStatus();
+    }
+
+    const studio = typeof window.createStudioUIController === "function"
+      ? window.createStudioUIController({
+          engine: ENG,
+          cloud,
+          getState: () => battle,
+          getFlow: () => flow,
+          getSelectedHudUnit,
+          resolvePortraitUrl,
+          playSfx: (kind, ...args) => {
+            sfx.unlock();
+            if (kind === "tick") sfx.playTick(...args);
+          },
+          haptic,
+          rebakeMinimap: rebakeMinimapBase,
+          syncAllVisPositions,
+          updateHUD,
+          closeDetailModal: () => ui.closeDetailModal(),
+          enterMapEditor: enterMapEditorMode,
+          exitMapEditor: exitMapEditorMode,
+          startCustomMapDeploy,
+          restoreBattleState,
+        })
+      : null;
+
     function selectUnitForHud(unitId, panTo = false, fromCTB = false) {
       const u = getUnitById(battle, unitId);
       if (!u) return;
@@ -1083,7 +1257,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
 
     function updateHoverNameplate(px, py) {
-      if (isDraggingCam || isPinching || flow === "dialogue" || flow === "result" || ui.isDetailModalOpen()) {
+      if (isDraggingCam || isPinching || flow === "dialogue" || flow === "result" || flow === "map_editor" || ui.isDetailModalOpen() || (studio && studio.isAnyModalOpen())) {
         hoveredEntity = null;
         ui.hideHoverTag();
         return;
@@ -1397,6 +1571,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         flow = "player"; battle.phase = "player"; uiMode = "move";
         recomputeHighlights();
         updateHUD();
+        studio?.triggerAutoSave("turn_start");
       } else {
         flow = "enemy"; battle.phase = "enemy"; uiMode = "move";
         reachableTiles = []; directAttackTargets = []; directAttackObstacles = []; skillTargetTiles = [];
@@ -1419,6 +1594,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         uiMode = "move";
         recomputeHighlights();
         updateHUD();
+        studio?.triggerAutoSave("action");
       } else {
         enterFacingSelection();
       }
@@ -2609,7 +2785,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         ctx.restore();
       }
 
-      if (flow === "deploy") {
+      if (flow === "deploy" || flow === "map_editor") {
         if (tables.deployIntSet.has(idx)) {
           const sigilTex = BAKED_TILE_TEX.deploy_sigil && BAKED_TILE_TEX.deploy_sigil[elev];
           if (sigilTex) {
@@ -2618,11 +2794,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
             ctx.globalAlpha = 1;
           }
           drawDiamond();
-          ctx.fillStyle = deployEditMode === "zone" ? "rgba(250, 204, 21, 0.20)" : "rgba(59, 130, 246, 0.16)";
+          ctx.fillStyle = (flow === "deploy" && deployEditMode === "zone") ? "rgba(250, 204, 21, 0.20)" : "rgba(59, 130, 246, 0.18)";
           ctx.fill();
-          ctx.strokeStyle = deployEditMode === "zone" ? "rgba(253, 224, 71, 0.78)" : "rgba(96, 165, 250, 0.70)";
+          ctx.strokeStyle = (flow === "deploy" && deployEditMode === "zone") ? "rgba(253, 224, 71, 0.78)" : "rgba(96, 165, 250, 0.72)";
           ctx.lineWidth = 1.2; ctx.stroke();
-        } else if (deployEditMode === "zone" && !isValidCustomDeployPaintTile(gx, gy, battle) && !isSolidMapTile(gx, gy)) {
+        } else if (flow === "deploy" && deployEditMode === "zone" && !isValidCustomDeployPaintTile(gx, gy, battle) && !isSolidMapTile(gx, gy)) {
           drawDiamond();
           ctx.fillStyle = "rgba(15, 23, 42, 0.45)"; ctx.fill();
         }
@@ -3687,7 +3863,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       for (const fl of tileFlashes) flashMap.set(fl.gy * GRID_SIZE + fl.gx, fl);
 
       const deployIntSet = new Set();
-      if (flow === "deploy") {
+      if (flow === "deploy" || (flow === "map_editor" && studio?.getActiveMapBrush?.()?.type === "deploy")) {
         for (const k of battle.deployZone) {
           const sep = k.indexOf(",");
           deployIntSet.add(Number(k.slice(sep + 1)) * GRID_SIZE + Number(k.slice(0, sep)));
@@ -3812,7 +3988,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       for (const p of PILLARS) entities.push({ depth: p.gx + p.gy, kind: "pillar", obj: p });
       for (const w of WALL_BLOCKS) entities.push({ depth: w.gx + w.gy + 0.02, kind: "wall", obj: w });
       // Overhead South Gatehouse Arch spanning x=34..37, y=40 (drawn after units at y<=40 so it fades smoothly when units pass underneath!)
-      entities.push({ depth: 36 + 40 + 0.45, kind: "arch_lintel", obj: null });
+      if (ARCH_TILES.size > 0) {
+        entities.push({ depth: 36 + 40 + 0.45, kind: "arch_lintel", obj: null });
+      }
 
       for (const obs of (battle.obstacles || [])) {
         if (!obs.destroyed && obs.hp > 0) {
@@ -3837,6 +4015,41 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
       drawDirectAttackBrackets();
       drawHoverTileCostPill();
+      if (flow === "map_editor" && hoverTile && inBounds(hoverTile.gx, hoverTile.gy)) {
+        const curElev = ELEV[hoverTile.gy][hoverTile.gx];
+        const sc = isoToScreen(hoverTile.gx, hoverTile.gy, curElev >= 0 ? curElev : 0);
+        const hw = (BASE_TILE_W / 2) * cam.zoom;
+        const hh = (BASE_TILE_H / 2) * cam.zoom;
+        const brush = studio?.getActiveMapBrush?.();
+        const col = brush?.type === "erase" ? "#f43f5e" : (brush?.color || "#f2c94c");
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sc.x, sc.y - hh); ctx.lineTo(sc.x + hw, sc.y);
+        ctx.lineTo(sc.x, sc.y + hh); ctx.lineTo(sc.x - hw, sc.y);
+        ctx.closePath();
+        ctx.fillStyle = brush?.type === "erase" ? "rgba(244, 63, 94, 0.24)" : "rgba(242, 201, 76, 0.22)";
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(1.8, 2.2 * cam.zoom);
+        ctx.stroke();
+
+        const elevTxt = curElev < 0 ? "공허" : `E${curElev}`;
+        const label = `(${hoverTile.gx},${hoverTile.gy}) · ${elevTxt}${brush ? ` · ${brush.label}` : ""}`;
+        ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        const tw = ctx.measureText(label).width + 14;
+        const px = clamp(sc.x - tw / 2, 8, view.w - tw - 8);
+        const py = clamp(sc.y - hh - 26, 8, view.h - 24);
+        ctx.fillStyle = "rgba(8, 13, 22, 0.92)";
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(px, py, tw, 20);
+        ctx.strokeRect(px, py, tw, 20);
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, px + tw / 2, py + 10);
+        ctx.restore();
+      }
       if (flow === "player" && uiMode === "facing" && activeU && activeU.placed) {
         drawFacingArrows(activeU);
       }
@@ -3878,7 +4091,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       animTime += dt;
       if (spotlightTimer > 0) spotlightTimer = Math.max(0, spotlightTimer - dt);
 
-      if (heldPanKeys.size > 0 && flow !== "dialogue" && !ui.isDetailModalOpen()) {
+      if (heldPanKeys.size > 0 && flow !== "dialogue" && !ui.isDetailModalOpen() && !(studio && studio.isAnyModalOpen())) {
         let px = 0, py = 0;
         if (heldPanKeys.has("KeyW") || heldPanKeys.has("ArrowUp")) py -= 1;
         if (heldPanKeys.has("KeyS") || heldPanKeys.has("ArrowDown")) py += 1;
@@ -4144,6 +4357,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
                 ui.openHexMenu("root");
               }
               updateHUD();
+              studio?.triggerAutoSave("move");
             },
           });
           return;
@@ -4165,6 +4379,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     canvas.addEventListener("contextmenu", (e) => {
       e.preventDefault();
+      if (flow === "map_editor" && studio) {
+        const rect = canvas.getBoundingClientRect();
+        const picked = pickTileIncludeVoid(e.clientX - rect.left, e.clientY - rect.top);
+        if (picked) studio.eraseMapTileDirect(picked.gx, picked.gy);
+        return;
+      }
       if (flow === "deploy" && deployEditMode === "place") {
         const rect = canvas.getBoundingClientRect();
         const picked = pickTile(e.clientX - rect.left, e.clientY - rect.top);
@@ -4197,7 +4417,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         pinchStartZoom = cam.zoom;
         pinchWorldX = (midX - view.w / 2) / cam.zoom + cam.x;
         pinchWorldY = (midY - view.h / 2) / cam.zoom + cam.y;
-        isPinching = true; pinchSuppressedTap = true; isDraggingCam = false; paintDragVal = null; cam.panLerp = false;
+        isPinching = true; pinchSuppressedTap = true; isDraggingCam = false; paintDragVal = null; mapPaintActive = false; cam.panLerp = false;
         ui.hideHoverTag();
         return;
       }
@@ -4205,9 +4425,24 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (activePointers.size > 2) return;
 
       primaryPointerId = e.pointerId;
-      isDraggingCam = false; pinchSuppressedTap = false; paintDragVal = null;
+      isDraggingCam = false; pinchSuppressedTap = false; paintDragVal = null; mapPaintActive = false; mapPaintLastKey = "";
       dragStartX = e.clientX; dragStartY = e.clientY;
       camStartX = cam.x; camStartY = cam.y;
+
+      if (flow === "map_editor" && studio) {
+        const brush = studio.getActiveMapBrush();
+        if (brush && brush.type !== "pan") {
+          const rect = canvas.getBoundingClientRect();
+          const picked = pickTileIncludeVoid(e.clientX - rect.left, e.clientY - rect.top);
+          if (picked) {
+            hoverTile = picked;
+            studio.applyMapBrushAt(picked.gx, picked.gy, true);
+            mapPaintLastKey = `${picked.gx},${picked.gy}`;
+            mapPaintActive = true;
+          }
+        }
+        return;
+      }
 
       if (flow === "deploy" && deployEditMode === "zone" && zoneBrushAction !== "pan") {
         const rect = canvas.getBoundingClientRect();
@@ -4250,6 +4485,21 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
 
       if (primaryPointerId === e.pointerId && !pinchSuppressedTap) {
+        if (flow === "map_editor" && studio && mapPaintActive) {
+          const brush = studio.getActiveMapBrush();
+          if (brush && brush.continuous) {
+            const picked = pickTileIncludeVoid(px, py);
+            if (picked) {
+              hoverTile = picked;
+              const key = `${picked.gx},${picked.gy}`;
+              if (key !== mapPaintLastKey) {
+                mapPaintLastKey = key;
+                studio.applyMapBrushAt(picked.gx, picked.gy, false);
+              }
+            }
+          }
+          return;
+        }
         if (flow === "deploy" && deployEditMode === "zone" && paintDragVal !== null) {
           const picked = pickTile(px, py, e.pointerType !== "mouse");
           if (picked && isValidCustomDeployPaintTile(picked.gx, picked.gy, battle)) {
@@ -4274,6 +4524,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           cam.x = cl.x; cam.y = cl.y; cam.targetX = cl.x; cam.targetY = cl.y;
           return;
         }
+      }
+
+      if (flow === "map_editor" && e.pointerType === "mouse" && px >= 0 && py >= 0 && px <= rect.width && py <= rect.height) {
+        hoverTile = pickTileIncludeVoid(px, py);
+        return;
       }
 
       if (flow === "player" && uiMode === "facing" && e.pointerType === "mouse" && !isDraggingCam) {
@@ -4324,13 +4579,13 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
 
       const wasDrag = isDraggingCam;
-      const wasPaint = paintDragVal !== null;
+      const wasPaint = paintDragVal !== null || mapPaintActive;
       const wasPinch = pinchSuppressedTap;
-      primaryPointerId = null; isDraggingCam = false; paintDragVal = null;
+      primaryPointerId = null; isDraggingCam = false; paintDragVal = null; mapPaintActive = false; mapPaintLastKey = "";
       if (activePointers.size === 0) pinchSuppressedTap = false;
       updateCanvasCursor();
 
-      if (canceled || wasDrag || wasPaint || wasPinch) return;
+      if (canceled || wasDrag || wasPaint || wasPinch || flow === "map_editor") return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
 
       const rect = canvas.getBoundingClientRect();
@@ -4552,12 +4807,24 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     const PAN_CODES = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
     window.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+      if (studio && studio.isAnyModalOpen()) return;
       if (ui.isDetailModalOpen()) {
         if (e.code === "KeyI") { e.preventDefault(); ui.closeDetailModal(); }
         return;
       }
       if (PAN_CODES.has(e.code) && flow !== "dialogue") {
         e.preventDefault(); heldPanKeys.add(e.code); return;
+      }
+      if (flow === "map_editor" && studio) {
+        if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") {
+          e.preventDefault(); studio.undoMapEdit(); return;
+        }
+        if (e.code === "Escape") {
+          e.preventDefault(); exitMapEditorMode(false); return;
+        }
       }
       if (flow === "dialogue") {
         if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); advanceDialogue(); }
@@ -4607,11 +4874,18 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     window.addEventListener("blur", () => {
       heldPanKeys.clear();
       activePointers.clear();
-      primaryPointerId = null; isDraggingCam = false; isPinching = false; pinchSuppressedTap = false; paintDragVal = null;
+      primaryPointerId = null; isDraggingCam = false; isPinching = false; pinchSuppressedTap = false; paintDragVal = null; mapPaintActive = false;
       miniDragging = false; miniPointerId = null;
     });
 
-    document.addEventListener("visibilitychange", () => sfx.setHidden(document.hidden || pausedByVisibility));
+    // Synchronous localStorage safety auto-save on tab refresh / close so progress is NEVER wiped!
+    window.addEventListener("pagehide", () => { studio?.triggerAutoSave("pagehide", true); });
+    window.addEventListener("beforeunload", () => { studio?.triggerAutoSave("beforeunload", true); });
+
+    document.addEventListener("visibilitychange", () => {
+      sfx.setHidden(document.hidden || pausedByVisibility);
+      if (document.hidden) studio?.triggerAutoSave("hidden", true);
+    });
     window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (ev) => { reducedMotion = ev.matches; });
 
     if ("contentVisibility" in document.documentElement.style) {
@@ -4646,6 +4920,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       isoToScreen,
       focusCameraOnTile,
       setZoom,
+      cloud,
+      studio,
       getPropOcclusionCount: () => {
         let n = 0;
         for (const a of propAlphaMap.values()) if (a < 0.7) n++;
@@ -4665,6 +4941,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     syncMinimapDrawer();
     focusCameraOnTile(35.5, 58, true);
     startDialogue(DIALOGUES.opening, () => enterDeployPhase());
+    studio?.refreshResumeButtons();
+    if (cloud) {
+      cloud.init().then(() => {
+        studio?.refreshResumeButtons();
+      }).catch(() => {});
+    }
     startLoop();
   })();
 }

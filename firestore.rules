@@ -1,0 +1,355 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Application: 성흔의 잔영 — 흑성 대요새 회전 (Web SRPG)
+// Firebase Project: gen-lang-client-0873385758
+// Database: (default) (Cloud Firestore Standard edition)
+// Auth: Firebase Authentication (Anonymous, Email/Password, Google Sign-In)
+// Access Model: Strict per-user ownership (request.auth.uid == userId).
+//               No public access; no cross-user reads or writes.
+//
+// Collection: users
+// Document ID: {userId} (must equal request.auth.uid)
+// Operations: Owner-only get, create, update, delete; list is strictly denied.
+// Fields (strict hasOnly — 4 fields):
+//   - updatedAt: timestamp | int (required, >= 0 && <= 8640000000000000)
+//       Last profile update time (supports serverTimestamp() or Date.now() ms)
+//   - displayName: string (optional, 0..80 chars)
+//       Player display name
+//   - activeMapId: string (optional, 0..64 chars, no '/' or '.'/'..')
+//       Selected custom map ID (or empty string for built-in default)
+//   - activeRosterId: string (optional, 0..64 chars, no '/' or '.'/'..')
+//       Selected custom roster preset ID (or empty string for built-in default)
+//
+// Collection: users/{userId}/maps
+// Document ID: {mapId} (1..64 chars)
+// Operations: Owner-only read (get + list), create, update, delete.
+// Fields (strict hasOnly — 10 fields):
+//   - name: string (required, 1..80 chars) - Custom map name
+//   - gridSize: int (required, == 72) - Fixed 72x72 Grand Citadel grid dimension
+//   - mapJson: string (required, 2..300000 chars) - Compact serialized map payload
+//   - updatedAt: timestamp | int (required, >= 0 && <= 8640000000000000) - Last update time
+//   - version: int (required, 1..100) - Map schema version
+//   - description: string (optional, 0..240 chars) - Map notes/description
+//   - playableTiles: int (optional, 1..5184) - Count of playable tiles (max 72*72)
+//   - enemyCount: int (optional, 0..120) - Number of enemy placements
+//   - obstacleCount: int (optional, 0..400) - Number of obstacle placements
+//   - createdAt: timestamp | int (optional, immutable once set on existing doc)
+//
+// Collection: users/{userId}/rosters
+// Document ID: {rosterId} (1..64 chars)
+// Operations: Owner-only read (get + list), create, update, delete.
+// Fields (strict hasOnly — 7 fields):
+//   - name: string (required, 1..80 chars) - Custom roster preset name
+//   - rosterJson: string (required, 2..200000 chars) - Serialized unit overrides JSON
+//   - updatedAt: timestamp | int (required, >= 0 && <= 8640000000000000) - Last update time
+//   - version: int (required, 1..100) - Roster schema version
+//   - description: string (optional, 0..240 chars) - Preset description
+//   - editedCount: int (optional, 0..100) - Number of customized units
+//   - createdAt: timestamp | int (optional, immutable once set on existing doc)
+//
+// Collection: users/{userId}/saves
+// Document ID: {slotId} (1..64 chars; e.g. "auto", "slot_1".."slot_5")
+// Operations: Owner-only read (get + list), create, update, delete.
+// Fields (strict hasOnly — 13 fields):
+//   - name: string (required, 1..80 chars) - Save slot label
+//   - turn: int (required, 0..9999) - Current battle turn number
+//   - phase: string (required, enum: 'deploy' | 'player' | 'enemy' | 'intercept' | 'result')
+//   - stateJson: string (required, 2..450000 chars) - Serialized battle state snapshot
+//   - updatedAt: timestamp | int (required, >= 0 && <= 8640000000000000) - Last update time
+//   - version: int (required, 1..100) - Save format schema version
+//   - difficulty: string (optional, enum: 'standard' | 'tactical')
+//   - mapId: string (optional, 0..64 chars, no '/' or '.'/'..') - Associated map ID
+//   - rosterId: string (optional, 0..64 chars, no '/' or '.'/'..') - Associated roster ID
+//   - aliveAllies: int (optional, 0..20) - Surviving allied unit count
+//   - aliveEnemies: int (optional, 0..120) - Surviving enemy unit count
+//   - summary: string (optional, 0..160 chars) - Human-readable battle snapshot summary
+//   - createdAt: timestamp | int (optional, immutable once set on existing doc)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated (Anonymous, Email/Password, or Google Sign-In)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the target user-scoped path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate subcollection document ID length (1..64 chars) and reject dot traversal tokens
+    function isValidDocId(docId) {
+      return docId is string &&
+             docId.size() >= 1 &&
+             docId.size() <= 64 &&
+             docId != '.' &&
+             docId != '..';
+    }
+
+    // Enforce strict schema allowlist (prevents arbitrary field injection / schema pollution)
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Verify all required fields exist on the resulting document
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate a required string field with strict min/max character bounds
+    function isValidString(data, field, minLen, maxLen) {
+      return field in data &&
+             data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    // Validate an optional string field (when present, must be a string within bounds)
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    // Validate an optional document ID reference string (no '/' segment separators or '.'/'..')
+    function isValidOptionalIdRef(data, field, maxLen) {
+      return !(field in data) ||
+             (data[field] is string &&
+              data[field].size() <= maxLen &&
+              data[field].matches('^[^/]*$') &&
+              data[field] != '.' &&
+              data[field] != '..');
+    }
+
+    // Validate a required integer field within [minVal, maxVal]
+    function isValidIntRange(data, field, minVal, maxVal) {
+      return field in data &&
+             data[field] is int &&
+             data[field] >= minVal &&
+             data[field] <= maxVal;
+    }
+
+    // Validate an optional integer field within [minVal, maxVal]
+    function isValidOptionalIntRange(data, field, minVal, maxVal) {
+      return !(field in data) ||
+             (data[field] is int &&
+              data[field] >= minVal &&
+              data[field] <= maxVal);
+    }
+
+    // Validate timestamp value: accepts Firestore serverTimestamp() (timestamp)
+    // and client Date.now() Unix epoch milliseconds (non-negative int up to JS max Date).
+    function isValidTimeValue(val) {
+      return val is timestamp ||
+             (val is int && val >= 0 && val <= 8640000000000000);
+    }
+
+    // Validate a required time field
+    function isValidTime(data, field) {
+      return field in data && isValidTimeValue(data[field]);
+    }
+
+    // Validate an optional time field
+    function isValidOptionalTime(data, field) {
+      return !(field in data) || isValidTimeValue(data[field]);
+    }
+
+    // Protect createdAt from modification, type change, or deletion once present on an existing doc
+    function isCreatedAtImmutable() {
+      return !('createdAt' in resource.data) ||
+             !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt']);
+    }
+
+    // ===============================================================
+    // Domain Validators (Invoked on BOTH create and update)
+    // ===============================================================
+
+    // Validator for users/{userId}
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields(data, [
+               'displayName',
+               'activeMapId',
+               'activeRosterId',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields(data, ['updatedAt']) &&
+             isValidOptionalString(data, 'displayName', 0, 80) &&
+             isValidOptionalIdRef(data, 'activeMapId', 64) &&
+             isValidOptionalIdRef(data, 'activeRosterId', 64) &&
+             isValidTime(data, 'updatedAt');
+    }
+
+    // Validator for users/{userId}/maps/{mapId}
+    function isValidMapDoc(data) {
+      return hasOnlyAllowedFields(data, [
+               'name',
+               'gridSize',
+               'mapJson',
+               'updatedAt',
+               'version',
+               'description',
+               'playableTiles',
+               'enemyCount',
+               'obstacleCount',
+               'createdAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'name',
+               'gridSize',
+               'mapJson',
+               'updatedAt',
+               'version'
+             ]) &&
+             isValidString(data, 'name', 1, 80) &&
+             data.gridSize is int && data.gridSize == 72 &&
+             isValidString(data, 'mapJson', 2, 300000) &&
+             isValidTime(data, 'updatedAt') &&
+             isValidIntRange(data, 'version', 1, 100) &&
+             isValidOptionalString(data, 'description', 0, 240) &&
+             isValidOptionalIntRange(data, 'playableTiles', 1, 5184) &&
+             isValidOptionalIntRange(data, 'enemyCount', 0, 120) &&
+             isValidOptionalIntRange(data, 'obstacleCount', 0, 400) &&
+             isValidOptionalTime(data, 'createdAt');
+    }
+
+    // Validator for users/{userId}/rosters/{rosterId}
+    function isValidRosterDoc(data) {
+      return hasOnlyAllowedFields(data, [
+               'name',
+               'rosterJson',
+               'updatedAt',
+               'version',
+               'description',
+               'editedCount',
+               'createdAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'name',
+               'rosterJson',
+               'updatedAt',
+               'version'
+             ]) &&
+             isValidString(data, 'name', 1, 80) &&
+             isValidString(data, 'rosterJson', 2, 200000) &&
+             isValidTime(data, 'updatedAt') &&
+             isValidIntRange(data, 'version', 1, 100) &&
+             isValidOptionalString(data, 'description', 0, 240) &&
+             isValidOptionalIntRange(data, 'editedCount', 0, 100) &&
+             isValidOptionalTime(data, 'createdAt');
+    }
+
+    // Validator for users/{userId}/saves/{slotId}
+    function isValidSaveDoc(data) {
+      return hasOnlyAllowedFields(data, [
+               'name',
+               'turn',
+               'phase',
+               'stateJson',
+               'updatedAt',
+               'version',
+               'difficulty',
+               'mapId',
+               'rosterId',
+               'aliveAllies',
+               'aliveEnemies',
+               'summary',
+               'createdAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'name',
+               'turn',
+               'phase',
+               'stateJson',
+               'updatedAt',
+               'version'
+             ]) &&
+             isValidString(data, 'name', 1, 80) &&
+             isValidIntRange(data, 'turn', 0, 9999) &&
+             data.phase is string &&
+             data.phase in ['deploy', 'player', 'enemy', 'intercept', 'result'] &&
+             isValidString(data, 'stateJson', 2, 450000) &&
+             isValidTime(data, 'updatedAt') &&
+             isValidIntRange(data, 'version', 1, 100) &&
+             (!('difficulty' in data) ||
+              (data.difficulty is string &&
+               data.difficulty in ['standard', 'tactical'])) &&
+             isValidOptionalIdRef(data, 'mapId', 64) &&
+             isValidOptionalIdRef(data, 'rosterId', 64) &&
+             isValidOptionalIntRange(data, 'aliveAllies', 0, 20) &&
+             isValidOptionalIntRange(data, 'aliveEnemies', 0, 120) &&
+             isValidOptionalString(data, 'summary', 0, 160) &&
+             isValidOptionalTime(data, 'createdAt');
+    }
+
+    // ===============================================================
+    // Collection Match Rules
+    // ===============================================================
+
+    // User profile & active editor selection metadata (owner-only, no collection listing)
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+                       isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) &&
+                       isValidUserProfile(request.resource.data);
+      allow delete: if isOwner(userId);
+
+      // Custom 72x72 Map Editor slots
+      match /maps/{mapId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidDocId(mapId) &&
+                         isValidMapDoc(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         isValidDocId(mapId) &&
+                         isValidMapDoc(request.resource.data) &&
+                         isCreatedAtImmutable();
+        allow delete: if isOwner(userId);
+      }
+
+      // Custom Character Stat & Equipment Editor presets
+      match /rosters/{rosterId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidDocId(rosterId) &&
+                         isValidRosterDoc(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         isValidDocId(rosterId) &&
+                         isValidRosterDoc(request.resource.data) &&
+                         isCreatedAtImmutable();
+        allow delete: if isOwner(userId);
+      }
+
+      // Battle Auto-Save ("auto") & Manual Save Slots ("slot_1".."slot_5")
+      match /saves/{slotId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidDocId(slotId) &&
+                         isValidSaveDoc(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         isValidDocId(slotId) &&
+                         isValidSaveDoc(request.resource.data) &&
+                         isCreatedAtImmutable();
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny catch-all for all other collections and nested paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,4 +1,25 @@
 {
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "database": "(default)",
+    "location": "asia-northeast3"
+  },
+  "auth": {
+    "providers": {
+      "anonymous": true,
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Remnant of Stigma",
+        "supportEmail": "shsoung0722@gmail.com",
+        "authorizedRedirectUris": [
+          "https://gen-lang-client-0873385758.firebaseapp.com/__/auth/handler",
+          "https://gen-lang-client-0873385758.web.app/__/auth/handler",
+          "http://localhost:4000"
+        ]
+      }
+    }
+  },
   "hosting": {
     "public": "public",
     "ignore": [

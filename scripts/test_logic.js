@@ -39,7 +39,10 @@ const jsFilesToCheck = [
   path.join(ROOT_DIR, "src", "engine", "stats_v9.js"),
   path.join(ROOT_DIR, "src", "engine", "units_v9.js"),
   path.join(ROOT_DIR, "src", "engine", "combat_v9.js"),
+  path.join(ROOT_DIR, "src", "engine", "studio_v10.js"),
   UI_V9_JS,
+  path.join(ROOT_DIR, "src", "runtime", "cloud_v10.js"),
+  path.join(ROOT_DIR, "src", "runtime", "studio_ui_v10.js"),
   CANVAS_V9_JS,
 ];
 for (const jf of jsFilesToCheck) {
@@ -567,4 +570,129 @@ for (const s of bannedSlopStrings) {
 }
 
 console.log("[PASS] Weapon cursors (17 SVGs), click-to-open hex, 250ms 3-tag tooltip, HUD/modal DOM, & zero-slop guards");
-console.log("ALL V9 GRAND SIEGE LOGIC, ASSET & UI VERIFICATION CHECKS PASSED.");
+
+// ==================== 10. v10 Cloud Studio: Map Editor, Character Editor, Save/Load & Firestore Schema ====================
+{
+const cloudMod = require(path.join(ROOT_DIR, "src", "runtime", "cloud_v10.js"));
+
+// 10A. RLE Elevation Lossless 72x72 Round-Trip
+const rleStr = game.encodeElevationRle(game.ELEV);
+assert(rleStr.length > 50 && rleStr.length < 4000, `Unexpected RLE size: ${rleStr.length}`);
+const decodedGrid = game.decodeElevationRle(rleStr);
+for (let y = 0; y < 72; y++) {
+  for (let x = 0; x < 72; x++) {
+    assert.strictEqual(decodedGrid[y][x], game.ELEV[y][x], `RLE mismatch at (${x},${y})`);
+  }
+}
+
+// 10B. Live Map Editor Mutations, Spatial Grid Rebuild & Clean Default Reset
+const edSt = game.createInitialState("standard", "south");
+const origPlayable = game.computeMapSummaryStats(edSt).playableTiles;
+assert(game.editMapElevation(1, 1, 2, edSt), "Must raise void tile (1,1) to elev 2");
+assert.strictEqual(game.ELEV[1][1], 2);
+assert(game.editMapPlaceWall(35, 50, "wall", "ne", edSt), "Must place wall at (35,50)");
+assert(game.isSolidMapTile(35, 50), "Placed wall must update _SOLID_GRID immediately");
+assert(game.editMapPlaceDestructible(35, 49, "wood_gate", edSt), "Must place wood_gate at (35,49)");
+assert(game.isObstacleBlocking(edSt, 35, 49), "Placed wood_gate must block traversal immediately");
+const placedEnemy = game.editMapPlaceEnemy(35, 48, "siege_sapper", "g1_shield", edSt, "테스트 파쇄병");
+assert(placedEnemy && placedEnemy.classKey === "siege_sapper" && placedEnemy.gx === 35 && placedEnemy.gy === 48);
+const exportedMap = game.exportMapData(edSt);
+assert(JSON.stringify(exportedMap).length < 120000, "Exported custom map must stay compact");
+assert(game.editMapEraseTile(35, 50, edSt), "Must erase placed wall");
+assert(!game.isSolidMapTile(35, 50), "Erased wall must clear _SOLID_GRID");
+game.applyMapData(exportedMap, edSt);
+assert(game.isSolidMapTile(35, 50) && game.ELEV[1][1] === 2, "applyMapData must restore custom wall & elevation");
+game.resetDefaultMapData(edSt);
+assert.strictEqual(game.ELEV[1][1], -1, "resetDefaultMapData must restore void tile (1,1)");
+assert(!game.isSolidMapTile(35, 50), "resetDefaultMapData must clear custom wall");
+assert.strictEqual(game.computeMapSummaryStats(edSt).playableTiles, origPlayable, "Default playable tile count must match exactly");
+
+// 10C. Character Stat/Armor/Equip/Trait Editor + Live Derived Profile Sensitivity
+const ceSt = game.createInitialState("standard", "south");
+const ceHero = game.getUnitById(ceSt, "hero");
+const ceBeforeProf = game.computeUnitDerivedProfile(ceHero, ceSt);
+game.applyUnitEdit(ceHero, {
+  name: "각성 한설",
+  maxHp: 520,
+  atk: 110,
+  armor: "plate",
+  stats: { vit: 30, str: 30, agi: 26, end: 28 },
+  equip: { weapon: "wpn_overlord_blade", armor: "arm_overlord_plate", relic: "rel_blackstar_heart" },
+  traits: ["stigma_blood", "iron_wall", "wind_step"],
+}, ceSt);
+const ceAfterProf = game.computeUnitDerivedProfile(ceHero, ceSt);
+assert.strictEqual(ceHero.name, "각성 한설");
+assert.strictEqual(ceHero.maxHp, 520);
+assert(ceAfterProf.physDef > ceBeforeProf.physDef + 25, "Upgraded stats+plate must strongly boost physDef");
+assert(ceAfterProf.ctRate > ceBeforeProf.ctRate, "Upgraded AGI must boost ctRate");
+const rosterSnap = game.exportRosterOverrides(ceSt);
+assert.strictEqual(rosterSnap.editedCount, 1, "exportRosterOverrides must detect exactly 1 modified unit");
+const freshCeSt = game.createInitialState("standard", "south");
+assert.strictEqual(game.applyRosterOverrides(freshCeSt, rosterSnap), 1);
+assert.strictEqual(game.getUnitById(freshCeSt, "hero").name, "각성 한설");
+game.resetUnitToDefault(freshCeSt, "hero");
+assert.strictEqual(game.getUnitById(freshCeSt, "hero").name, "한설");
+
+// 10D. Full Battle State Save/Load Serialization Round-Trip
+const svSt = game.createInitialState("tactical", "south");
+game.autoFillDeployment(svSt);
+svSt.phase = "player";
+svSt.turn = 4;
+svSt.activeUnitId = "hero";
+const svHero = game.getUnitById(svSt, "hero");
+svHero.hp = 211; svHero.mv = 18; svHero.ap = 62; svHero.sp = 85;
+game.addSmokeZone(svSt, [{ gx: 35, gy: 50 }], 2, "hero");
+const saveJson = game.serializeBattleState(svSt, { customMapActive: false, mapId: "", rosterId: "" });
+assert(saveJson.length > 1000 && saveJson.length < 450000, `Save JSON size out of Firestore bounds: ${saveJson.length}`);
+const restored = game.deserializeBattleState(saveJson);
+assert.strictEqual(restored.state.turn, 4);
+assert.strictEqual(restored.state.difficulty, "tactical");
+assert.strictEqual(restored.state.phase, "player");
+assert(restored.state.deployZone instanceof Set && restored.state.deployZone.size > 0, "deployZone must rehydrate as Set");
+assert.strictEqual(restored.state.smokeZones.length, 1);
+const rHero = game.getUnitById(restored.state, "hero");
+assert.strictEqual(rHero.hp, 211);
+assert.strictEqual(rHero.mv, 18);
+assert.strictEqual(rHero.sp, 85);
+assert(Array.isArray(rHero.skills) && rHero.skills.length === 4 && rHero.skills[0].id === "ilseom", "Rehydrated hero must bind canonical skills");
+
+// 10E. Firestore Rules Strict Schema Allowlist Compliance + Mock Storage CRUD
+const saveDoc = game.buildSaveDocPayload(svSt, "테스트 슬롯", { customMapActive: false });
+const mapDoc = game.buildMapDocPayload("테스트 요새", "설명", svSt);
+const rosterDoc = game.buildRosterDocPayload("테스트 편성", "설명", ceSt);
+for (const [kind, docObj] of [["saves", saveDoc], ["maps", mapDoc], ["rosters", rosterDoc]]) {
+  const allowed = new Set(cloudMod.ALLOWED_FIELDS[kind]);
+  for (const k of Object.keys(docObj)) {
+    assert(allowed.has(k), `Field "${k}" in ${kind} payload violates firestore.rules hasOnly allowlist!`);
+  }
+}
+assert.strictEqual(mapDoc.gridSize, 72);
+assert(saveDoc.stateJson.length <= 450000 && mapDoc.mapJson.length <= 300000 && rosterDoc.rosterJson.length <= 200000);
+
+const memStore = new Map();
+const mockStorage = {
+  getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+  setItem: (k, v) => memStore.set(k, String(v)),
+};
+const testCloud = cloudMod.createCloudV10Client({ storage: mockStorage, disableNetwork: true });
+testCloud.saveBattleSlot("auto", saveDoc, { syncOnlyLocal: true });
+assert.strictEqual(testCloud.getBattleSaveSync("auto").turn, 4);
+testCloud.saveCustomMap("map_test_1", mapDoc);
+assert.strictEqual(testCloud.listCustomMapsSync().length, 1);
+testCloud.saveCustomRoster("roster_test_1", rosterDoc);
+assert.strictEqual(testCloud.listCustomRostersSync().length, 1);
+
+// 10F. v10 Studio DOM Presence Guards in Bundled HTML
+for (const id of [
+  "btn-map-editor", "btn-char-editor", "btn-save-load", "cloud-sync-dot",
+  "btn-detail-to-editor", "btn-dlg-resume",
+  "map-editor-topbar", "map-editor-dock", "me-conn-badge", "me-btn-play",
+  "char-editor-modal", "ce-stats-sliders", "ce-derived-preview", "ce-btn-apply",
+  "save-load-modal", "sl-btn-google", "sl-email-form", "sl-autosave-card", "sl-slots-list",
+]) {
+  assert(html.includes(`id="${id}"`), `Missing v10 DOM element id="${id}" in bundled public/index.html`);
+}
+
+console.log("[PASS] v10 Cloud Studio: RLE 72x72 map editor, character stat/equip editor, battle save/load round-trip & Firestore rules parity");
+console.log("ALL V10 CLOUD STUDIO LOGIC, ASSET & UI VERIFICATION CHECKS PASSED.");
+}

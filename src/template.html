@@ -534,16 +534,17 @@
       transition: opacity 160ms var(--ease-out-expo), transform 180ms var(--ease-out-expo), border-color 150ms ease;
     }
 
-    /* v9 Centered Detailed Stats & Coefficient Modal (Native <dialog> + Top-Layer Animation) */
+    /* v9/v10 Centered Native <dialog> Modals + Top-Layer Spring Animation (MWG Compliant) */
+    dialog.studio-dialog,
     dialog#unit-detail-modal {
       margin: auto;
       padding: 0;
       border: none;
       background: transparent;
       color: var(--silver);
-      width: min(94vw, 688px);
-      max-width: 688px;
-      max-height: 88dvh;
+      width: min(95vw, 760px);
+      max-width: 760px;
+      max-height: 90dvh;
       overflow: visible;
       transform-origin: center center;
       opacity: 0;
@@ -553,16 +554,30 @@
       transition-behavior: allow-discrete;
     }
 
+    dialog#unit-detail-modal {
+      width: min(94vw, 688px);
+      max-width: 688px;
+      max-height: 88dvh;
+    }
+
+    dialog#char-editor-modal {
+      width: min(96vw, 880px);
+      max-width: 880px;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
+      dialog.studio-dialog,
       dialog#unit-detail-modal {
         transform: scale(0.95);
       }
     }
 
+    dialog.studio-dialog:modal,
     dialog#unit-detail-modal:modal {
       overscroll-behavior: contain;
     }
 
+    dialog.studio-dialog::backdrop,
     dialog#unit-detail-modal::backdrop {
       overflow: hidden;
       overscroll-behavior: contain;
@@ -575,32 +590,77 @@
       transition-behavior: allow-discrete;
     }
 
+    dialog.studio-dialog[open]:not([data-closing]),
     dialog#unit-detail-modal[open]:not([data-closing]) {
       opacity: 1;
     }
 
     @media (prefers-reduced-motion: no-preference) {
+      dialog.studio-dialog[open]:not([data-closing]),
       dialog#unit-detail-modal[open]:not([data-closing]) {
         transform: scale(1);
       }
     }
 
+    dialog.studio-dialog[open]:not([data-closing])::backdrop,
     dialog#unit-detail-modal[open]:not([data-closing])::backdrop {
-      background-color: rgba(4, 7, 13, 0.74);
+      background-color: rgba(4, 7, 13, 0.76);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
     }
 
     @starting-style {
+      dialog.studio-dialog[open]:not([data-closing]),
       dialog#unit-detail-modal[open]:not([data-closing]) {
         opacity: 0;
         transform: scale(0.95);
       }
+      dialog.studio-dialog[open]:not([data-closing])::backdrop,
       dialog#unit-detail-modal[open]:not([data-closing])::backdrop {
         background-color: rgba(4, 7, 13, 0);
         backdrop-filter: blur(0px);
         -webkit-backdrop-filter: blur(0px);
       }
+    }
+
+    /* MWG Form Controls & Accent Color */
+    .studio-input,
+    .studio-select {
+      background: rgba(7, 11, 18, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      color: var(--silver);
+      min-height: 38px;
+      padding: 0 10px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .studio-input:focus-visible,
+    .studio-select:focus-visible {
+      border-color: var(--tac-gold);
+      box-shadow: 0 0 0 2px rgba(242, 201, 76, 0.24);
+    }
+    .studio-input:not(input[type="range"]):user-invalid {
+      border-color: #f43f5e;
+    }
+    input[type="range"].studio-range {
+      accent-color: #f2c94c;
+      cursor: pointer;
+    }
+
+    /* Map Editor Left/Bottom Dock */
+    #map-editor-dock {
+      overscroll-behavior: contain;
+      transition: transform 200ms var(--ease-out-expo), opacity 160ms ease;
+    }
+    #studio-toast {
+      transition: opacity 180ms ease, transform 220ms var(--ease-out-expo);
+      pointer-events: none;
+    }
+    #studio-toast.toast-hidden {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      visibility: hidden;
     }
 
     .detail-close-btn {
@@ -825,8 +885,34 @@
       </div>
     </div>
 
-    <!-- TOP-RIGHT: Icon-Only Utilities + Native Gear Popover + End Turn / Facing Seal -->
-    <div class="hud-top-right fixed z-20 flex items-center gap-1.5 pointer-events-auto">
+    <!-- TOP-RIGHT: Studio Tools (Map / Character / Cloud Save) + Icon Utilities + Gear Popover + End Turn -->
+    <div class="hud-top-right fixed z-20 flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
+      <button id="btn-map-editor" type="button" aria-label="맵 에디터 열기" title="맵 에디터" class="tac-btn tac-glass tac-chamfer px-2 sm:px-2.5 h-9 sm:h-10 flex items-center justify-center gap-1 text-slate-200 text-xs font-bold cursor-pointer">
+        <svg class="w-4 h-4 shrink-0 text-[#f2c94c]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M3 6.5L10 3l7 3.5-7 3.5L3 6.5z"/>
+          <path d="M3 10.5l7 3.5 7-3.5M3 14l7 3.5 7-3.5"/>
+        </svg>
+        <span class="hidden sm:inline whitespace-nowrap">맵</span>
+      </button>
+
+      <button id="btn-char-editor" type="button" aria-label="캐릭터 스탯·장비 편집기 열기" title="캐릭터 편집" class="tac-btn tac-glass tac-chamfer px-2 sm:px-2.5 h-9 sm:h-10 flex items-center justify-center gap-1 text-slate-200 text-xs font-bold cursor-pointer">
+        <svg class="w-4 h-4 shrink-0 text-[#38bdf8]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="8" cy="6.5" r="3"/>
+          <path d="M3 16.5c.6-2.8 2.6-4.5 5-4.5s4.4 1.7 5 4.5"/>
+          <path d="M14.5 4.5v5M12 7h5"/>
+        </svg>
+        <span class="hidden sm:inline whitespace-nowrap">캐릭</span>
+      </button>
+
+      <button id="btn-save-load" type="button" aria-label="클라우드 저장 및 불러오기" title="저장/불러오기" class="relative tac-btn tac-glass tac-chamfer px-2 sm:px-2.5 h-9 sm:h-10 flex items-center justify-center gap-1 text-slate-200 text-xs font-bold cursor-pointer">
+        <svg class="w-4 h-4 shrink-0 text-[#34d399]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M4 3.5h9.5l2.5 2.5V16.5H4V3.5z"/>
+          <path d="M7 3.5v4.5h5.5V3.5M6.5 16.5v-5h7v5"/>
+        </svg>
+        <span class="hidden sm:inline whitespace-nowrap">저장</span>
+        <span id="cloud-sync-dot" class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-slate-500" aria-hidden="true"></span>
+      </button>
+
       <button id="btn-zoc" type="button" aria-label="전술 영역 표시 전환" aria-pressed="true" class="tac-btn tac-glass tac-chamfer w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#38bdf8] border-[#38bdf8]/60 cursor-pointer">
         <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <polygon points="10,2.5 17.5,10 10,17.5 2.5,10" />
@@ -834,7 +920,7 @@
         </svg>
       </button>
 
-      <button id="btn-speed" type="button" aria-label="전투 속도 변경" class="tac-btn tac-glass tac-chamfer px-2.5 h-9 sm:h-10 flex items-center justify-center font-mono text-xs font-bold text-slate-100 tabular-nums cursor-pointer">
+      <button id="btn-speed" type="button" aria-label="전투 속도 변경" class="tac-btn tac-glass tac-chamfer px-2 sm:px-2.5 h-9 sm:h-10 flex items-center justify-center font-mono text-xs font-bold text-slate-100 tabular-nums cursor-pointer">
         1×
       </button>
 
@@ -1129,14 +1215,24 @@
                 <h1 id="detail-modal-name" class="text-base sm:text-lg font-black text-white tracking-tight truncate">한설</h1>
                 <div id="detail-subtitle" class="text-xs font-semibold text-slate-300 mt-0.5 truncate">성흔검사</div>
               </div>
-              <button
-                id="btn-detail-close"
-                type="button"
-                aria-label="캐릭터 상세 정보 닫기"
-                class="detail-close-btn tac-chamfer w-8 h-8 flex items-center justify-center bg-slate-900/90 hover:bg-slate-800 border border-slate-600/80 text-slate-200 text-xs font-bold cursor-pointer shrink-0"
-              >
-                ✕
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  id="btn-detail-to-editor"
+                  type="button"
+                  aria-label="이 캐릭터 스탯·장비 편집"
+                  class="detail-close-btn tac-chamfer px-2.5 h-8 flex items-center justify-center bg-[#f2c94c]/20 hover:bg-[#f2c94c]/30 border border-[#f2c94c]/65 text-[#fde047] text-[11px] font-extrabold cursor-pointer"
+                >
+                  편집
+                </button>
+                <button
+                  id="btn-detail-close"
+                  type="button"
+                  aria-label="캐릭터 상세 정보 닫기"
+                  class="detail-close-btn tac-chamfer w-8 h-8 flex items-center justify-center bg-slate-900/90 hover:bg-slate-800 border border-slate-600/80 text-slate-200 text-xs font-bold cursor-pointer shrink-0"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5 mt-2">
@@ -1198,6 +1294,231 @@
       </div>
     </dialog>
 
+    <!-- v10 VISUAL 72x72 MAP EDITOR TOP BAR & COLLAPSIBLE DOCK -->
+    <div id="map-editor-topbar" class="hidden fixed z-30 left-1/2 -translate-x-1/2 pointer-events-auto tac-solid tac-chamfer-lg px-2 py-1 flex flex-wrap md:flex-nowrap items-center justify-center gap-1 max-w-[96vw]" style="top: calc(var(--safe-top) + 46px);">
+      <span id="me-conn-badge" class="px-2 py-0.5 text-[11px] font-extrabold tac-chamfer bg-emerald-950/85 border border-emerald-500/70 text-emerald-300 whitespace-nowrap">연결 OK</span>
+      <span id="me-stats-label" class="font-mono text-[11px] font-semibold text-slate-300 tabular-nums whitespace-nowrap hidden lg:inline">타일 2840 · 적 46 · 방책 20</span>
+      <span class="w-px h-4 bg-slate-700/80 hidden lg:inline-block"></span>
+      <button id="me-btn-undo" type="button" disabled class="tac-btn tac-chamfer px-2 py-1 bg-slate-900/90 border border-slate-600/80 text-xs font-bold text-slate-200 cursor-pointer disabled:opacity-35 whitespace-nowrap">되돌리기</button>
+      <button id="me-btn-reset" type="button" class="tac-btn tac-chamfer px-2 py-1 bg-rose-950/75 border border-rose-500/55 text-xs font-bold text-rose-200 cursor-pointer whitespace-nowrap">기본맵</button>
+      <button id="me-btn-maps-modal" type="button" class="tac-btn tac-chamfer px-2 py-1 bg-sky-950/85 border border-sky-500/60 text-xs font-bold text-sky-200 cursor-pointer whitespace-nowrap">맵 저장</button>
+      <button id="me-btn-play" type="button" class="tac-btn tac-skew px-2.5 py-1 bg-gradient-to-b from-[#f2c94c] to-[#c4912b] text-[#070b12] border border-[#fde68a] text-xs font-black cursor-pointer whitespace-nowrap">
+        <span class="tac-unskew inline-block whitespace-nowrap">이 맵으로 출진</span>
+      </button>
+      <button id="me-btn-exit" type="button" aria-label="맵 에디터 닫기" class="tac-btn tac-chamfer px-2 py-1 bg-slate-900/90 border border-slate-600 text-xs font-bold text-slate-300 cursor-pointer whitespace-nowrap">닫기</button>
+    </div>
+
+    <aside id="map-editor-dock" aria-label="72×72 전장 맵 에디터 팔레트" class="hidden fixed z-30 left-2 right-2 bottom-2 md:right-auto md:bottom-4 md:left-3 md:w-[258px] md:top-[104px] tac-solid tac-chamfer-lg flex flex-col max-h-[42dvh] md:max-h-[calc(100dvh-120px)] pointer-events-auto overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-700/80 bg-[#090f1b]/95 shrink-0">
+        <div class="min-w-0">
+          <div class="text-xs font-black text-[#f2c94c] tracking-tight">72×72 맵 에디터</div>
+          <div id="me-active-hint" class="text-[10px] text-slate-400 truncate mt-0.5">고도 1 · 클릭/드래그 배치</div>
+        </div>
+        <button id="me-btn-collapse" type="button" class="md:hidden tac-chamfer px-2 py-1 bg-slate-900 border border-slate-700 text-[11px] font-bold text-slate-300 cursor-pointer shrink-0">접기 ▾</button>
+      </div>
+      <div data-me-body class="flex flex-col flex-1 min-h-0 overflow-hidden">
+        <div id="me-cat-tabs" class="grid grid-cols-6 md:grid-cols-3 gap-1 p-2 border-b border-slate-800 shrink-0"></div>
+        <div id="me-squad-wrap" class="hidden px-2 pt-2 shrink-0">
+          <label for="me-squad-select" class="block text-[10px] font-bold text-slate-400 mb-1">배치 소속 군단 · 분대</label>
+          <select id="me-squad-select" class="studio-select tac-chamfer w-full text-xs"></select>
+        </div>
+        <div id="me-brush-grid" class="modal-scroll overflow-y-auto p-2 grid grid-cols-2 md:grid-cols-1 gap-1.5 content-start auto-rows-max flex-1"></div>
+      </div>
+    </aside>
+
+    <!-- v10 CHARACTER STAT, ARMOR, EQUIPMENT & TRAIT EDITOR MODAL (Native <dialog>) -->
+    <dialog id="char-editor-modal" class="studio-dialog" closedby="any" aria-labelledby="ce-modal-title">
+      <div class="tac-solid tac-chamfer-lg flex flex-col max-h-[90dvh] overflow-hidden">
+        <div class="h-1 w-full bg-gradient-to-r from-[#38bdf8] via-[#f2c94c] to-[#f43f5e] shrink-0"></div>
+
+        <header class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/80 bg-[#090f1b]/95 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <h1 id="ce-modal-title" class="text-sm sm:text-base font-black text-white tracking-tight truncate">캐릭터 스탯 · 장비 스튜디오</h1>
+            <div class="flex items-center gap-1 ml-1">
+              <button id="ce-tab-allies" type="button" class="tac-btn tac-chamfer px-3 py-1 text-xs font-bold cursor-pointer">아군 (9)</button>
+              <button id="ce-tab-enemies" type="button" class="tac-btn tac-chamfer px-3 py-1 text-xs font-bold cursor-pointer">적군</button>
+            </div>
+          </div>
+          <button id="btn-ce-close" type="button" aria-label="캐릭터 편집기 닫기" class="detail-close-btn tac-chamfer w-8 h-8 flex items-center justify-center bg-slate-900 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer shrink-0">✕</button>
+        </header>
+
+        <!-- Scrollable Unit Picker Strip -->
+        <div id="ce-unit-list" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 py-2 border-b border-slate-800 bg-[#070c16]/90 shrink-0"></div>
+
+        <!-- Main Responsive Body -->
+        <div class="modal-scroll overflow-y-auto p-3.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 text-xs">
+          <!-- Left Controls (7 cols) -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="flex items-center gap-3">
+              <img id="ce-unit-portrait" src="" alt="" class="w-14 h-[68px] object-cover object-top tac-chamfer border border-[#f2c94c]/55 bg-slate-900 shrink-0" />
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <label for="ce-unit-name-input" class="sr-only">캐릭터 이름</label>
+                  <input id="ce-unit-name-input" type="text" maxlength="24" class="studio-input tac-chamfer font-extrabold text-sm flex-1 min-w-0" />
+                </div>
+                <div id="ce-unit-subtitle" class="text-[11px] font-semibold text-slate-400 truncate">아군 영웅</div>
+                <div id="ce-armor-pills" class="flex flex-wrap items-center gap-1"></div>
+              </div>
+            </div>
+
+            <section>
+              <h2 class="text-[11px] font-extrabold text-[#f2c94c] mb-1.5">기초 전투력 (HP · ATK · MAG · DEF)</h2>
+              <div id="ce-core-bars" class="grid grid-cols-2 gap-2"></div>
+            </section>
+
+            <section>
+              <h2 class="text-[11px] font-extrabold text-[#f2c94c] mb-1.5">8대 핵심 스탯 (1 ~ 40)</h2>
+              <div id="ce-stats-sliders" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </section>
+
+            <section class="space-y-2">
+              <h2 class="text-[11px] font-extrabold text-[#f2c94c]">장비 교체 (무기 · 방어구 · 성유물)</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label for="ce-equip-weapon" class="block text-[10px] font-bold text-slate-400 mb-1">무기</label>
+                  <select id="ce-equip-weapon" class="studio-select tac-chamfer w-full text-xs"></select>
+                </div>
+                <div>
+                  <label for="ce-equip-armor" class="block text-[10px] font-bold text-slate-400 mb-1">방어구</label>
+                  <select id="ce-equip-armor" class="studio-select tac-chamfer w-full text-xs"></select>
+                </div>
+                <div>
+                  <label for="ce-equip-relic" class="block text-[10px] font-bold text-slate-400 mb-1">성유물</label>
+                  <select id="ce-equip-relic" class="studio-select tac-chamfer w-full text-xs"></select>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <div class="flex items-center justify-between mb-1.5">
+                <h2 class="text-[11px] font-extrabold text-[#f2c94c]">고유 특성 (최대 4개)</h2>
+              </div>
+              <div id="ce-traits-grid" class="flex flex-wrap gap-1.5"></div>
+            </section>
+          </div>
+
+          <!-- Right Live Derived Coefficient Preview (5 cols) -->
+          <div class="lg:col-span-5 flex flex-col gap-3">
+            <div class="bg-[#090f1d] border border-slate-700/80 tac-chamfer-lg p-3">
+              <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-700/80">
+                <h2 class="text-xs font-extrabold text-[#f2c94c]">실시간 파생 계수 미리보기</h2>
+                <span class="text-[10px] text-slate-400">변경분 ▲/▼</span>
+              </div>
+              <div id="ce-derived-preview" class="divide-y divide-slate-800/70"></div>
+            </div>
+
+            <div class="bg-[#090f1d] border border-slate-700/80 tac-chamfer-lg p-3 space-y-2">
+              <div class="text-xs font-extrabold text-[#38bdf8]">클라우드 편성 프리셋 저장</div>
+              <div class="flex items-center gap-1.5">
+                <label for="ce-roster-name-input" class="sr-only">프리셋 이름</label>
+                <input id="ce-roster-name-input" type="text" maxlength="60" placeholder="예: 초고속 암살단 편성" class="studio-input tac-chamfer flex-1 min-w-0 text-xs" />
+                <button id="ce-btn-save-roster" type="button" class="tac-btn tac-chamfer px-3 py-1.5 bg-sky-950/90 border border-sky-500/70 text-sky-200 text-xs font-bold cursor-pointer shrink-0">저장</button>
+              </div>
+              <button id="ce-btn-open-rosters" type="button" class="tac-btn tac-chamfer w-full py-1.5 bg-slate-900/90 border border-slate-700 text-slate-300 text-xs font-bold cursor-pointer">저장된 캐릭터 프리셋 목록 열기</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Footer -->
+        <footer class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-slate-700/80 bg-[#090f1b]/95 shrink-0">
+          <div class="flex items-center gap-1.5">
+            <button id="ce-btn-reset-unit" type="button" class="tac-btn tac-chamfer px-3 py-1.5 bg-slate-900 border border-slate-700 text-slate-300 text-xs font-bold cursor-pointer">이 캐릭터 초기화</button>
+            <button id="ce-btn-reset-all" type="button" class="tac-btn tac-chamfer px-3 py-1.5 bg-rose-950/75 border border-rose-500/50 text-rose-200 text-xs font-bold cursor-pointer">전원 기본값</button>
+          </div>
+          <button id="ce-btn-apply" type="button" class="tac-btn tac-skew px-5 py-2 bg-gradient-to-b from-[#f2c94c] to-[#c4912b] text-[#070b12] border border-[#fde68a] font-black text-xs sm:text-sm cursor-pointer shadow-lg">
+            <span class="tac-unskew inline-block">현재 전투에 즉시 적용</span>
+          </button>
+        </footer>
+      </div>
+    </dialog>
+
+    <!-- v10 CLOUD SAVE / LOAD, CUSTOM MAPS, ROSTERS & ACCOUNT MODAL (Native <dialog>) -->
+    <dialog id="save-load-modal" class="studio-dialog" closedby="any" aria-labelledby="sl-modal-title">
+      <div class="tac-solid tac-chamfer-lg flex flex-col max-h-[90dvh] overflow-hidden">
+        <div class="h-1 w-full bg-gradient-to-r from-[#10b981] via-[#38bdf8] to-[#f2c94c] shrink-0"></div>
+
+        <header class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/80 bg-[#090f1b]/95 shrink-0">
+          <h1 id="sl-modal-title" class="text-sm sm:text-base font-black text-white tracking-tight">클라우드 저장 · 불러오기 · 계정</h1>
+          <button id="btn-sl-close" type="button" aria-label="저장 창 닫기" class="detail-close-btn tac-chamfer w-8 h-8 flex items-center justify-center bg-slate-900 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer shrink-0">✕</button>
+        </header>
+
+        <!-- Cloud Auth & Account Sync Banner -->
+        <div class="px-4 py-3 border-b border-slate-800 bg-[#070d18] space-y-2.5 shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="sl-auth-badge" class="px-2 py-0.5 text-[10px] font-extrabold tac-chamfer border border-sky-400 text-sky-300 whitespace-nowrap">연결 중…</span>
+              <span id="sl-auth-user" class="text-xs text-slate-300 truncate">게스트 세션 준비 중</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="sl-btn-google" type="button" class="tac-btn tac-chamfer px-2.5 py-1 bg-white/95 text-[#0f172a] font-extrabold text-xs cursor-pointer">Google 로그인</button>
+              <button id="sl-btn-email-toggle" type="button" class="tac-btn tac-chamfer px-2.5 py-1 bg-slate-900 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">이메일</button>
+              <button id="sl-btn-signout" type="button" class="hidden tac-btn tac-chamfer px-2.5 py-1 bg-rose-950/80 border border-rose-500/60 text-rose-200 font-bold text-xs cursor-pointer">로그아웃</button>
+            </div>
+          </div>
+
+          <form id="sl-email-form" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-800">
+            <div class="sm:col-span-5">
+              <label for="sl-email-input" class="sr-only">이메일</label>
+              <input id="sl-email-input" type="email" autocomplete="username" placeholder="이메일 주소" required class="studio-input tac-chamfer w-full" />
+            </div>
+            <div class="sm:col-span-4">
+              <label for="sl-pass-input" class="sr-only">비밀번호</label>
+              <input id="sl-pass-input" type="password" autocomplete="current-password" minlength="6" placeholder="비밀번호 (6자 이상)" required class="studio-input tac-chamfer w-full" />
+            </div>
+            <div class="sm:col-span-3 flex items-center gap-1">
+              <button id="sl-btn-email-login" type="button" class="tac-btn tac-chamfer flex-1 py-1.5 bg-[#38bdf8]/20 border border-[#38bdf8] text-[#7dd3fc] text-xs font-bold cursor-pointer">로그인</button>
+              <button id="sl-btn-email-signup" type="button" class="tac-btn tac-chamfer flex-1 py-1.5 bg-[#f2c94c]/20 border border-[#f2c94c] text-[#fde047] text-xs font-bold cursor-pointer">가입</button>
+            </div>
+          </form>
+          <div id="sl-auth-error" role="alert" class="hidden text-xs font-semibold text-rose-300"></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex items-center gap-1.5 px-4 pt-3 pb-2 border-b border-slate-800 shrink-0">
+          <button id="sl-tab-saves" type="button" class="tac-btn tac-chamfer px-3 py-1.5 text-xs font-extrabold cursor-pointer">전투 저장 (자동 + 5슬롯)</button>
+          <button id="sl-tab-maps" type="button" class="tac-btn tac-chamfer px-3 py-1.5 text-xs font-extrabold cursor-pointer">커스텀 맵</button>
+          <button id="sl-tab-rosters" type="button" class="tac-btn tac-chamfer px-3 py-1.5 text-xs font-extrabold cursor-pointer">캐릭터 프리셋</button>
+        </div>
+
+        <!-- Tab Panels -->
+        <div class="modal-scroll overflow-y-auto p-4 space-y-3 flex-1 text-xs">
+          <!-- Battle Saves Panel -->
+          <div id="sl-panel-saves" class="space-y-3">
+            <div id="sl-autosave-card" class="bg-[#121a2a] border border-[#f2c94c]/55 tac-chamfer-lg p-3"></div>
+            <div id="sl-slots-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Custom Maps Panel -->
+          <div id="sl-panel-maps" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="sl-map-name-input" class="sr-only">커스텀 맵 이름</label>
+              <input id="sl-map-name-input" type="text" maxlength="60" placeholder="현재 72×72 맵 이름 입력" class="studio-input tac-chamfer flex-1 min-w-[160px]" />
+              <button id="sl-btn-save-map" type="button" class="tac-btn tac-chamfer px-3.5 py-1.5 bg-[#f2c94c] text-[#070b12] font-extrabold text-xs cursor-pointer">현재 맵 저장</button>
+              <button id="sl-btn-export-map" type="button" class="tac-btn tac-chamfer px-2.5 py-1.5 bg-slate-900 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">JSON 내보내기</button>
+              <button id="sl-btn-import-map" type="button" class="tac-btn tac-chamfer px-2.5 py-1.5 bg-slate-900 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">가져오기</button>
+              <input id="sl-import-map-file" type="file" accept="application/json,.json" class="hidden" />
+            </div>
+            <div id="sl-maps-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Custom Rosters Panel -->
+          <div id="sl-panel-rosters" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="sl-roster-name-input" class="sr-only">캐릭터 프리셋 이름</label>
+              <input id="sl-roster-name-input" type="text" maxlength="60" placeholder="현재 캐릭터 스탯·장비 프리셋 이름" class="studio-input tac-chamfer flex-1 min-w-[180px]" />
+              <button id="sl-btn-save-roster" type="button" class="tac-btn tac-chamfer px-3.5 py-1.5 bg-[#38bdf8] text-[#070b12] font-extrabold text-xs cursor-pointer">현재 편성 저장</button>
+            </div>
+            <div id="sl-rosters-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Subtle Bottom-Center Studio Toast -->
+    <div id="studio-toast" role="status" aria-live="polite" class="toast-hidden fixed z-50 left-1/2 -translate-x-1/2 tac-solid tac-chamfer px-4 py-2 text-xs font-extrabold text-white shadow-2xl" style="bottom: calc(var(--safe-bottom) + 18px);">
+      <span id="studio-toast-text"></span>
+    </div>
+
     <!-- DRAMATIC SLASH PHASE BANNER -->
     <div id="phase-banner" class="phase-banner phase-banner-hidden fixed inset-0 flex items-center justify-center z-40 px-4">
       <div class="tac-skew px-10 py-3 border-y-2 border-[#f2c94c] bg-[#070b12]/90 shadow-2xl text-center">
@@ -1232,7 +1553,10 @@
         <div id="dlg-box" class="tac-solid tac-chamfer-lg p-3.5 sm:p-5 relative z-10 cursor-pointer border-l-4 border-l-[#f2c94c]">
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <span id="dlg-speaker" class="text-xs sm:text-sm font-extrabold text-[#f2c94c]">철벽의 가렌</span>
-            <button id="btn-dlg-skip" type="button" class="tac-btn tac-chamfer px-2.5 py-1 bg-slate-900/90 border border-slate-700 text-[11px] font-bold text-slate-300 cursor-pointer">SKIP</button>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-dlg-resume" type="button" class="hidden tac-btn tac-chamfer px-3 py-1 bg-[#f2c94c] text-[#070b12] border border-[#fde68a] text-[11px] font-black cursor-pointer">이어하기</button>
+              <button id="btn-dlg-skip" type="button" class="tac-btn tac-chamfer px-2.5 py-1 bg-slate-900/90 border border-slate-700 text-[11px] font-bold text-slate-300 cursor-pointer">SKIP</button>
+            </div>
           </div>
           <p id="dlg-text" class="text-sm sm:text-base text-slate-100 leading-relaxed min-h-[2.6em] pr-5"></p>
           <span class="dlg-caret absolute right-4 bottom-3 text-sm text-[#f2c94c]" aria-hidden="true">▾</span>

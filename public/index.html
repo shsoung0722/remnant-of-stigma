@@ -534,16 +534,17 @@
       transition: opacity 160ms var(--ease-out-expo), transform 180ms var(--ease-out-expo), border-color 150ms ease;
     }
 
-    /* v9 Centered Detailed Stats & Coefficient Modal (Native <dialog> + Top-Layer Animation) */
+    /* v9/v10 Centered Native <dialog> Modals + Top-Layer Spring Animation (MWG Compliant) */
+    dialog.studio-dialog,
     dialog#unit-detail-modal {
       margin: auto;
       padding: 0;
       border: none;
       background: transparent;
       color: var(--silver);
-      width: min(94vw, 688px);
-      max-width: 688px;
-      max-height: 88dvh;
+      width: min(95vw, 760px);
+      max-width: 760px;
+      max-height: 90dvh;
       overflow: visible;
       transform-origin: center center;
       opacity: 0;
@@ -553,16 +554,30 @@
       transition-behavior: allow-discrete;
     }
 
+    dialog#unit-detail-modal {
+      width: min(94vw, 688px);
+      max-width: 688px;
+      max-height: 88dvh;
+    }
+
+    dialog#char-editor-modal {
+      width: min(96vw, 880px);
+      max-width: 880px;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
+      dialog.studio-dialog,
       dialog#unit-detail-modal {
         transform: scale(0.95);
       }
     }
 
+    dialog.studio-dialog:modal,
     dialog#unit-detail-modal:modal {
       overscroll-behavior: contain;
     }
 
+    dialog.studio-dialog::backdrop,
     dialog#unit-detail-modal::backdrop {
       overflow: hidden;
       overscroll-behavior: contain;
@@ -575,32 +590,77 @@
       transition-behavior: allow-discrete;
     }
 
+    dialog.studio-dialog[open]:not([data-closing]),
     dialog#unit-detail-modal[open]:not([data-closing]) {
       opacity: 1;
     }
 
     @media (prefers-reduced-motion: no-preference) {
+      dialog.studio-dialog[open]:not([data-closing]),
       dialog#unit-detail-modal[open]:not([data-closing]) {
         transform: scale(1);
       }
     }
 
+    dialog.studio-dialog[open]:not([data-closing])::backdrop,
     dialog#unit-detail-modal[open]:not([data-closing])::backdrop {
-      background-color: rgba(4, 7, 13, 0.74);
+      background-color: rgba(4, 7, 13, 0.76);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
     }
 
     @starting-style {
+      dialog.studio-dialog[open]:not([data-closing]),
       dialog#unit-detail-modal[open]:not([data-closing]) {
         opacity: 0;
         transform: scale(0.95);
       }
+      dialog.studio-dialog[open]:not([data-closing])::backdrop,
       dialog#unit-detail-modal[open]:not([data-closing])::backdrop {
         background-color: rgba(4, 7, 13, 0);
         backdrop-filter: blur(0px);
         -webkit-backdrop-filter: blur(0px);
       }
+    }
+
+    /* MWG Form Controls & Accent Color */
+    .studio-input,
+    .studio-select {
+      background: rgba(7, 11, 18, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      color: var(--silver);
+      min-height: 38px;
+      padding: 0 10px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .studio-input:focus-visible,
+    .studio-select:focus-visible {
+      border-color: var(--tac-gold);
+      box-shadow: 0 0 0 2px rgba(242, 201, 76, 0.24);
+    }
+    .studio-input:not(input[type="range"]):user-invalid {
+      border-color: #f43f5e;
+    }
+    input[type="range"].studio-range {
+      accent-color: #f2c94c;
+      cursor: pointer;
+    }
+
+    /* Map Editor Left/Bottom Dock */
+    #map-editor-dock {
+      overscroll-behavior: contain;
+      transition: transform 200ms var(--ease-out-expo), opacity 160ms ease;
+    }
+    #studio-toast {
+      transition: opacity 180ms ease, transform 220ms var(--ease-out-expo);
+      pointer-events: none;
+    }
+    #studio-toast.toast-hidden {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      visibility: hidden;
     }
 
     .detail-close-btn {
@@ -825,8 +885,34 @@
       </div>
     </div>
 
-    <!-- TOP-RIGHT: Icon-Only Utilities + Native Gear Popover + End Turn / Facing Seal -->
-    <div class="hud-top-right fixed z-20 flex items-center gap-1.5 pointer-events-auto">
+    <!-- TOP-RIGHT: Studio Tools (Map / Character / Cloud Save) + Icon Utilities + Gear Popover + End Turn -->
+    <div class="hud-top-right fixed z-20 flex items-center gap-1 sm:gap-1.5 pointer-events-auto">
+      <button id="btn-map-editor" type="button" aria-label="맵 에디터 열기" title="맵 에디터" class="tac-btn tac-glass tac-chamfer px-2 sm:px-2.5 h-9 sm:h-10 flex items-center justify-center gap-1 text-slate-200 text-xs font-bold cursor-pointer">
+        <svg class="w-4 h-4 shrink-0 text-[#f2c94c]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M3 6.5L10 3l7 3.5-7 3.5L3 6.5z"/>
+          <path d="M3 10.5l7 3.5 7-3.5M3 14l7 3.5 7-3.5"/>
+        </svg>
+        <span class="hidden sm:inline whitespace-nowrap">맵</span>
+      </button>
+
+      <button id="btn-char-editor" type="button" aria-label="캐릭터 스탯·장비 편집기 열기" title="캐릭터 편집" class="tac-btn tac-glass tac-chamfer px-2 sm:px-2.5 h-9 sm:h-10 flex items-center justify-center gap-1 text-slate-200 text-xs font-bold cursor-pointer">
+        <svg class="w-4 h-4 shrink-0 text-[#38bdf8]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="8" cy="6.5" r="3"/>
+          <path d="M3 16.5c.6-2.8 2.6-4.5 5-4.5s4.4 1.7 5 4.5"/>
+          <path d="M14.5 4.5v5M12 7h5"/>
+        </svg>
+        <span class="hidden sm:inline whitespace-nowrap">캐릭</span>
+      </button>
+
+      <button id="btn-save-load" type="button" aria-label="클라우드 저장 및 불러오기" title="저장/불러오기" class="relative tac-btn tac-glass tac-chamfer px-2 sm:px-2.5 h-9 sm:h-10 flex items-center justify-center gap-1 text-slate-200 text-xs font-bold cursor-pointer">
+        <svg class="w-4 h-4 shrink-0 text-[#34d399]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M4 3.5h9.5l2.5 2.5V16.5H4V3.5z"/>
+          <path d="M7 3.5v4.5h5.5V3.5M6.5 16.5v-5h7v5"/>
+        </svg>
+        <span class="hidden sm:inline whitespace-nowrap">저장</span>
+        <span id="cloud-sync-dot" class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-slate-500" aria-hidden="true"></span>
+      </button>
+
       <button id="btn-zoc" type="button" aria-label="전술 영역 표시 전환" aria-pressed="true" class="tac-btn tac-glass tac-chamfer w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#38bdf8] border-[#38bdf8]/60 cursor-pointer">
         <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <polygon points="10,2.5 17.5,10 10,17.5 2.5,10" />
@@ -834,7 +920,7 @@
         </svg>
       </button>
 
-      <button id="btn-speed" type="button" aria-label="전투 속도 변경" class="tac-btn tac-glass tac-chamfer px-2.5 h-9 sm:h-10 flex items-center justify-center font-mono text-xs font-bold text-slate-100 tabular-nums cursor-pointer">
+      <button id="btn-speed" type="button" aria-label="전투 속도 변경" class="tac-btn tac-glass tac-chamfer px-2 sm:px-2.5 h-9 sm:h-10 flex items-center justify-center font-mono text-xs font-bold text-slate-100 tabular-nums cursor-pointer">
         1×
       </button>
 
@@ -1129,14 +1215,24 @@
                 <h1 id="detail-modal-name" class="text-base sm:text-lg font-black text-white tracking-tight truncate">한설</h1>
                 <div id="detail-subtitle" class="text-xs font-semibold text-slate-300 mt-0.5 truncate">성흔검사</div>
               </div>
-              <button
-                id="btn-detail-close"
-                type="button"
-                aria-label="캐릭터 상세 정보 닫기"
-                class="detail-close-btn tac-chamfer w-8 h-8 flex items-center justify-center bg-slate-900/90 hover:bg-slate-800 border border-slate-600/80 text-slate-200 text-xs font-bold cursor-pointer shrink-0"
-              >
-                ✕
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  id="btn-detail-to-editor"
+                  type="button"
+                  aria-label="이 캐릭터 스탯·장비 편집"
+                  class="detail-close-btn tac-chamfer px-2.5 h-8 flex items-center justify-center bg-[#f2c94c]/20 hover:bg-[#f2c94c]/30 border border-[#f2c94c]/65 text-[#fde047] text-[11px] font-extrabold cursor-pointer"
+                >
+                  편집
+                </button>
+                <button
+                  id="btn-detail-close"
+                  type="button"
+                  aria-label="캐릭터 상세 정보 닫기"
+                  class="detail-close-btn tac-chamfer w-8 h-8 flex items-center justify-center bg-slate-900/90 hover:bg-slate-800 border border-slate-600/80 text-slate-200 text-xs font-bold cursor-pointer shrink-0"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5 mt-2">
@@ -1198,6 +1294,231 @@
       </div>
     </dialog>
 
+    <!-- v10 VISUAL 72x72 MAP EDITOR TOP BAR & COLLAPSIBLE DOCK -->
+    <div id="map-editor-topbar" class="hidden fixed z-30 left-1/2 -translate-x-1/2 pointer-events-auto tac-solid tac-chamfer-lg px-2 py-1 flex flex-wrap md:flex-nowrap items-center justify-center gap-1 max-w-[96vw]" style="top: calc(var(--safe-top) + 46px);">
+      <span id="me-conn-badge" class="px-2 py-0.5 text-[11px] font-extrabold tac-chamfer bg-emerald-950/85 border border-emerald-500/70 text-emerald-300 whitespace-nowrap">연결 OK</span>
+      <span id="me-stats-label" class="font-mono text-[11px] font-semibold text-slate-300 tabular-nums whitespace-nowrap hidden lg:inline">타일 2840 · 적 46 · 방책 20</span>
+      <span class="w-px h-4 bg-slate-700/80 hidden lg:inline-block"></span>
+      <button id="me-btn-undo" type="button" disabled class="tac-btn tac-chamfer px-2 py-1 bg-slate-900/90 border border-slate-600/80 text-xs font-bold text-slate-200 cursor-pointer disabled:opacity-35 whitespace-nowrap">되돌리기</button>
+      <button id="me-btn-reset" type="button" class="tac-btn tac-chamfer px-2 py-1 bg-rose-950/75 border border-rose-500/55 text-xs font-bold text-rose-200 cursor-pointer whitespace-nowrap">기본맵</button>
+      <button id="me-btn-maps-modal" type="button" class="tac-btn tac-chamfer px-2 py-1 bg-sky-950/85 border border-sky-500/60 text-xs font-bold text-sky-200 cursor-pointer whitespace-nowrap">맵 저장</button>
+      <button id="me-btn-play" type="button" class="tac-btn tac-skew px-2.5 py-1 bg-gradient-to-b from-[#f2c94c] to-[#c4912b] text-[#070b12] border border-[#fde68a] text-xs font-black cursor-pointer whitespace-nowrap">
+        <span class="tac-unskew inline-block whitespace-nowrap">이 맵으로 출진</span>
+      </button>
+      <button id="me-btn-exit" type="button" aria-label="맵 에디터 닫기" class="tac-btn tac-chamfer px-2 py-1 bg-slate-900/90 border border-slate-600 text-xs font-bold text-slate-300 cursor-pointer whitespace-nowrap">닫기</button>
+    </div>
+
+    <aside id="map-editor-dock" aria-label="72×72 전장 맵 에디터 팔레트" class="hidden fixed z-30 left-2 right-2 bottom-2 md:right-auto md:bottom-4 md:left-3 md:w-[258px] md:top-[104px] tac-solid tac-chamfer-lg flex flex-col max-h-[42dvh] md:max-h-[calc(100dvh-120px)] pointer-events-auto overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-700/80 bg-[#090f1b]/95 shrink-0">
+        <div class="min-w-0">
+          <div class="text-xs font-black text-[#f2c94c] tracking-tight">72×72 맵 에디터</div>
+          <div id="me-active-hint" class="text-[10px] text-slate-400 truncate mt-0.5">고도 1 · 클릭/드래그 배치</div>
+        </div>
+        <button id="me-btn-collapse" type="button" class="md:hidden tac-chamfer px-2 py-1 bg-slate-900 border border-slate-700 text-[11px] font-bold text-slate-300 cursor-pointer shrink-0">접기 ▾</button>
+      </div>
+      <div data-me-body class="flex flex-col flex-1 min-h-0 overflow-hidden">
+        <div id="me-cat-tabs" class="grid grid-cols-6 md:grid-cols-3 gap-1 p-2 border-b border-slate-800 shrink-0"></div>
+        <div id="me-squad-wrap" class="hidden px-2 pt-2 shrink-0">
+          <label for="me-squad-select" class="block text-[10px] font-bold text-slate-400 mb-1">배치 소속 군단 · 분대</label>
+          <select id="me-squad-select" class="studio-select tac-chamfer w-full text-xs"></select>
+        </div>
+        <div id="me-brush-grid" class="modal-scroll overflow-y-auto p-2 grid grid-cols-2 md:grid-cols-1 gap-1.5 content-start auto-rows-max flex-1"></div>
+      </div>
+    </aside>
+
+    <!-- v10 CHARACTER STAT, ARMOR, EQUIPMENT & TRAIT EDITOR MODAL (Native <dialog>) -->
+    <dialog id="char-editor-modal" class="studio-dialog" closedby="any" aria-labelledby="ce-modal-title">
+      <div class="tac-solid tac-chamfer-lg flex flex-col max-h-[90dvh] overflow-hidden">
+        <div class="h-1 w-full bg-gradient-to-r from-[#38bdf8] via-[#f2c94c] to-[#f43f5e] shrink-0"></div>
+
+        <header class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/80 bg-[#090f1b]/95 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <h1 id="ce-modal-title" class="text-sm sm:text-base font-black text-white tracking-tight truncate">캐릭터 스탯 · 장비 스튜디오</h1>
+            <div class="flex items-center gap-1 ml-1">
+              <button id="ce-tab-allies" type="button" class="tac-btn tac-chamfer px-3 py-1 text-xs font-bold cursor-pointer">아군 (9)</button>
+              <button id="ce-tab-enemies" type="button" class="tac-btn tac-chamfer px-3 py-1 text-xs font-bold cursor-pointer">적군</button>
+            </div>
+          </div>
+          <button id="btn-ce-close" type="button" aria-label="캐릭터 편집기 닫기" class="detail-close-btn tac-chamfer w-8 h-8 flex items-center justify-center bg-slate-900 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer shrink-0">✕</button>
+        </header>
+
+        <!-- Scrollable Unit Picker Strip -->
+        <div id="ce-unit-list" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 py-2 border-b border-slate-800 bg-[#070c16]/90 shrink-0"></div>
+
+        <!-- Main Responsive Body -->
+        <div class="modal-scroll overflow-y-auto p-3.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 text-xs">
+          <!-- Left Controls (7 cols) -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="flex items-center gap-3">
+              <img id="ce-unit-portrait" src="" alt="" class="w-14 h-[68px] object-cover object-top tac-chamfer border border-[#f2c94c]/55 bg-slate-900 shrink-0" />
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <label for="ce-unit-name-input" class="sr-only">캐릭터 이름</label>
+                  <input id="ce-unit-name-input" type="text" maxlength="24" class="studio-input tac-chamfer font-extrabold text-sm flex-1 min-w-0" />
+                </div>
+                <div id="ce-unit-subtitle" class="text-[11px] font-semibold text-slate-400 truncate">아군 영웅</div>
+                <div id="ce-armor-pills" class="flex flex-wrap items-center gap-1"></div>
+              </div>
+            </div>
+
+            <section>
+              <h2 class="text-[11px] font-extrabold text-[#f2c94c] mb-1.5">기초 전투력 (HP · ATK · MAG · DEF)</h2>
+              <div id="ce-core-bars" class="grid grid-cols-2 gap-2"></div>
+            </section>
+
+            <section>
+              <h2 class="text-[11px] font-extrabold text-[#f2c94c] mb-1.5">8대 핵심 스탯 (1 ~ 40)</h2>
+              <div id="ce-stats-sliders" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </section>
+
+            <section class="space-y-2">
+              <h2 class="text-[11px] font-extrabold text-[#f2c94c]">장비 교체 (무기 · 방어구 · 성유물)</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label for="ce-equip-weapon" class="block text-[10px] font-bold text-slate-400 mb-1">무기</label>
+                  <select id="ce-equip-weapon" class="studio-select tac-chamfer w-full text-xs"></select>
+                </div>
+                <div>
+                  <label for="ce-equip-armor" class="block text-[10px] font-bold text-slate-400 mb-1">방어구</label>
+                  <select id="ce-equip-armor" class="studio-select tac-chamfer w-full text-xs"></select>
+                </div>
+                <div>
+                  <label for="ce-equip-relic" class="block text-[10px] font-bold text-slate-400 mb-1">성유물</label>
+                  <select id="ce-equip-relic" class="studio-select tac-chamfer w-full text-xs"></select>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <div class="flex items-center justify-between mb-1.5">
+                <h2 class="text-[11px] font-extrabold text-[#f2c94c]">고유 특성 (최대 4개)</h2>
+              </div>
+              <div id="ce-traits-grid" class="flex flex-wrap gap-1.5"></div>
+            </section>
+          </div>
+
+          <!-- Right Live Derived Coefficient Preview (5 cols) -->
+          <div class="lg:col-span-5 flex flex-col gap-3">
+            <div class="bg-[#090f1d] border border-slate-700/80 tac-chamfer-lg p-3">
+              <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-700/80">
+                <h2 class="text-xs font-extrabold text-[#f2c94c]">실시간 파생 계수 미리보기</h2>
+                <span class="text-[10px] text-slate-400">변경분 ▲/▼</span>
+              </div>
+              <div id="ce-derived-preview" class="divide-y divide-slate-800/70"></div>
+            </div>
+
+            <div class="bg-[#090f1d] border border-slate-700/80 tac-chamfer-lg p-3 space-y-2">
+              <div class="text-xs font-extrabold text-[#38bdf8]">클라우드 편성 프리셋 저장</div>
+              <div class="flex items-center gap-1.5">
+                <label for="ce-roster-name-input" class="sr-only">프리셋 이름</label>
+                <input id="ce-roster-name-input" type="text" maxlength="60" placeholder="예: 초고속 암살단 편성" class="studio-input tac-chamfer flex-1 min-w-0 text-xs" />
+                <button id="ce-btn-save-roster" type="button" class="tac-btn tac-chamfer px-3 py-1.5 bg-sky-950/90 border border-sky-500/70 text-sky-200 text-xs font-bold cursor-pointer shrink-0">저장</button>
+              </div>
+              <button id="ce-btn-open-rosters" type="button" class="tac-btn tac-chamfer w-full py-1.5 bg-slate-900/90 border border-slate-700 text-slate-300 text-xs font-bold cursor-pointer">저장된 캐릭터 프리셋 목록 열기</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Footer -->
+        <footer class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-slate-700/80 bg-[#090f1b]/95 shrink-0">
+          <div class="flex items-center gap-1.5">
+            <button id="ce-btn-reset-unit" type="button" class="tac-btn tac-chamfer px-3 py-1.5 bg-slate-900 border border-slate-700 text-slate-300 text-xs font-bold cursor-pointer">이 캐릭터 초기화</button>
+            <button id="ce-btn-reset-all" type="button" class="tac-btn tac-chamfer px-3 py-1.5 bg-rose-950/75 border border-rose-500/50 text-rose-200 text-xs font-bold cursor-pointer">전원 기본값</button>
+          </div>
+          <button id="ce-btn-apply" type="button" class="tac-btn tac-skew px-5 py-2 bg-gradient-to-b from-[#f2c94c] to-[#c4912b] text-[#070b12] border border-[#fde68a] font-black text-xs sm:text-sm cursor-pointer shadow-lg">
+            <span class="tac-unskew inline-block">현재 전투에 즉시 적용</span>
+          </button>
+        </footer>
+      </div>
+    </dialog>
+
+    <!-- v10 CLOUD SAVE / LOAD, CUSTOM MAPS, ROSTERS & ACCOUNT MODAL (Native <dialog>) -->
+    <dialog id="save-load-modal" class="studio-dialog" closedby="any" aria-labelledby="sl-modal-title">
+      <div class="tac-solid tac-chamfer-lg flex flex-col max-h-[90dvh] overflow-hidden">
+        <div class="h-1 w-full bg-gradient-to-r from-[#10b981] via-[#38bdf8] to-[#f2c94c] shrink-0"></div>
+
+        <header class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/80 bg-[#090f1b]/95 shrink-0">
+          <h1 id="sl-modal-title" class="text-sm sm:text-base font-black text-white tracking-tight">클라우드 저장 · 불러오기 · 계정</h1>
+          <button id="btn-sl-close" type="button" aria-label="저장 창 닫기" class="detail-close-btn tac-chamfer w-8 h-8 flex items-center justify-center bg-slate-900 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer shrink-0">✕</button>
+        </header>
+
+        <!-- Cloud Auth & Account Sync Banner -->
+        <div class="px-4 py-3 border-b border-slate-800 bg-[#070d18] space-y-2.5 shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="sl-auth-badge" class="px-2 py-0.5 text-[10px] font-extrabold tac-chamfer border border-sky-400 text-sky-300 whitespace-nowrap">연결 중…</span>
+              <span id="sl-auth-user" class="text-xs text-slate-300 truncate">게스트 세션 준비 중</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="sl-btn-google" type="button" class="tac-btn tac-chamfer px-2.5 py-1 bg-white/95 text-[#0f172a] font-extrabold text-xs cursor-pointer">Google 로그인</button>
+              <button id="sl-btn-email-toggle" type="button" class="tac-btn tac-chamfer px-2.5 py-1 bg-slate-900 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">이메일</button>
+              <button id="sl-btn-signout" type="button" class="hidden tac-btn tac-chamfer px-2.5 py-1 bg-rose-950/80 border border-rose-500/60 text-rose-200 font-bold text-xs cursor-pointer">로그아웃</button>
+            </div>
+          </div>
+
+          <form id="sl-email-form" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-800">
+            <div class="sm:col-span-5">
+              <label for="sl-email-input" class="sr-only">이메일</label>
+              <input id="sl-email-input" type="email" autocomplete="username" placeholder="이메일 주소" required class="studio-input tac-chamfer w-full" />
+            </div>
+            <div class="sm:col-span-4">
+              <label for="sl-pass-input" class="sr-only">비밀번호</label>
+              <input id="sl-pass-input" type="password" autocomplete="current-password" minlength="6" placeholder="비밀번호 (6자 이상)" required class="studio-input tac-chamfer w-full" />
+            </div>
+            <div class="sm:col-span-3 flex items-center gap-1">
+              <button id="sl-btn-email-login" type="button" class="tac-btn tac-chamfer flex-1 py-1.5 bg-[#38bdf8]/20 border border-[#38bdf8] text-[#7dd3fc] text-xs font-bold cursor-pointer">로그인</button>
+              <button id="sl-btn-email-signup" type="button" class="tac-btn tac-chamfer flex-1 py-1.5 bg-[#f2c94c]/20 border border-[#f2c94c] text-[#fde047] text-xs font-bold cursor-pointer">가입</button>
+            </div>
+          </form>
+          <div id="sl-auth-error" role="alert" class="hidden text-xs font-semibold text-rose-300"></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex items-center gap-1.5 px-4 pt-3 pb-2 border-b border-slate-800 shrink-0">
+          <button id="sl-tab-saves" type="button" class="tac-btn tac-chamfer px-3 py-1.5 text-xs font-extrabold cursor-pointer">전투 저장 (자동 + 5슬롯)</button>
+          <button id="sl-tab-maps" type="button" class="tac-btn tac-chamfer px-3 py-1.5 text-xs font-extrabold cursor-pointer">커스텀 맵</button>
+          <button id="sl-tab-rosters" type="button" class="tac-btn tac-chamfer px-3 py-1.5 text-xs font-extrabold cursor-pointer">캐릭터 프리셋</button>
+        </div>
+
+        <!-- Tab Panels -->
+        <div class="modal-scroll overflow-y-auto p-4 space-y-3 flex-1 text-xs">
+          <!-- Battle Saves Panel -->
+          <div id="sl-panel-saves" class="space-y-3">
+            <div id="sl-autosave-card" class="bg-[#121a2a] border border-[#f2c94c]/55 tac-chamfer-lg p-3"></div>
+            <div id="sl-slots-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Custom Maps Panel -->
+          <div id="sl-panel-maps" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="sl-map-name-input" class="sr-only">커스텀 맵 이름</label>
+              <input id="sl-map-name-input" type="text" maxlength="60" placeholder="현재 72×72 맵 이름 입력" class="studio-input tac-chamfer flex-1 min-w-[160px]" />
+              <button id="sl-btn-save-map" type="button" class="tac-btn tac-chamfer px-3.5 py-1.5 bg-[#f2c94c] text-[#070b12] font-extrabold text-xs cursor-pointer">현재 맵 저장</button>
+              <button id="sl-btn-export-map" type="button" class="tac-btn tac-chamfer px-2.5 py-1.5 bg-slate-900 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">JSON 내보내기</button>
+              <button id="sl-btn-import-map" type="button" class="tac-btn tac-chamfer px-2.5 py-1.5 bg-slate-900 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">가져오기</button>
+              <input id="sl-import-map-file" type="file" accept="application/json,.json" class="hidden" />
+            </div>
+            <div id="sl-maps-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Custom Rosters Panel -->
+          <div id="sl-panel-rosters" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="sl-roster-name-input" class="sr-only">캐릭터 프리셋 이름</label>
+              <input id="sl-roster-name-input" type="text" maxlength="60" placeholder="현재 캐릭터 스탯·장비 프리셋 이름" class="studio-input tac-chamfer flex-1 min-w-[180px]" />
+              <button id="sl-btn-save-roster" type="button" class="tac-btn tac-chamfer px-3.5 py-1.5 bg-[#38bdf8] text-[#070b12] font-extrabold text-xs cursor-pointer">현재 편성 저장</button>
+            </div>
+            <div id="sl-rosters-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Subtle Bottom-Center Studio Toast -->
+    <div id="studio-toast" role="status" aria-live="polite" class="toast-hidden fixed z-50 left-1/2 -translate-x-1/2 tac-solid tac-chamfer px-4 py-2 text-xs font-extrabold text-white shadow-2xl" style="bottom: calc(var(--safe-bottom) + 18px);">
+      <span id="studio-toast-text"></span>
+    </div>
+
     <!-- DRAMATIC SLASH PHASE BANNER -->
     <div id="phase-banner" class="phase-banner phase-banner-hidden fixed inset-0 flex items-center justify-center z-40 px-4">
       <div class="tac-skew px-10 py-3 border-y-2 border-[#f2c94c] bg-[#070b12]/90 shadow-2xl text-center">
@@ -1232,7 +1553,10 @@
         <div id="dlg-box" class="tac-solid tac-chamfer-lg p-3.5 sm:p-5 relative z-10 cursor-pointer border-l-4 border-l-[#f2c94c]">
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <span id="dlg-speaker" class="text-xs sm:text-sm font-extrabold text-[#f2c94c]">철벽의 가렌</span>
-            <button id="btn-dlg-skip" type="button" class="tac-btn tac-chamfer px-2.5 py-1 bg-slate-900/90 border border-slate-700 text-[11px] font-bold text-slate-300 cursor-pointer">SKIP</button>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-dlg-resume" type="button" class="hidden tac-btn tac-chamfer px-3 py-1 bg-[#f2c94c] text-[#070b12] border border-[#fde68a] text-[11px] font-black cursor-pointer">이어하기</button>
+              <button id="btn-dlg-skip" type="button" class="tac-btn tac-chamfer px-2.5 py-1 bg-slate-900/90 border border-slate-700 text-[11px] font-bold text-slate-300 cursor-pointer">SKIP</button>
+            </div>
           </div>
           <p id="dlg-text" class="text-sm sm:text-base text-slate-100 leading-relaxed min-h-[2.6em] pr-5"></p>
           <span class="dlg-caret absolute right-4 bottom-3 text-sm text-[#f2c94c]" aria-hidden="true">▾</span>
@@ -1662,23 +1986,46 @@ const _PILLAR_GRID = new Uint8Array(GRID_SIZE * GRID_SIZE);
 const _WALL_GRID = new Uint8Array(GRID_SIZE * GRID_SIZE);
 const _SOLID_GRID = new Uint8Array(GRID_SIZE * GRID_SIZE);
 const _INIT_OBS_GRID = new Uint8Array(GRID_SIZE * GRID_SIZE);
-for (const p of PILLARS) {
-  if (inBounds(p.gx, p.gy)) {
-    const idx = p.gy * GRID_SIZE + p.gx;
-    _PILLAR_GRID[idx] = 1;
-    _SOLID_GRID[idx] = 1;
+
+function rebuildMapSpatialGrids() {
+  _PILLAR_GRID.fill(0);
+  _WALL_GRID.fill(0);
+  _SOLID_GRID.fill(0);
+  _INIT_OBS_GRID.fill(0);
+  for (const p of PILLARS) {
+    if (inBounds(p.gx, p.gy) && ELEV[p.gy][p.gx] >= 0) {
+      const idx = p.gy * GRID_SIZE + p.gx;
+      _PILLAR_GRID[idx] = 1;
+      _SOLID_GRID[idx] = 1;
+    }
+  }
+  for (const w of WALL_BLOCKS) {
+    if (inBounds(w.gx, w.gy) && ELEV[w.gy][w.gx] >= 0) {
+      const idx = w.gy * GRID_SIZE + w.gx;
+      _WALL_GRID[idx] = 1;
+      _SOLID_GRID[idx] = 1;
+    }
+  }
+  for (const o of INITIAL_DESTRUCTIBLES) {
+    if (inBounds(o.gx, o.gy) && ELEV[o.gy][o.gx] >= 0) {
+      _INIT_OBS_GRID[o.gy * GRID_SIZE + o.gx] = 1;
+    }
   }
 }
-for (const w of WALL_BLOCKS) {
-  if (inBounds(w.gx, w.gy)) {
-    const idx = w.gy * GRID_SIZE + w.gx;
-    _WALL_GRID[idx] = 1;
-    _SOLID_GRID[idx] = 1;
-  }
-}
-for (const o of INITIAL_DESTRUCTIBLES) {
-  if (inBounds(o.gx, o.gy)) _INIT_OBS_GRID[o.gy * GRID_SIZE + o.gx] = 1;
-}
+
+rebuildMapSpatialGrids();
+
+// Immutable boot-time snapshot of the canonical 72x72 Grand Citadel geometry for Map Editor resets
+const DEFAULT_MAP_SNAPSHOT = {
+  elev: ELEV.map((row) => row.slice()),
+  stairs: [...STAIR_TILES],
+  arches: [...ARCH_TILES],
+  pillars: PILLARS.map((p) => ({ ...p })),
+  walls: WALL_BLOCKS.map((w) => ({ ...w })),
+  braziers: BRAZIERS.map((b) => ({ ...b })),
+  destructibles: INITIAL_DESTRUCTIBLES.map((o) => ({ ...o })),
+  decor: BATTLEFIELD_DECOR_V9.map((d) => ({ ...d })),
+};
 
 function isVoidTile(gx, gy) {
   if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return true;
@@ -2050,6 +2397,8 @@ const _MAP_V9_EXPORTS = {
   getFacingFromDelta,
   rotateFacing,
   getRelativePosition,
+  rebuildMapSpatialGrids,
+  DEFAULT_MAP_SNAPSHOT,
   isVoidTile,
   isPillarTile,
   isWallBlockTile,
@@ -3584,76 +3933,193 @@ const DIALOGUES = {
   ],
 };
 
-// ---- Initial State Factory (9 Heroes + 46 Enemies + 4 Battalions + 11 Squads + 20 Destructibles) ----
-function createInitialState(difficulty = "standard", zonePreset = "south") {
+// ---- Flat Skill Lookup Table (for Save/Load re-hydration without duplicating skill objects) ----
+const SKILLS_BY_ID = {};
+for (const arr of Object.values(SKILLS)) {
+  if (!Array.isArray(arr)) continue;
+  for (const sk of arr) {
+    if (sk && sk.id && !SKILLS_BY_ID[sk.id]) SKILLS_BY_ID[sk.id] = sk;
+  }
+}
+
+// ---- Reusable Enemy Class Templates (Shared by createInitialState & v10 Map Editor) ----
+const ENEMY_CLASS_TEMPLATES = {
+  heavy_guard: {
+    armor: "plate", traits: ["phalanx_drill"], isShield: true,
+    spriteKey: "soldier", portraitKey: "e_shield", weaponCursor: "mace",
+    equip: { weapon: "wpn_imp_tower_mace", armor: "arm_imp_plate", relic: "rel_imp_insignia" },
+    hp: 225, atk: 58, mag: 12, def: 30, move: 4, basicRange: [2, 2], skills: SKILLS.e_shield,
+    stats: { vit: 18, str: 16, dex: 11, agi: 9, end: 18, int: 8, wil: 14, luk: 9 },
+  },
+  imperial_lancer: {
+    armor: "leather", traits: ["spear_mastery"], isSpear: true,
+    spriteKey: "soldier", portraitKey: "e_lancer", weaponCursor: "spear",
+    equip: { weapon: "wpn_imp_halberd", armor: "arm_imp_leather", relic: "rel_imp_insignia" },
+    hp: 198, atk: 63, mag: 12, def: 20, move: 4, basicRange: [2, 3], skills: SKILLS.e_spear,
+    stats: { vit: 15, str: 15, dex: 14, agi: 14, end: 15, int: 9, wil: 11, luk: 11 },
+  },
+  assault_sword: {
+    armor: "leather", traits: ["bloodlust"],
+    spriteKey: "soldier", portraitKey: "e_sword", weaponCursor: "sword",
+    equip: { weapon: "wpn_imp_broadsword", armor: "arm_imp_leather", relic: "rel_imp_insignia" },
+    hp: 186, atk: 65, mag: 12, def: 18, move: 5, basicRange: [2, 2], skills: SKILLS.e_sword,
+    stats: { vit: 14, str: 16, dex: 15, agi: 17, end: 14, int: 9, wil: 10, luk: 13 },
+  },
+  crossbow: {
+    armor: "cloth", traits: ["eagle_eye"], isArcher: true,
+    spriteKey: "enemy_archer", portraitKey: "e_crossbow", weaponCursor: "crossbow",
+    equip: { weapon: "wpn_imp_crossbow", armor: "arm_imp_cloth", relic: "rel_imp_insignia" },
+    hp: 156, atk: 62, mag: 16, def: 15, move: 4, basicRange: [2, 5], skills: SKILLS.e_crossbow,
+    stats: { vit: 12, str: 12, dex: 17, agi: 15, end: 12, int: 10, wil: 11, luk: 13 },
+  },
+  longbow_sniper: {
+    armor: "cloth", traits: ["eagle_eye", "wind_step"], isArcher: true,
+    spriteKey: "enemy_archer", portraitKey: "e_sniper", weaponCursor: "bow",
+    equip: { weapon: "wpn_imp_longbow", armor: "arm_imp_cloth", relic: "rel_hawk_lens" },
+    hp: 152, atk: 65, mag: 14, def: 14, move: 4, basicRange: [3, 6], skills: SKILLS.e_sniper,
+    stats: { vit: 11, str: 12, dex: 19, agi: 17, end: 12, int: 10, wil: 11, luk: 15 },
+  },
+  imperial_hexer: {
+    armor: "robe", traits: ["dark_chant"], isMage: true, isHexer: true,
+    spriteKey: "e_mage", portraitKey: "e_hexer", weaponCursor: "staff_ice",
+    equip: { weapon: "wpn_imp_hex_staff", armor: "arm_imp_robe", relic: "rel_imp_insignia" },
+    hp: 162, atk: 34, mag: 68, def: 15, move: 4, basicRange: [2, 4], skills: SKILLS.e_hexer,
+    stats: { vit: 11, str: 8, dex: 13, agi: 13, end: 11, int: 18, wil: 17, luk: 12 },
+  },
+  siege_sapper: {
+    armor: "plate", traits: ["sapper_might", "phalanx_drill"], isShield: false,
+    spriteKey: "e_sapper", portraitKey: "e_sapper", weaponCursor: "siege",
+    equip: { weapon: "wpn_imp_warhammer", armor: "arm_imp_plate", relic: "rel_imp_insignia" },
+    hp: 235, atk: 68, mag: 12, def: 28, move: 4, basicRange: [2, 2], skills: SKILLS.e_sapper,
+    stats: { vit: 19, str: 19, dex: 12, agi: 9, end: 19, int: 8, wil: 13, luk: 10 },
+  },
+  battle_mage: {
+    armor: "robe", traits: ["ember_mastery"], isMage: true,
+    spriteKey: "e_mage", portraitKey: "e_pyro", weaponCursor: "staff_fire",
+    equip: { weapon: "wpn_imp_pyro_staff", armor: "arm_imp_robe", relic: "rel_crimson_core" },
+    hp: 164, atk: 34, mag: 70, def: 14, move: 4, basicRange: [2, 4], skills: SKILLS.e_pyro,
+    stats: { vit: 11, str: 8, dex: 14, agi: 13, end: 11, int: 19, wil: 15, luk: 13 },
+  },
+  shadow_scout: {
+    armor: "cloth", traits: ["shadow_step"],
+    spriteKey: "e_scout", portraitKey: "e_scout", weaponCursor: "dagger",
+    equip: { weapon: "wpn_imp_twin_blade", armor: "arm_imp_cloth", relic: "rel_night_veil" },
+    hp: 164, atk: 66, mag: 14, def: 15, move: 5, basicRange: [2, 2], skills: SKILLS.e_scout,
+    stats: { vit: 12, str: 14, dex: 17, agi: 19, end: 13, int: 10, wil: 11, luk: 16 },
+  },
+  battalion_captain: {
+    armor: "plate", traits: ["commander_presence", "steadfast"], commandTier: 1, isCommander: true,
+    spriteKey: "e_captain", portraitKey: "e_captain", weaponCursor: "sword",
+    equip: { weapon: "wpn_captain_greatsword", armor: "arm_imp_plate", relic: "rel_commander_seal" },
+    hp: 340, atk: 74, mag: 26, def: 32, move: 4, basicRange: [2, 2], skills: SKILLS.e_captain,
+    stats: { vit: 20, str: 18, dex: 15, agi: 13, end: 19, int: 13, wil: 18, luk: 13 },
+  },
+  overlord: {
+    armor: "plate", traits: ["iron_will", "dread_aura", "commander_presence"], commandTier: 1, isCommander: true, isBoss: true,
+    spriteKey: "boss", portraitKey: "boss", weaponCursor: "sword",
+    equip: { weapon: "wpn_overlord_blade", armor: "arm_overlord_plate", relic: "rel_blackstar_heart" },
+    hp: 840, atk: 90, mag: 58, def: 34, move: 4, basicRange: [2, 2], skills: SKILLS.boss,
+    stats: { vit: 24, str: 22, dex: 17, agi: 14, end: 23, int: 16, wil: 22, luk: 15 },
+  },
+};
+
+function _buildUnitRecord(cfg) {
+  const CLASS_DEFS_REF = _UNITS_STATS.CLASS_DEFS || {};
+  const computeCaps = _UNITS_STATS.computeUnitResourceCaps;
+  const cls = CLASS_DEFS_REF[cfg.classKey] || { label: cfg.classLabelKo || "" };
+  const sq = cfg.squadId ? SQUAD_DEFS.find((s) => s.id === cfg.squadId) : null;
+  const bat = cfg.battalionId
+    ? BATTALION_DEFS.find((b) => b.id === cfg.battalionId)
+    : (sq ? BATTALION_DEFS.find((b) => b.id === sq.battalionId) : null);
+
+  const u = {
+    placed: cfg.team === "ally" ? false : true,
+    ct: cfg.team === "ally" ? (cfg.initCt ?? 48) : (cfg.initCt ?? 24),
+    sp: cfg.sp ?? (cfg.team === "ally" ? 45 : 30),
+    maxSp: 100,
+    condBase: cfg.condBase ?? 72,
+    moved: false,
+    acted: false,
+    overwatchBonus: false,
+    overwatchPower: 0,
+    deathCount: 0,
+    respawnTurnsLeft: 0,
+    retired: false,
+    moveAnchor: null,
+    turnMvSpent: 0,
+    turnApSpent: 0,
+    usedSkillsThisTurn: [],
+    actionsTakenThisTurn: 0,
+    slowTurns: 0,
+    atkBuffTurns: 0,
+    armorBreakTurns: 0,
+    guardTurns: 0,
+    weakenTurns: 0,
+    brokenTurns: 0,
+    illusionTurns: 0,
+    fervorTurns: 0,
+    calmTurns: 0,
+    gloomTurns: 0,
+    fearTurns: 0,
+    regenTurns: 0,
+    burnTurns: 0,
+    battalionId: bat ? bat.id : null,
+    battalionNameKo: bat ? bat.name : null,
+    squadId: sq ? sq.id : null,
+    squadNameKo: sq ? sq.name : null,
+    commandTier: cfg.commandTier ?? (cfg.team === "enemy" ? 2 : 0),
+    classLabelKo: cfg.classLabelKo || cls.label,
+    ...cfg,
+    maxHp: cfg.maxHp ?? cfg.hp,
+  };
+
+  const caps = computeCaps ? computeCaps(u) : { maxMv: 40, maxAp: 100, maxSp: 100 };
+  u.maxMv = caps.maxMv;
+  u.maxAp = caps.maxAp;
+  u.mv = Math.round(caps.maxMv * 0.55);
+  u.ap = Math.round(caps.maxAp * 0.40);
+  return u;
+}
+
+function createEnemyUnitFromClass(id, squadId, name, classKey, gx, gy, overrides = {}, difficulty = "standard") {
   const isHard = difficulty === "tactical";
   const hpMult = isHard ? 1.18 : 1.0;
   const atkMult = isHard ? 1.10 : 1.0;
-
   const CLASS_DEFS_REF = _UNITS_STATS.CLASS_DEFS || {};
+  const sq = SQUAD_DEFS.find((s) => s.id === squadId) || SQUAD_DEFS[0];
+  const tpl = ENEMY_CLASS_TEMPLATES[classKey] || ENEMY_CLASS_TEMPLATES.imperial_lancer;
+  const hpScale = overrides.hpScale ?? 1.0;
+  const atkScale = overrides.atkScale ?? 1.0;
+  const finalName = name || CLASS_DEFS_REF[classKey]?.label || classKey;
+  return _buildUnitRecord({
+    ...tpl,
+    id,
+    squadId: sq.id,
+    battalionId: sq.battalionId,
+    name: finalName,
+    role: `${sq.name} · ${CLASS_DEFS_REF[classKey]?.label || classKey}`,
+    team: "enemy",
+    classKey,
+    gx,
+    gy,
+    facing: overrides.facing || "SW",
+    hp: Math.round(tpl.hp * hpScale * hpMult),
+    atk: Math.round(tpl.atk * atkScale * atkMult),
+    mag: Math.round(tpl.mag * atkScale * (tpl.isMage || tpl.isBoss ? atkMult : 1.0)),
+    traits: [...(overrides.traits || tpl.traits || [])],
+    stats: { ...tpl.stats, ...(overrides.stats || {}) },
+    equip: { ...tpl.equip, ...(overrides.equip || {}) },
+    ...overrides,
+  });
+}
+
+// ---- Initial State Factory (9 Heroes + 46 Enemies + 4 Battalions + 11 Squads + 20 Destructibles) ----
+function createInitialState(difficulty = "standard", zonePreset = "south") {
   const PARTY_ITEMS_REF = _UNITS_STATS.PARTY_ITEMS || [];
-  const computeCaps = _UNITS_STATS.computeUnitResourceCaps;
   const buildZone = _UNITS_MAP.buildZonePreset;
   const makeObs = _UNITS_MAP.createInitialObstacles;
 
-  const battalionById = {};
-  for (const b of BATTALION_DEFS) battalionById[b.id] = b;
-  const squadById = {};
-  for (const s of SQUAD_DEFS) squadById[s.id] = s;
-
-  const mk = (cfg) => {
-    const cls = CLASS_DEFS_REF[cfg.classKey] || { label: cfg.classLabelKo || "" };
-    const sq = cfg.squadId ? squadById[cfg.squadId] : null;
-    const bat = cfg.battalionId ? battalionById[cfg.battalionId] : (sq ? battalionById[sq.battalionId] : null);
-
-    const u = {
-      placed: cfg.team === "ally" ? false : true,
-      ct: cfg.team === "ally" ? (cfg.initCt ?? 48) : (cfg.initCt ?? 24),
-      sp: cfg.sp ?? (cfg.team === "ally" ? 45 : 30),
-      maxSp: 100,
-      condBase: cfg.condBase ?? 72,
-      moved: false,
-      acted: false,
-      overwatchBonus: false,
-      overwatchPower: 0,
-      deathCount: 0,
-      respawnTurnsLeft: 0,
-      retired: false,
-      moveAnchor: null,
-      turnMvSpent: 0,
-      turnApSpent: 0,
-      usedSkillsThisTurn: [],
-      actionsTakenThisTurn: 0,
-      slowTurns: 0,
-      atkBuffTurns: 0,
-      armorBreakTurns: 0,
-      guardTurns: 0,
-      weakenTurns: 0,
-      brokenTurns: 0,
-      illusionTurns: 0,
-      fervorTurns: 0,
-      calmTurns: 0,
-      gloomTurns: 0,
-      fearTurns: 0,
-      regenTurns: 0,
-      burnTurns: 0,
-      battalionId: bat ? bat.id : null,
-      battalionNameKo: bat ? bat.name : null,
-      squadId: sq ? sq.id : null,
-      squadNameKo: sq ? sq.name : null,
-      commandTier: cfg.commandTier ?? (cfg.team === "enemy" ? 2 : 0),
-      classLabelKo: cfg.classLabelKo || cls.label,
-      ...cfg,
-      maxHp: cfg.hp,
-    };
-
-    const caps = computeCaps ? computeCaps(u) : { maxMv: 40, maxAp: 100, maxSp: 100 };
-    u.maxMv = caps.maxMv;
-    u.maxAp = caps.maxAp;
-    u.mv = Math.round(caps.maxMv * 0.55);
-    u.ap = Math.round(caps.maxAp * 0.40);
-    return u;
-  };
+  const mk = (cfg) => _buildUnitRecord(cfg);
 
   const battalions = {};
   for (const b of BATTALION_DEFS) {
@@ -3674,110 +4140,8 @@ function createInitialState(difficulty = "standard", zonePreset = "south") {
   const items = {};
   for (const it of PARTY_ITEMS_REF) items[it.id] = it.initQty;
 
-  const mkEnemy = (id, squadId, name, classKey, gx, gy, overrides = {}) => {
-    const sq = squadById[squadId];
-    const templates = {
-      heavy_guard: {
-        armor: "plate", traits: ["phalanx_drill"], isShield: true,
-        spriteKey: "soldier", portraitKey: "e_shield", weaponCursor: "mace",
-        equip: { weapon: "wpn_imp_tower_mace", armor: "arm_imp_plate", relic: "rel_imp_insignia" },
-        hp: 225, atk: 58, mag: 12, def: 30, move: 4, basicRange: [2, 2], skills: SKILLS.e_shield,
-        stats: { vit: 18, str: 16, dex: 11, agi: 9, end: 18, int: 8, wil: 14, luk: 9 },
-      },
-      imperial_lancer: {
-        armor: "leather", traits: ["spear_mastery"], isSpear: true,
-        spriteKey: "soldier", portraitKey: "e_lancer", weaponCursor: "spear",
-        equip: { weapon: "wpn_imp_halberd", armor: "arm_imp_leather", relic: "rel_imp_insignia" },
-        hp: 198, atk: 63, mag: 12, def: 20, move: 4, basicRange: [2, 3], skills: SKILLS.e_spear,
-        stats: { vit: 15, str: 15, dex: 14, agi: 14, end: 15, int: 9, wil: 11, luk: 11 },
-      },
-      assault_sword: {
-        armor: "leather", traits: ["bloodlust"],
-        spriteKey: "soldier", portraitKey: "e_sword", weaponCursor: "sword",
-        equip: { weapon: "wpn_imp_broadsword", armor: "arm_imp_leather", relic: "rel_imp_insignia" },
-        hp: 186, atk: 65, mag: 12, def: 18, move: 5, basicRange: [2, 2], skills: SKILLS.e_sword,
-        stats: { vit: 14, str: 16, dex: 15, agi: 17, end: 14, int: 9, wil: 10, luk: 13 },
-      },
-      crossbow: {
-        armor: "cloth", traits: ["eagle_eye"], isArcher: true,
-        spriteKey: "enemy_archer", portraitKey: "e_crossbow", weaponCursor: "crossbow",
-        equip: { weapon: "wpn_imp_crossbow", armor: "arm_imp_cloth", relic: "rel_imp_insignia" },
-        hp: 156, atk: 62, mag: 16, def: 15, move: 4, basicRange: [2, 5], skills: SKILLS.e_crossbow,
-        stats: { vit: 12, str: 12, dex: 17, agi: 15, end: 12, int: 10, wil: 11, luk: 13 },
-      },
-      longbow_sniper: {
-        armor: "cloth", traits: ["eagle_eye", "wind_step"], isArcher: true,
-        spriteKey: "enemy_archer", portraitKey: "e_sniper", weaponCursor: "bow",
-        equip: { weapon: "wpn_imp_longbow", armor: "arm_imp_cloth", relic: "rel_hawk_lens" },
-        hp: 152, atk: 65, mag: 14, def: 14, move: 4, basicRange: [3, 6], skills: SKILLS.e_sniper,
-        stats: { vit: 11, str: 12, dex: 19, agi: 17, end: 12, int: 10, wil: 11, luk: 15 },
-      },
-      imperial_hexer: {
-        armor: "robe", traits: ["dark_chant"], isMage: true, isHexer: true,
-        spriteKey: "e_mage", portraitKey: "e_hexer", weaponCursor: "staff_ice",
-        equip: { weapon: "wpn_imp_hex_staff", armor: "arm_imp_robe", relic: "rel_imp_insignia" },
-        hp: 162, atk: 34, mag: 68, def: 15, move: 4, basicRange: [2, 4], skills: SKILLS.e_hexer,
-        stats: { vit: 11, str: 8, dex: 13, agi: 13, end: 11, int: 18, wil: 17, luk: 12 },
-      },
-      siege_sapper: {
-        armor: "plate", traits: ["sapper_might", "phalanx_drill"], isShield: false,
-        spriteKey: "e_sapper", portraitKey: "e_sapper", weaponCursor: "siege",
-        equip: { weapon: "wpn_imp_warhammer", armor: "arm_imp_plate", relic: "rel_imp_insignia" },
-        hp: 235, atk: 68, mag: 12, def: 28, move: 4, basicRange: [2, 2], skills: SKILLS.e_sapper,
-        stats: { vit: 19, str: 19, dex: 12, agi: 9, end: 19, int: 8, wil: 13, luk: 10 },
-      },
-      battle_mage: {
-        armor: "robe", traits: ["ember_mastery"], isMage: true,
-        spriteKey: "e_mage", portraitKey: "e_pyro", weaponCursor: "staff_fire",
-        equip: { weapon: "wpn_imp_pyro_staff", armor: "arm_imp_robe", relic: "rel_crimson_core" },
-        hp: 164, atk: 34, mag: 70, def: 14, move: 4, basicRange: [2, 4], skills: SKILLS.e_pyro,
-        stats: { vit: 11, str: 8, dex: 14, agi: 13, end: 11, int: 19, wil: 15, luk: 13 },
-      },
-      shadow_scout: {
-        armor: "cloth", traits: ["shadow_step"],
-        spriteKey: "e_scout", portraitKey: "e_scout", weaponCursor: "dagger",
-        equip: { weapon: "wpn_imp_twin_blade", armor: "arm_imp_cloth", relic: "rel_night_veil" },
-        hp: 164, atk: 66, mag: 14, def: 15, move: 5, basicRange: [2, 2], skills: SKILLS.e_scout,
-        stats: { vit: 12, str: 14, dex: 17, agi: 19, end: 13, int: 10, wil: 11, luk: 16 },
-      },
-      battalion_captain: {
-        armor: "plate", traits: ["commander_presence", "steadfast"], commandTier: 1, isCommander: true,
-        spriteKey: "e_captain", portraitKey: "e_captain", weaponCursor: "sword",
-        equip: { weapon: "wpn_captain_greatsword", armor: "arm_imp_plate", relic: "rel_commander_seal" },
-        hp: 340, atk: 74, mag: 26, def: 32, move: 4, basicRange: [2, 2], skills: SKILLS.e_captain,
-        stats: { vit: 20, str: 18, dex: 15, agi: 13, end: 19, int: 13, wil: 18, luk: 13 },
-      },
-      overlord: {
-        armor: "plate", traits: ["iron_will", "dread_aura", "commander_presence"], commandTier: 1, isCommander: true, isBoss: true,
-        spriteKey: "boss", portraitKey: "boss", weaponCursor: "sword",
-        equip: { weapon: "wpn_overlord_blade", armor: "arm_overlord_plate", relic: "rel_blackstar_heart" },
-        hp: 840, atk: 90, mag: 58, def: 34, move: 4, basicRange: [2, 2], skills: SKILLS.boss,
-        stats: { vit: 24, str: 22, dex: 17, agi: 14, end: 23, int: 16, wil: 22, luk: 15 },
-      },
-    };
-    const tpl = templates[classKey];
-    const hpScale = overrides.hpScale ?? 1.0;
-    const atkScale = overrides.atkScale ?? 1.0;
-    return mk({
-      ...tpl,
-      id,
-      squadId,
-      battalionId: sq.battalionId,
-      name,
-      role: `${sq.name} · ${CLASS_DEFS_REF[classKey]?.label || classKey}`,
-      team: "enemy",
-      classKey,
-      gx,
-      gy,
-      facing: overrides.facing || "SW",
-      hp: Math.round(tpl.hp * hpScale * hpMult),
-      atk: Math.round(tpl.atk * atkScale * atkMult),
-      mag: Math.round(tpl.mag * atkScale * (tpl.isMage || tpl.isBoss ? atkMult : 1.0)),
-      stats: { ...tpl.stats, ...(overrides.stats || {}) },
-      equip: { ...tpl.equip, ...(overrides.equip || {}) },
-      ...overrides,
-    });
-  };
+  const mkEnemy = (id, squadId, name, classKey, gx, gy, overrides = {}) =>
+    createEnemyUnitFromClass(id, squadId, name, classKey, gx, gy, overrides, difficulty);
 
   const units = [
     // ==================== 9 PLAYABLE HEROES ====================
@@ -3972,6 +4336,9 @@ const _UNITS_V9_EXPORTS = {
   SQUAD_DEFS,
   HERO_ROSTER_IDS,
   SKILLS,
+  SKILLS_BY_ID,
+  ENEMY_CLASS_TEMPLATES,
+  createEnemyUnitFromClass,
   DIALOGUES,
   createInitialState,
 };
@@ -6064,6 +6431,1022 @@ if (typeof window !== "undefined") {
 }
 if (typeof module !== "undefined" && module.exports) {
   module.exports = _FULL_V9_ENGINE;
+}
+
+// ===== src/engine/studio_v10.js =====
+/*
+ * 성흔의 잔영 — 흑성 대요새 공성전 (v10 Cloud Studio Engine Module: Map Editor, Character Editor & Save/Load Serialization)
+ * Pure logic module: zero DOM / Canvas dependencies.
+ * Safe for both Node.js CommonJS and browser script concatenation after combat_v9.js.
+ */
+
+const _ST_MAP = (typeof globalThis !== "undefined" && globalThis.__V9_MAP__)
+  || (typeof require === "function" ? require("./map_v9") : {});
+const _ST_STATS = (typeof globalThis !== "undefined" && globalThis.__V9_STATS__)
+  || (typeof require === "function" ? require("./stats_v9") : {});
+const _ST_UNITS = (typeof globalThis !== "undefined" && globalThis.__V9_UNITS__)
+  || (typeof require === "function" ? require("./units_v9") : {});
+
+const STUDIO_VERSION = 10;
+
+// ---- Decor Catalog for Map Editor ----
+const EDITOR_DECOR_PRESETS = {
+  watchtower_mini:  { key: "watchtower_mini",  label: "소형 망루",   scale: 2.35, yOff: 0.32 },
+  camp_tent:        { key: "camp_tent",        label: "야영 천막",   scale: 1.95, yOff: 0.32 },
+  banner_blackstar: { key: "banner_blackstar", label: "흑성 군기",   scale: 1.50, yOff: 0.22 },
+  banner_ally:      { key: "banner_ally",      label: "아군 군기",   scale: 1.55, yOff: 0.22 },
+  statue_knight:    { key: "statue_knight",    label: "기사 석상",   scale: 1.60, yOff: 0.28 },
+  supply_crates:    { key: "supply_crates",    label: "보급 상자",   scale: 1.30, yOff: 0.24 },
+  weapon_rack:      { key: "weapon_rack",      label: "무기 거치대", scale: 1.32, yOff: 0.24 },
+  obsidian_core:    { key: "obsidian_core",    label: "흑요석 핵",   scale: 1.50, yOff: 0.25, glow: "rgba(244, 63, 94, 0.36)" },
+  gate_iron:        { key: "gate_iron",        label: "철제 성문",   scale: 2.85, yOff: 0.35, shadow: false },
+};
+
+// ---- Compact Run-Length Encoding for 72x72 Elevation Grid (-1..4 -> letters 'v','a','b','c','d','e') ----
+const _ELEV_TO_SYM = { "-1": "v", "0": "a", "1": "b", "2": "c", "3": "d", "4": "e" };
+const _SYM_TO_ELEV = { v: -1, a: 0, b: 1, c: 2, d: 3, e: 4 };
+
+function encodeElevationRle(elevGrid) {
+  const G = _ST_MAP.GRID_SIZE || 72;
+  const toCh = (v) => _ELEV_TO_SYM[String(Math.max(-1, Math.min(4, v | 0)))] || "v";
+  let out = "";
+  let prev = null;
+  let run = 0;
+  for (let y = 0; y < G; y++) {
+    const row = elevGrid[y];
+    for (let x = 0; x < G; x++) {
+      const ch = toCh(row ? row[x] : -1);
+      if (ch === prev) {
+        run++;
+      } else {
+        if (prev !== null) out += run > 1 ? `${prev}${run}` : prev;
+        prev = ch;
+        run = 1;
+      }
+    }
+  }
+  if (prev !== null) out += run > 1 ? `${prev}${run}` : prev;
+  return out;
+}
+
+function decodeElevationRle(rleStr, targetGrid = null) {
+  const G = _ST_MAP.GRID_SIZE || 72;
+  const grid = targetGrid || Array.from({ length: G }, () => Array(G).fill(-1));
+  if (typeof rleStr !== "string" || rleStr.length === 0) return grid;
+
+  const flat = [];
+  let i = 0;
+  const n = rleStr.length;
+  while (i < n && flat.length < G * G) {
+    const ch = rleStr[i++];
+    const val = _SYM_TO_ELEV[ch];
+    if (val === undefined) continue;
+    let numStr = "";
+    while (i < n && rleStr[i] >= "0" && rleStr[i] <= "9") {
+      numStr += rleStr[i++];
+    }
+    const count = numStr.length > 0 ? Math.min(G * G - flat.length, parseInt(numStr, 10)) : 1;
+    for (let k = 0; k < count; k++) flat.push(val);
+  }
+  let idx = 0;
+  for (let y = 0; y < G; y++) {
+    for (let x = 0; x < G; x++) {
+      grid[y][x] = idx < flat.length ? flat[idx++] : -1;
+    }
+  }
+  return grid;
+}
+
+// ---- Map Export / Apply / Reset ----
+function exportMapData(state = null) {
+  const G = _ST_MAP.GRID_SIZE || 72;
+  const pairsFromSet = (s) => {
+    const out = [];
+    for (const k of s) {
+      const sep = k.indexOf(",");
+      if (sep > 0) out.push([Number(k.slice(0, sep)), Number(k.slice(sep + 1))]);
+    }
+    return out;
+  };
+
+  const enemies = state && Array.isArray(state.units)
+    ? state.units
+        .filter((u) => u.team === "enemy")
+        .map((e) => ({
+          id: e.id,
+          name: e.name,
+          classKey: e.classKey,
+          squadId: e.squadId || "g1_shield",
+          gx: e.gx,
+          gy: e.gy,
+          facing: e.facing || "SW",
+          maxHp: e.maxHp,
+          atk: e.atk,
+          mag: e.mag,
+          def: e.def,
+          armor: e.armor,
+          stats: e.stats ? { ...e.stats } : undefined,
+          equip: e.equip ? { ...e.equip } : undefined,
+          traits: Array.isArray(e.traits) ? [...e.traits] : undefined,
+        }))
+    : null;
+
+  const deployZone = state && state.deployZone instanceof Set
+    ? pairsFromSet(state.deployZone)
+    : null;
+
+  return {
+    version: STUDIO_VERSION,
+    gridSize: G,
+    elevRle: encodeElevationRle(_ST_MAP.ELEV),
+    stairs: pairsFromSet(_ST_MAP.STAIR_TILES),
+    arches: pairsFromSet(_ST_MAP.ARCH_TILES),
+    pillars: _ST_MAP.PILLARS.map((p) => ({ gx: p.gx, gy: p.gy, kind: p.kind || "pillar", variant: p.variant || "pillar_stone" })),
+    walls: _ST_MAP.WALL_BLOCKS.map((w) => ({ gx: w.gx, gy: w.gy, kind: w.kind || "wall", orientation: w.orientation || "ne" })),
+    braziers: _ST_MAP.BRAZIERS.map((b) => ({ gx: b.gx, gy: b.gy, variant: b.variant || "brazier_lit" })),
+    destructibles: _ST_MAP.INITIAL_DESTRUCTIBLES.map((o) => ({ id: o.id, kind: o.kind, gx: o.gx, gy: o.gy })),
+    decor: _ST_MAP.BATTLEFIELD_DECOR_V9.map((d) => ({ ...d })),
+    enemies,
+    deployZone,
+  };
+}
+
+function _replaceArrayInPlace(targetArr, items) {
+  targetArr.length = 0;
+  for (const it of items) targetArr.push(it);
+}
+
+function applyMapData(mapData, state = null, difficulty = "standard") {
+  if (!mapData || typeof mapData !== "object") return false;
+  const G = _ST_MAP.GRID_SIZE || 72;
+
+  if (typeof mapData.elevRle === "string" && mapData.elevRle.length > 0) {
+    decodeElevationRle(mapData.elevRle, _ST_MAP.ELEV);
+  } else if (Array.isArray(mapData.elev) && mapData.elev.length === G) {
+    for (let y = 0; y < G; y++) {
+      for (let x = 0; x < G; x++) {
+        const v = Number(mapData.elev[y]?.[x]);
+        _ST_MAP.ELEV[y][x] = Number.isFinite(v) ? Math.max(-1, Math.min(4, Math.round(v))) : -1;
+      }
+    }
+  }
+
+  _ST_MAP.STAIR_TILES.clear();
+  for (const item of (mapData.stairs || [])) {
+    const [gx, gy] = Array.isArray(item) ? item : String(item).split(",").map(Number);
+    if (_ST_MAP.inBounds(gx, gy) && _ST_MAP.ELEV[gy][gx] >= 0) _ST_MAP.STAIR_TILES.add(`${gx},${gy}`);
+  }
+
+  _ST_MAP.ARCH_TILES.clear();
+  for (const item of (mapData.arches || [])) {
+    const [gx, gy] = Array.isArray(item) ? item : String(item).split(",").map(Number);
+    if (_ST_MAP.inBounds(gx, gy) && _ST_MAP.ELEV[gy][gx] >= 0) _ST_MAP.ARCH_TILES.add(`${gx},${gy}`);
+  }
+
+  _replaceArrayInPlace(
+    _ST_MAP.PILLARS,
+    (mapData.pillars || [])
+      .filter((p) => p && _ST_MAP.inBounds(p.gx, p.gy) && _ST_MAP.ELEV[p.gy][p.gx] >= 0)
+      .map((p) => ({ gx: p.gx | 0, gy: p.gy | 0, kind: p.kind || "pillar", variant: p.variant || "pillar_stone" }))
+  );
+
+  _replaceArrayInPlace(
+    _ST_MAP.WALL_BLOCKS,
+    (mapData.walls || [])
+      .filter((w) => w && _ST_MAP.inBounds(w.gx, w.gy) && _ST_MAP.ELEV[w.gy][w.gx] >= 0)
+      .map((w) => ({ gx: w.gx | 0, gy: w.gy | 0, kind: w.kind || "wall", orientation: w.orientation || "ne" }))
+  );
+
+  _replaceArrayInPlace(
+    _ST_MAP.BRAZIERS,
+    (mapData.braziers || [])
+      .filter((b) => b && _ST_MAP.inBounds(b.gx, b.gy) && _ST_MAP.ELEV[b.gy][b.gx] >= 0)
+      .map((b) => ({ gx: b.gx | 0, gy: b.gy | 0, variant: b.variant || "brazier_lit" }))
+  );
+
+  _replaceArrayInPlace(
+    _ST_MAP.INITIAL_DESTRUCTIBLES,
+    (mapData.destructibles || [])
+      .filter((o) => o && _ST_MAP.inBounds(o.gx, o.gy) && _ST_MAP.ELEV[o.gy][o.gx] >= 0)
+      .map((o, i) => ({
+        id: o.id || `obs_custom_${i}_${o.gx}_${o.gy}`,
+        kind: _ST_MAP.DESTRUCTIBLE_KIND_DEFS[o.kind] ? o.kind : "wood_fence",
+        gx: o.gx | 0,
+        gy: o.gy | 0,
+      }))
+  );
+
+  _replaceArrayInPlace(
+    _ST_MAP.BATTLEFIELD_DECOR_V9,
+    (mapData.decor || [])
+      .filter((d) => d && typeof d.key === "string" && Number.isFinite(d.gx) && Number.isFinite(d.gy))
+      .map((d) => ({ ...d }))
+  );
+
+  if (typeof _ST_MAP.rebuildMapSpatialGrids === "function") {
+    _ST_MAP.rebuildMapSpatialGrids();
+  }
+
+  if (state) {
+    state.obstacles = _ST_MAP.createInitialObstacles();
+    if (Array.isArray(mapData.deployZone) && mapData.deployZone.length > 0) {
+      const nextZone = new Set();
+      for (const item of mapData.deployZone) {
+        const [gx, gy] = Array.isArray(item) ? item : String(item).split(",").map(Number);
+        if (_ST_MAP.inBounds(gx, gy) && !_ST_MAP.isVoidTile(gx, gy) && !_ST_MAP.isSolidMapTile(gx, gy)) {
+          nextZone.add(`${gx},${gy}`);
+        }
+      }
+      if (nextZone.size > 0) state.deployZone = nextZone;
+    } else if (state.deployZone instanceof Set) {
+      for (const k of [...state.deployZone]) {
+        const [gx, gy] = k.split(",").map(Number);
+        if (_ST_MAP.isVoidTile(gx, gy) || _ST_MAP.isSolidMapTile(gx, gy)) state.deployZone.delete(k);
+      }
+    }
+
+    if (Array.isArray(mapData.enemies)) {
+      const allies = (state.units || []).filter((u) => u.team === "ally");
+      const newEnemies = [];
+      for (let i = 0; i < mapData.enemies.length; i++) {
+        const ed = mapData.enemies[i];
+        if (!ed || !_ST_MAP.inBounds(ed.gx, ed.gy) || _ST_MAP.isVoidTile(ed.gx, ed.gy) || _ST_MAP.isSolidMapTile(ed.gx, ed.gy)) continue;
+        const unit = _ST_UNITS.createEnemyUnitFromClass(
+          ed.id || `custom_e_${i}_${ed.gx}_${ed.gy}`,
+          ed.squadId || "g1_shield",
+          ed.name || null,
+          ed.classKey || "imperial_lancer",
+          ed.gx | 0,
+          ed.gy | 0,
+          {
+            facing: ed.facing || "SW",
+            ...(ed.armor ? { armor: ed.armor } : {}),
+            ...(ed.stats ? { stats: ed.stats } : {}),
+            ...(ed.equip ? { equip: ed.equip } : {}),
+            ...(Array.isArray(ed.traits) ? { traits: ed.traits } : {}),
+          },
+          state.difficulty || difficulty
+        );
+        if (Number.isFinite(ed.maxHp) && ed.maxHp >= 50) {
+          unit.maxHp = Math.round(ed.maxHp);
+          unit.hp = unit.maxHp;
+        }
+        if (Number.isFinite(ed.atk) && ed.atk >= 1) unit.atk = Math.round(ed.atk);
+        if (Number.isFinite(ed.mag) && ed.mag >= 1) unit.mag = Math.round(ed.mag);
+        if (Number.isFinite(ed.def) && ed.def >= 1) unit.def = Math.round(ed.def);
+        newEnemies.push(unit);
+      }
+      state.units = [...allies, ...newEnemies];
+    }
+
+    // Ensure any placed ally doesn't stand on void/solid/obstacle
+    for (const u of (state.units || [])) {
+      if (u.team === "ally" && u.placed) {
+        if (_ST_MAP.isVoidTile(u.gx, u.gy) || _ST_MAP.isSolidMapTile(u.gx, u.gy) || _ST_MAP.isObstacleBlocking(state, u.gx, u.gy)) {
+          u.placed = false;
+          u.gx = -1;
+          u.gy = -1;
+        }
+      }
+    }
+  }
+
+  return true;
+}
+
+function resetDefaultMapData(state = null, difficulty = "standard") {
+  const snap = _ST_MAP.DEFAULT_MAP_SNAPSHOT;
+  if (!snap) return false;
+  const fresh = state ? _ST_UNITS.createInitialState(state.difficulty || difficulty, "south") : null;
+  applyMapData({
+    version: STUDIO_VERSION,
+    gridSize: _ST_MAP.GRID_SIZE,
+    elev: snap.elev,
+    stairs: snap.stairs,
+    arches: snap.arches,
+    pillars: snap.pillars,
+    walls: snap.walls,
+    braziers: snap.braziers,
+    destructibles: snap.destructibles,
+    decor: snap.decor,
+    enemies: fresh ? fresh.units.filter((u) => u.team === "enemy") : null,
+    deployZone: fresh ? [...fresh.deployZone] : null,
+  }, state, difficulty);
+  if (state) state.zonePreset = "south";
+  return true;
+}
+
+// ---- Map Editor Direct Tile Mutation Helpers ----
+function _removeEntitiesAtTile(gx, gy, state = null, keepFloorFeatures = false) {
+  let removed = false;
+  const filterOut = (arr) => {
+    const before = arr.length;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (Math.round(arr[i].gx) === gx && Math.round(arr[i].gy) === gy) arr.splice(i, 1);
+    }
+    if (arr.length !== before) removed = true;
+  };
+
+  filterOut(_ST_MAP.PILLARS);
+  filterOut(_ST_MAP.WALL_BLOCKS);
+  filterOut(_ST_MAP.BRAZIERS);
+  filterOut(_ST_MAP.INITIAL_DESTRUCTIBLES);
+  filterOut(_ST_MAP.BATTLEFIELD_DECOR_V9);
+
+  if (!keepFloorFeatures) {
+    const key = `${gx},${gy}`;
+    if (_ST_MAP.STAIR_TILES.delete(key)) removed = true;
+    if (_ST_MAP.ARCH_TILES.delete(key)) removed = true;
+  }
+
+  if (state) {
+    if (Array.isArray(state.obstacles)) {
+      const before = state.obstacles.length;
+      state.obstacles = state.obstacles.filter((o) => !(o.gx === gx && o.gy === gy));
+      if (state.obstacles.length !== before) removed = true;
+    }
+    if (Array.isArray(state.units)) {
+      const before = state.units.length;
+      for (let i = state.units.length - 1; i >= 0; i--) {
+        const u = state.units[i];
+        if (u.gx === gx && u.gy === gy) {
+          if (u.team === "enemy") {
+            state.units.splice(i, 1);
+            removed = true;
+          } else if (u.team === "ally" && u.placed) {
+            u.placed = false;
+            u.gx = -1;
+            u.gy = -1;
+            removed = true;
+          }
+        }
+      }
+      if (state.units.length !== before) removed = true;
+    }
+  }
+  return removed;
+}
+
+function editMapElevation(gx, gy, elevVal, state = null) {
+  if (!_ST_MAP.inBounds(gx, gy)) return false;
+  const clamped = Math.max(-1, Math.min(4, Math.round(elevVal)));
+  const prev = _ST_MAP.ELEV[gy][gx];
+  if (prev === clamped) return false;
+  _ST_MAP.ELEV[gy][gx] = clamped;
+  if (clamped < 0) {
+    _removeEntitiesAtTile(gx, gy, state, false);
+    if (state && state.deployZone instanceof Set) state.deployZone.delete(`${gx},${gy}`);
+  } else {
+    // Sync decor elevation on this tile if any
+    for (const d of _ST_MAP.BATTLEFIELD_DECOR_V9) {
+      if (Math.round(d.gx) === gx && Math.round(d.gy) === gy) d.elev = clamped;
+    }
+  }
+  _ST_MAP.rebuildMapSpatialGrids();
+  return true;
+}
+
+function editMapToggleStair(gx, gy) {
+  if (!_ST_MAP.inBounds(gx, gy) || _ST_MAP.ELEV[gy][gx] < 0) return false;
+  const k = `${gx},${gy}`;
+  if (_ST_MAP.STAIR_TILES.has(k)) _ST_MAP.STAIR_TILES.delete(k);
+  else _ST_MAP.STAIR_TILES.add(k);
+  return true;
+}
+
+function editMapToggleArch(gx, gy) {
+  if (!_ST_MAP.inBounds(gx, gy) || _ST_MAP.ELEV[gy][gx] < 0) return false;
+  const k = `${gx},${gy}`;
+  if (_ST_MAP.ARCH_TILES.has(k)) _ST_MAP.ARCH_TILES.delete(k);
+  else _ST_MAP.ARCH_TILES.add(k);
+  return true;
+}
+
+function editMapPlaceWall(gx, gy, kind = "wall", orientation = "ne", state = null) {
+  if (!_ST_MAP.inBounds(gx, gy) || _ST_MAP.ELEV[gy][gx] < 0) return false;
+  _removeEntitiesAtTile(gx, gy, state, true);
+  if (state && state.deployZone instanceof Set) state.deployZone.delete(`${gx},${gy}`);
+  _ST_MAP.WALL_BLOCKS.push({
+    gx,
+    gy,
+    kind: kind === "gate_arch" ? "gate_arch" : "wall",
+    orientation: orientation === "nw" ? "nw" : "ne",
+  });
+  _ST_MAP.rebuildMapSpatialGrids();
+  return true;
+}
+
+function editMapPlacePillar(gx, gy, variant = "pillar_stone", state = null) {
+  if (!_ST_MAP.inBounds(gx, gy) || _ST_MAP.ELEV[gy][gx] < 0) return false;
+  _removeEntitiesAtTile(gx, gy, state, true);
+  if (state && state.deployZone instanceof Set) state.deployZone.delete(`${gx},${gy}`);
+  _ST_MAP.PILLARS.push({ gx, gy, kind: "pillar", variant });
+  _ST_MAP.rebuildMapSpatialGrids();
+  return true;
+}
+
+function editMapPlaceDestructible(gx, gy, kind = "wood_fence", state = null) {
+  if (!_ST_MAP.inBounds(gx, gy) || _ST_MAP.ELEV[gy][gx] < 0) return false;
+  const def = _ST_MAP.DESTRUCTIBLE_KIND_DEFS[kind] || _ST_MAP.DESTRUCTIBLE_KIND_DEFS.wood_fence;
+  _removeEntitiesAtTile(gx, gy, state, true);
+  if (state && state.deployZone instanceof Set) state.deployZone.delete(`${gx},${gy}`);
+  const id = `obs_ed_${Date.now().toString(36)}_${gx}_${gy}`;
+  _ST_MAP.INITIAL_DESTRUCTIBLES.push({ id, kind: def.kind, gx, gy });
+  if (state) {
+    state.obstacles = state.obstacles || [];
+    state.obstacles.push({
+      id,
+      kind: def.kind,
+      name: def.name,
+      propKey: def.propKey,
+      gx,
+      gy,
+      hp: def.maxHp,
+      maxHp: def.maxHp,
+      def: def.def,
+      destroyed: false,
+    });
+  }
+  _ST_MAP.rebuildMapSpatialGrids();
+  return true;
+}
+
+function editMapPlaceProp(gx, gy, propKey) {
+  if (!_ST_MAP.inBounds(gx, gy) || _ST_MAP.ELEV[gy][gx] < 0) return false;
+  if (propKey === "brazier_lit" || propKey === "brazier_blue") {
+    for (let i = _ST_MAP.BRAZIERS.length - 1; i >= 0; i--) {
+      if (_ST_MAP.BRAZIERS[i].gx === gx && _ST_MAP.BRAZIERS[i].gy === gy) _ST_MAP.BRAZIERS.splice(i, 1);
+    }
+    _ST_MAP.BRAZIERS.push({ gx, gy, variant: propKey });
+    return true;
+  }
+  const preset = EDITOR_DECOR_PRESETS[propKey];
+  if (!preset) return false;
+  for (let i = _ST_MAP.BATTLEFIELD_DECOR_V9.length - 1; i >= 0; i--) {
+    const d = _ST_MAP.BATTLEFIELD_DECOR_V9[i];
+    if (Math.round(d.gx) === gx && Math.round(d.gy) === gy) _ST_MAP.BATTLEFIELD_DECOR_V9.splice(i, 1);
+  }
+  _ST_MAP.BATTLEFIELD_DECOR_V9.push({
+    key: preset.key,
+    gx,
+    gy,
+    elev: _ST_MAP.ELEV[gy][gx],
+    scale: preset.scale,
+    yOff: preset.yOff,
+    ...(preset.glow ? { glow: preset.glow } : {}),
+    ...(preset.shadow === false ? { shadow: false } : {}),
+  });
+  return true;
+}
+
+function editMapPlaceEnemy(gx, gy, classKey, squadId = "g1_shield", state = null, customName = null) {
+  if (!state || !_ST_MAP.inBounds(gx, gy) || _ST_MAP.ELEV[gy][gx] < 0) return null;
+  if (_ST_MAP.isSolidMapTile(gx, gy) || _ST_MAP.isObstacleBlocking(state, gx, gy)) {
+    _removeEntitiesAtTile(gx, gy, state, true);
+    _ST_MAP.rebuildMapSpatialGrids();
+  }
+  // Remove any existing enemy on same tile
+  state.units = (state.units || []).filter((u) => !(u.team === "enemy" && u.gx === gx && u.gy === gy));
+  if (state.units.filter((u) => u.team === "enemy").length >= 115) return null; // Stay within Firestore 120-enemy rule cap!
+
+  const id = `ed_e_${classKey}_${gx}_${gy}_${(Date.now() % 10000).toString(36)}`;
+  const unit = _ST_UNITS.createEnemyUnitFromClass(
+    id,
+    squadId || "g1_shield",
+    customName,
+    classKey,
+    gx,
+    gy,
+    {},
+    state.difficulty || "standard"
+  );
+  state.units.push(unit);
+  return unit;
+}
+
+function editMapEraseTile(gx, gy, state = null) {
+  if (!_ST_MAP.inBounds(gx, gy)) return false;
+  const changed = _removeEntitiesAtTile(gx, gy, state, false);
+  if (changed) _ST_MAP.rebuildMapSpatialGrids();
+  return changed;
+}
+
+function computeMapSummaryStats(state = null) {
+  let startPos = { gx: 35, gy: 66 };
+  if (state && state.deployZone instanceof Set && state.deployZone.size > 0) {
+    const first = [...state.deployZone][0];
+    const [gx, gy] = first.split(",").map(Number);
+    if (_ST_MAP.inBounds(gx, gy) && !_ST_MAP.isVoidTile(gx, gy) && !_ST_MAP.isSolidMapTile(gx, gy)) {
+      startPos = { gx, gy };
+    }
+  } else if (_ST_MAP.isVoidTile(startPos.gx, startPos.gy) || _ST_MAP.isSolidMapTile(startPos.gx, startPos.gy)) {
+    outer: for (let y = _ST_MAP.GRID_SIZE - 1; y >= 0; y--) {
+      for (let x = 0; x < _ST_MAP.GRID_SIZE; x++) {
+        if (!_ST_MAP.isVoidTile(x, y) && !_ST_MAP.isSolidMapTile(x, y)) {
+          startPos = { gx: x, gy: y };
+          break outer;
+        }
+      }
+    }
+  }
+
+  const enemyTargets = state && Array.isArray(state.units)
+    ? state.units
+        .filter((u) => u.team === "enemy" && u.hp > 0 && u.placed !== false)
+        .map((e) => ({ label: e.name, gx: e.gx, gy: e.gy }))
+    : [];
+
+  const conn = _ST_MAP.verifyMapConnectivity(enemyTargets.length > 0 ? enemyTargets : null, startPos);
+  return {
+    playableTiles: conn.playableCount,
+    enemyCount: enemyTargets.length,
+    obstacleCount: _ST_MAP.INITIAL_DESTRUCTIBLES.length,
+    wallCount: _ST_MAP.WALL_BLOCKS.length + _ST_MAP.PILLARS.length,
+    connectivity: conn,
+  };
+}
+
+// ---- Character Stat, Armor, Equipment & Trait Editor ----
+function applyUnitEdit(unit, patch, state = null) {
+  if (!unit || !patch || typeof patch !== "object") return false;
+  const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+  const ARMOR_DEFS = _ST_STATS.ARMOR_DEFS || {};
+  const EQUIP_DEFS = _ST_STATS.EQUIP_DEFS || {};
+  const TRAIT_DEFS = _ST_STATS.TRAIT_DEFS || {};
+
+  if (typeof patch.name === "string" && patch.name.trim().length > 0) {
+    unit.name = patch.name.trim().slice(0, 24);
+  }
+
+  if (patch.stats && typeof patch.stats === "object") {
+    unit.stats = { ..._ST_STATS.normalizeUnitStats(unit) };
+    for (const k of ["vit", "str", "dex", "agi", "end", "int", "wil", "luk"]) {
+      if (Number.isFinite(Number(patch.stats[k]))) {
+        unit.stats[k] = clampN(Number(patch.stats[k]), 1, 40);
+      }
+    }
+  }
+
+  if (Number.isFinite(Number(patch.maxHp))) {
+    const prevMax = Math.max(1, unit.maxHp || unit.hp || 100);
+    const ratio = unit.hp > 0 ? Math.min(1, unit.hp / prevMax) : 0;
+    unit.maxHp = clampN(Number(patch.maxHp), 50, 3000);
+    if (unit.hp > 0) {
+      unit.hp = Math.max(1, Math.min(unit.maxHp, Math.round(unit.maxHp * ratio)));
+    }
+  }
+  if (Number.isFinite(Number(patch.atk))) unit.atk = clampN(Number(patch.atk), 5, 250);
+  if (Number.isFinite(Number(patch.mag))) unit.mag = clampN(Number(patch.mag), 5, 250);
+  if (Number.isFinite(Number(patch.def))) unit.def = clampN(Number(patch.def), 1, 150);
+
+  if (typeof patch.armor === "string" && ARMOR_DEFS[patch.armor]) {
+    unit.armor = patch.armor;
+    if (unit.team === "ally") {
+      const clsLabel = unit.classLabelKo || (_ST_STATS.CLASS_DEFS?.[unit.classKey]?.label) || "";
+      if (clsLabel) unit.role = `${clsLabel} · ${ARMOR_DEFS[patch.armor].label}`;
+    }
+  }
+
+  if (patch.equip && typeof patch.equip === "object") {
+    unit.equip = { ...(unit.equip || {}) };
+    for (const slot of ["weapon", "armor", "relic"]) {
+      if (slot in patch.equip) {
+        const val = patch.equip[slot];
+        if (!val) {
+          unit.equip[slot] = null;
+        } else if (EQUIP_DEFS[val] && EQUIP_DEFS[val].slot === slot) {
+          unit.equip[slot] = val;
+        }
+      }
+    }
+    const wpn = unit.equip.weapon ? EQUIP_DEFS[unit.equip.weapon] : null;
+    if (wpn && wpn.weaponCursor) unit.weaponCursor = wpn.weaponCursor;
+  }
+
+  if (Array.isArray(patch.traits)) {
+    unit.traits = [...new Set(patch.traits.filter((t) => Boolean(TRAIT_DEFS[t])))].slice(0, 4);
+  }
+
+  // Recompute derived MV / AP caps immediately!
+  const caps = _ST_STATS.computeUnitResourceCaps(unit);
+  const mvRatio = unit.maxMv > 0 ? Math.min(1, (unit.mv ?? caps.maxMv) / unit.maxMv) : 1;
+  const apRatio = unit.maxAp > 0 ? Math.min(1, (unit.ap ?? caps.maxAp) / unit.maxAp) : 1;
+  unit.maxMv = caps.maxMv;
+  unit.maxAp = caps.maxAp;
+  unit.mv = Math.min(caps.maxMv, Math.round(caps.maxMv * mvRatio));
+  unit.ap = Math.min(caps.maxAp, Math.round(caps.maxAp * apRatio));
+  if (unit.moveAnchor) {
+    unit.moveAnchor.mvAtAnchor = Math.min(caps.maxMv, Math.max(unit.mv, unit.moveAnchor.mvAtAnchor));
+  }
+
+  return true;
+}
+
+function exportRosterOverrides(state) {
+  if (!state || !Array.isArray(state.units)) return { version: STUDIO_VERSION, units: {}, editedCount: 0 };
+  const baseState = _ST_UNITS.createInitialState(state.difficulty || "standard", "south");
+  const baseById = new Map(baseState.units.map((u) => [u.id, u]));
+  const overrides = {};
+  let editedCount = 0;
+
+  for (const u of state.units) {
+    const base = baseById.get(u.id);
+    const snap = {
+      name: u.name,
+      maxHp: u.maxHp,
+      atk: u.atk,
+      mag: u.mag,
+      def: u.def,
+      armor: u.armor,
+      stats: { ..._ST_STATS.normalizeUnitStats(u) },
+      equip: {
+        weapon: u.equip?.weapon || null,
+        armor: u.equip?.armor || null,
+        relic: u.equip?.relic || null,
+      },
+      traits: Array.isArray(u.traits) ? [...u.traits] : [],
+    };
+    if (!base) {
+      overrides[u.id] = snap;
+      editedCount++;
+      continue;
+    }
+    const baseSnap = {
+      name: base.name,
+      maxHp: base.maxHp,
+      atk: base.atk,
+      mag: base.mag,
+      def: base.def,
+      armor: base.armor,
+      stats: { ..._ST_STATS.normalizeUnitStats(base) },
+      equip: {
+        weapon: base.equip?.weapon || null,
+        armor: base.equip?.armor || null,
+        relic: base.equip?.relic || null,
+      },
+      traits: Array.isArray(base.traits) ? [...base.traits] : [],
+    };
+    if (JSON.stringify(snap) !== JSON.stringify(baseSnap)) {
+      overrides[u.id] = snap;
+      editedCount++;
+    }
+  }
+
+  return {
+    version: STUDIO_VERSION,
+    units: overrides,
+    editedCount,
+  };
+}
+
+function applyRosterOverrides(state, rosterData) {
+  if (!state || !Array.isArray(state.units) || !rosterData || typeof rosterData !== "object") return 0;
+  const map = rosterData.units || rosterData;
+  let applied = 0;
+  for (const u of state.units) {
+    if (map[u.id]) {
+      applyUnitEdit(u, map[u.id], state);
+      applied++;
+    }
+  }
+  return applied;
+}
+
+function resetUnitToDefault(state, unitId = null) {
+  if (!state || !Array.isArray(state.units)) return 0;
+  const baseState = _ST_UNITS.createInitialState(state.difficulty || "standard", "south");
+  const baseById = new Map(baseState.units.map((u) => [u.id, u]));
+  let count = 0;
+  for (const u of state.units) {
+    if (unitId && u.id !== unitId) continue;
+    const base = baseById.get(u.id);
+    if (base) {
+      applyUnitEdit(u, {
+        name: base.name,
+        maxHp: base.maxHp,
+        atk: base.atk,
+        mag: base.mag,
+        def: base.def,
+        armor: base.armor,
+        stats: base.stats,
+        equip: base.equip,
+        traits: base.traits,
+      }, state);
+      count++;
+    } else if (u.team === "enemy" && _ST_UNITS.ENEMY_CLASS_TEMPLATES[u.classKey]) {
+      const tpl = _ST_UNITS.ENEMY_CLASS_TEMPLATES[u.classKey];
+      applyUnitEdit(u, {
+        maxHp: tpl.hp,
+        atk: tpl.atk,
+        mag: tpl.mag,
+        def: tpl.def,
+        armor: tpl.armor,
+        stats: tpl.stats,
+        equip: tpl.equip,
+        traits: tpl.traits,
+      }, state);
+      count++;
+    }
+  }
+  return count;
+}
+
+// ---- Full Battle State Serialization & Deserialization ----
+function serializeBattleState(state, extras = {}) {
+  if (!state) return null;
+  const serializeUnit = (u) => ({
+    id: u.id,
+    name: u.name,
+    role: u.role,
+    team: u.team,
+    classKey: u.classKey,
+    classLabelKo: u.classLabelKo,
+    armor: u.armor,
+    traits: Array.isArray(u.traits) ? [...u.traits] : [],
+    spriteKey: u.spriteKey,
+    portraitKey: u.portraitKey,
+    cutinKey: u.cutinKey || null,
+    weaponCursor: u.weaponCursor,
+    equip: {
+      weapon: u.equip?.weapon || null,
+      armor: u.equip?.armor || null,
+      relic: u.equip?.relic || null,
+    },
+    gx: u.gx,
+    gy: u.gy,
+    facing: u.facing,
+    placed: Boolean(u.placed),
+    hp: u.hp,
+    maxHp: u.maxHp,
+    atk: u.atk,
+    mag: u.mag,
+    def: u.def,
+    move: u.move,
+    basicRange: Array.isArray(u.basicRange) ? [...u.basicRange] : [2, 2],
+    stats: { ..._ST_STATS.normalizeUnitStats(u) },
+    skillIds: (u.skills || []).map((s) => s.id),
+    ct: u.ct,
+    mv: u.mv,
+    maxMv: u.maxMv,
+    ap: u.ap,
+    maxAp: u.maxAp,
+    sp: u.sp,
+    maxSp: u.maxSp,
+    condBase: u.condBase,
+    moved: Boolean(u.moved),
+    acted: Boolean(u.acted),
+    overwatchBonus: Boolean(u.overwatchBonus),
+    overwatchPower: u.overwatchPower || 0,
+    deathCount: u.deathCount || 0,
+    respawnTurnsLeft: u.respawnTurnsLeft || 0,
+    retired: Boolean(u.retired),
+    moveAnchor: u.moveAnchor ? { ...u.moveAnchor } : null,
+    turnMvSpent: u.turnMvSpent || 0,
+    turnApSpent: u.turnApSpent || 0,
+    usedSkillsThisTurn: Array.isArray(u.usedSkillsThisTurn) ? [...u.usedSkillsThisTurn] : [],
+    actionsTakenThisTurn: u.actionsTakenThisTurn || 0,
+    slowTurns: u.slowTurns || 0,
+    atkBuffTurns: u.atkBuffTurns || 0,
+    armorBreakTurns: u.armorBreakTurns || 0,
+    guardTurns: u.guardTurns || 0,
+    weakenTurns: u.weakenTurns || 0,
+    brokenTurns: u.brokenTurns || 0,
+    illusionTurns: u.illusionTurns || 0,
+    fervorTurns: u.fervorTurns || 0,
+    calmTurns: u.calmTurns || 0,
+    gloomTurns: u.gloomTurns || 0,
+    fearTurns: u.fearTurns || 0,
+    regenTurns: u.regenTurns || 0,
+    burnTurns: u.burnTurns || 0,
+    battalionId: u.battalionId || null,
+    battalionNameKo: u.battalionNameKo || null,
+    squadId: u.squadId || null,
+    squadNameKo: u.squadNameKo || null,
+    commandTier: u.commandTier || 0,
+    isBoss: Boolean(u.isBoss),
+    isCommander: Boolean(u.isCommander),
+    isShield: Boolean(u.isShield),
+    isSpear: Boolean(u.isSpear),
+    isArcher: Boolean(u.isArcher),
+    isMage: Boolean(u.isMage),
+    isHealer: Boolean(u.isHealer),
+    isAssassin: Boolean(u.isAssassin),
+    isHexer: Boolean(u.isHexer),
+  });
+
+  const payload = {
+    version: STUDIO_VERSION,
+    turn: state.turn || 1,
+    turnCount: state.turnCount || 0,
+    activeUnitId: state.activeUnitId || null,
+    turnStartPreCt: state.turnStartPreCt || 0,
+    turnStartSnapshot: state.turnStartSnapshot ? { ...state.turnStartSnapshot } : null,
+    swapPool: Array.isArray(state.swapPool) ? [...state.swapPool] : null,
+    smokeZones: (state.smokeZones || []).map((z) => ({ ...z })),
+    obstacles: (state.obstacles || []).map((o) => ({ ...o })),
+    difficulty: state.difficulty === "tactical" ? "tactical" : "standard",
+    phase: ["deploy", "player", "enemy", "intercept", "result"].includes(state.phase) ? state.phase : "deploy",
+    zonePreset: state.zonePreset || "south",
+    deployZone: state.deployZone instanceof Set ? [...state.deployZone] : [],
+    battalions: JSON.parse(JSON.stringify(state.battalions || {})),
+    squads: JSON.parse(JSON.stringify(state.squads || {})),
+    items: { ...(state.items || {}) },
+    stats: { ...(state.stats || {}) },
+    bossAwakened: Boolean(state.bossAwakened),
+    bossTurnCounter: state.bossTurnCounter || 0,
+    telegraph: state.telegraph ? JSON.parse(JSON.stringify(state.telegraph)) : null,
+    units: (state.units || []).map(serializeUnit),
+    customMapActive: Boolean(extras.customMapActive),
+    mapData: extras.customMapActive ? exportMapData(null) : null,
+    mapId: extras.mapId || "",
+    rosterId: extras.rosterId || "",
+  };
+
+  return JSON.stringify(payload);
+}
+
+function _rehydrateUnitSkills(rawUnit) {
+  const byId = _ST_UNITS.SKILLS_BY_ID || {};
+  if (Array.isArray(rawUnit.skillIds) && rawUnit.skillIds.length > 0) {
+    const resolved = rawUnit.skillIds.map((id) => byId[id]).filter(Boolean);
+    if (resolved.length > 0) return resolved;
+  }
+  const SKILLS = _ST_UNITS.SKILLS || {};
+  if (rawUnit.team === "ally" && SKILLS[rawUnit.id]) return SKILLS[rawUnit.id];
+  const tpl = _ST_UNITS.ENEMY_CLASS_TEMPLATES?.[rawUnit.classKey];
+  if (tpl && tpl.skills) return tpl.skills;
+  return SKILLS.hero || [];
+}
+
+function deserializeBattleState(jsonOrObj) {
+  const data = typeof jsonOrObj === "string" ? JSON.parse(jsonOrObj) : jsonOrObj;
+  if (!data || typeof data !== "object" || !Array.isArray(data.units)) {
+    throw new Error("Invalid saved battle state format");
+  }
+
+  // Restore map geometry first so spatial grids match obstacles & units
+  if (data.customMapActive && data.mapData) {
+    applyMapData(data.mapData, null, data.difficulty || "standard");
+  } else {
+    resetDefaultMapData(null, data.difficulty || "standard");
+  }
+
+  const units = data.units.map((ru) => {
+    const skills = _rehydrateUnitSkills(ru);
+    const { skillIds, ...rest } = ru;
+    return {
+      ...rest,
+      skills,
+      traits: Array.isArray(ru.traits) ? [...ru.traits] : [],
+      stats: _ST_STATS.normalizeUnitStats(ru),
+      equip: {
+        weapon: ru.equip?.weapon || null,
+        armor: ru.equip?.armor || null,
+        relic: ru.equip?.relic || null,
+      },
+      usedSkillsThisTurn: Array.isArray(ru.usedSkillsThisTurn) ? [...ru.usedSkillsThisTurn] : [],
+    };
+  });
+
+  const state = {
+    version: data.version || STUDIO_VERSION,
+    turn: Math.max(1, Number(data.turn) || 1),
+    turnCount: Math.max(0, Number(data.turnCount) || 0),
+    activeUnitId: data.activeUnitId || null,
+    turnStartPreCt: Number(data.turnStartPreCt) || 0,
+    turnStartSnapshot: data.turnStartSnapshot ? { ...data.turnStartSnapshot } : null,
+    swapPool: Array.isArray(data.swapPool) ? [...data.swapPool] : null,
+    smokeZones: Array.isArray(data.smokeZones) ? data.smokeZones.map((z) => ({ ...z })) : [],
+    obstacles: Array.isArray(data.obstacles) ? data.obstacles.map((o) => ({ ...o })) : _ST_MAP.createInitialObstacles(),
+    difficulty: data.difficulty === "tactical" ? "tactical" : "standard",
+    phase: ["deploy", "player", "enemy", "intercept", "result"].includes(data.phase) ? data.phase : "deploy",
+    zonePreset: data.zonePreset || "south",
+    deployZone: new Set(Array.isArray(data.deployZone) ? data.deployZone : []),
+    battalions: data.battalions || {},
+    squads: data.squads || {},
+    items: data.items || {},
+    lastRespawned: [],
+    stats: data.stats || {
+      maxDamage: 0, assists: 0, breaks: 0, squadsCleared: 0, battalionsCleared: 0,
+      crits: 0, evades: 0, obstaclesDestroyed: 0, allyDowns: 0, allyRetires: 0, enemiesDefeated: 0,
+    },
+    bossAwakened: Boolean(data.bossAwakened),
+    bossTurnCounter: Number(data.bossTurnCounter) || 0,
+    telegraph: data.telegraph || null,
+    units,
+  };
+
+  return {
+    state,
+    customMapActive: Boolean(data.customMapActive),
+    mapId: data.mapId || "",
+    rosterId: data.rosterId || "",
+  };
+}
+
+// ---- Strict Firestore Schema Document Builders (100% compliant with firestore.rules hasOnly allowlists!) ----
+function _sanitizeIdRef(val) {
+  return String(val || "").replace(/[/.]/g, "").slice(0, 64);
+}
+
+function buildSaveDocPayload(state, slotName, extras = {}) {
+  const phaseMap = { deploy: "배치", player: "아군 턴", enemy: "적 턴", intercept: "선공 선택", result: "종료" };
+  const phase = ["deploy", "player", "enemy", "intercept", "result"].includes(state.phase) ? state.phase : "deploy";
+  const aliveAllies = Math.min(20, _ST_MAP.getLivingUnits(state, "ally").length);
+  const aliveEnemies = Math.min(120, _ST_MAP.getLivingUnits(state, "enemy").length);
+  const turn = Math.max(0, Math.min(9999, Math.round(state.turn || 1)));
+  const stateJson = serializeBattleState(state, extras);
+  const summary = `T${turn} · ${phaseMap[phase] || phase} · 아군 ${aliveAllies} · 적 ${aliveEnemies}`.slice(0, 160);
+
+  return {
+    name: String(slotName || `T${turn} 저장`).trim().slice(0, 80) || "전투 저장",
+    turn,
+    phase,
+    stateJson,
+    updatedAt: Date.now(),
+    version: STUDIO_VERSION,
+    difficulty: state.difficulty === "tactical" ? "tactical" : "standard",
+    mapId: _sanitizeIdRef(extras.mapId),
+    rosterId: _sanitizeIdRef(extras.rosterId),
+    aliveAllies,
+    aliveEnemies,
+    summary,
+  };
+}
+
+function buildMapDocPayload(name, description, state = null) {
+  const mapObj = exportMapData(state);
+  const mapJson = JSON.stringify(mapObj);
+  const stats = computeMapSummaryStats(state);
+  return {
+    name: String(name || "커스텀 전장").trim().slice(0, 80) || "커스텀 전장",
+    gridSize: 72,
+    mapJson,
+    updatedAt: Date.now(),
+    version: STUDIO_VERSION,
+    description: String(description || "").trim().slice(0, 240),
+    playableTiles: Math.max(1, Math.min(5184, stats.playableTiles || 1)),
+    enemyCount: Math.max(0, Math.min(120, stats.enemyCount || 0)),
+    obstacleCount: Math.max(0, Math.min(400, stats.obstacleCount || 0)),
+  };
+}
+
+function buildRosterDocPayload(name, description, state) {
+  const rosterObj = exportRosterOverrides(state);
+  const rosterJson = JSON.stringify(rosterObj);
+  return {
+    name: String(name || "커스텀 편성").trim().slice(0, 80) || "커스텀 편성",
+    rosterJson,
+    updatedAt: Date.now(),
+    version: STUDIO_VERSION,
+    description: String(description || "").trim().slice(0, 240),
+    editedCount: Math.max(0, Math.min(100, rosterObj.editedCount || 0)),
+  };
+}
+
+const _STUDIO_V10_EXPORTS = {
+  STUDIO_VERSION,
+  EDITOR_DECOR_PRESETS,
+  encodeElevationRle,
+  decodeElevationRle,
+  exportMapData,
+  applyMapData,
+  resetDefaultMapData,
+  editMapElevation,
+  editMapToggleStair,
+  editMapToggleArch,
+  editMapPlaceWall,
+  editMapPlacePillar,
+  editMapPlaceDestructible,
+  editMapPlaceProp,
+  editMapPlaceEnemy,
+  editMapEraseTile,
+  computeMapSummaryStats,
+  applyUnitEdit,
+  exportRosterOverrides,
+  applyRosterOverrides,
+  resetUnitToDefault,
+  serializeBattleState,
+  deserializeBattleState,
+  buildSaveDocPayload,
+  buildMapDocPayload,
+  buildRosterDocPayload,
+};
+
+if (typeof globalThis !== "undefined") {
+  globalThis.__V10_STUDIO__ = _STUDIO_V10_EXPORTS;
+  if (globalThis.__V9_ENGINE__) {
+    Object.assign(globalThis.__V9_ENGINE__, _STUDIO_V10_EXPORTS);
+  }
+}
+if (typeof window !== "undefined") {
+  Object.assign(window, _STUDIO_V10_EXPORTS);
+  if (window.V9Engine) {
+    Object.assign(window.V9Engine, _STUDIO_V10_EXPORTS);
+  }
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = _STUDIO_V10_EXPORTS;
 }
 
 // ===== Embedded v9 Asset Manifests =====
@@ -8674,6 +10057,1986 @@ if (typeof module !== "undefined" && module.exports) {
   };
 }
 
+// ===== src/runtime/cloud_v10.js =====
+/*
+ * 성흔의 잔영 — 흑성 대요새 공성전 (v10 Cloud Persistence & Firebase Auth Bridge)
+ * Dual-layer persistence:
+ *   1) Instant synchronous localStorage persistence (zero refresh loss even offline/flaky mobile)
+ *   2) Cloud Firestore (asia-northeast3) + Firebase Auth (Anonymous + Email/Password + Google Sign-In)
+ * Strictly honors firestore.rules hasOnly allowlists & immutability invariants.
+ */
+
+(function attachCloudV10() {
+  const FIREBASE_WEB_CONFIG = {
+    projectId: "gen-lang-client-0873385758",
+    appId: "1:263926410623:web:71ec62a6c73a28f42fbe4a",
+    storageBucket: "gen-lang-client-0873385758.firebasestorage.app",
+    apiKey: "AIzaSyAMXmcI5RkKJeMOIKxMEf7UJsRw94pWxBE",
+    authDomain: "gen-lang-client-0873385758.firebaseapp.com",
+    messagingSenderId: "263926410623",
+  };
+
+  const SDK_VER = "11.6.1";
+  const LS_KEYS = {
+    saves: "ros_v10_saves_v1",
+    maps: "ros_v10_maps_v1",
+    rosters: "ros_v10_rosters_v1",
+    profile: "ros_v10_profile_v1",
+  };
+
+  const ALLOWED_FIELDS = {
+    profile: ["displayName", "activeMapId", "activeRosterId", "updatedAt"],
+    maps: ["name", "gridSize", "mapJson", "updatedAt", "version", "description", "playableTiles", "enemyCount", "obstacleCount"],
+    rosters: ["name", "rosterJson", "updatedAt", "version", "description", "editedCount"],
+    saves: ["name", "turn", "phase", "stateJson", "updatedAt", "version", "difficulty", "mapId", "rosterId", "aliveAllies", "aliveEnemies", "summary"],
+  };
+
+  function sanitizeDocId(raw, fallback = "slot_1") {
+    const cleaned = String(raw || "")
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 64);
+    if (!cleaned || cleaned === "." || cleaned === "..") return fallback;
+    return cleaned;
+  }
+
+  function pickAllowedFields(kind, obj) {
+    const allowed = ALLOWED_FIELDS[kind] || [];
+    const out = {};
+    for (const k of allowed) {
+      if (obj && obj[k] !== undefined && obj[k] !== null) {
+        out[k] = obj[k];
+      }
+    }
+    return out;
+  }
+
+  function translateAuthError(err) {
+    const code = err?.code || "";
+    if (code === "auth/invalid-email") return "올바른 이메일 형식이 아닙니다.";
+    if (code === "auth/user-disabled") return "비활성화된 계정입니다.";
+    if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") {
+      return "이메일 또는 비밀번호가 올바르지 않습니다.";
+    }
+    if (code === "auth/email-already-in-use") return "이미 사용 중인 이메일입니다. 로그인으로 진행해 주세요.";
+    if (code === "auth/weak-password") return "비밀번호는 6자 이상이어야 합니다.";
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      return "로그인 팝업이 닫혔습니다.";
+    }
+    if (code === "auth/popup-blocked") return "브라우저 팝업이 차단되었습니다. 팝업을 허용해 주세요.";
+    if (code === "auth/unauthorized-domain") {
+      return "현재 도메인에서는 Google 팝업 로그인이 제한됩니다. 배포 도메인(.web.app)을 이용해 주세요.";
+    }
+    if (code === "auth/network-request-failed") return "네트워크 연결을 확인해 주세요.";
+    return err?.message || "인증 처리 중 오류가 발생했습니다.";
+  }
+
+  function createCloudV10Client(options = {}) {
+    const storage = options.storage || (typeof window !== "undefined" ? window.localStorage : null);
+    const listeners = new Set();
+
+    let fb = null; // { app, auth, db, mods: { authMod, fsMod } }
+    let currentUser = null;
+    let status = "initializing"; // "initializing" | "cloud_guest" | "cloud_user" | "local_only" | "syncing"
+    let lastError = null;
+    let initPromise = null;
+    let saveDebounceTimers = new Map();
+
+    const readBucket = (key) => {
+      if (!storage) return {};
+      try {
+        const raw = storage.getItem(LS_KEYS[key]);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === "object") ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    };
+
+    const writeBucket = (key, data) => {
+      if (!storage) return false;
+      try {
+        storage.setItem(LS_KEYS[key], JSON.stringify(data));
+        return true;
+      } catch (_) {
+        return false;
+      }
+    };
+
+    const getAuthSnapshot = () => {
+      const isCloudReady = Boolean(fb && fb.db && currentUser);
+      const isAnon = currentUser ? Boolean(currentUser.isAnonymous) : true;
+      return {
+        status,
+        isCloudReady,
+        uid: currentUser ? currentUser.uid : null,
+        isAnonymous: isAnon,
+        email: currentUser ? (currentUser.email || "") : "",
+        displayName: currentUser ? (currentUser.displayName || "") : "",
+        providerIds: currentUser ? (currentUser.providerData || []).map((p) => p.providerId) : [],
+        lastError,
+      };
+    };
+
+    const emitChange = (reason = "update") => {
+      const snap = getAuthSnapshot();
+      for (const fn of listeners) {
+        try { fn(snap, reason); } catch (_) {}
+      }
+    };
+
+    const subscribe = (fn) => {
+      if (typeof fn !== "function") return () => {};
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    };
+
+    const computeReadyStatus = () => {
+      if (!fb || !fb.db || !currentUser) return "local_only";
+      return currentUser.isAnonymous ? "cloud_guest" : "cloud_user";
+    };
+
+    // ---- Cloud Firestore Low-Level Operations ----
+    async function pushDocToCloud(colName, docId, payload) {
+      if (!fb || !fb.db || !currentUser) return false;
+      const cleanId = sanitizeDocId(docId);
+      const sanitized = pickAllowedFields(colName, payload);
+      const { doc, setDoc } = fb.mods.fsMod;
+      try {
+        status = "syncing";
+        emitChange("sync_start");
+        await setDoc(doc(fb.db, "users", currentUser.uid, colName, cleanId), sanitized);
+        status = computeReadyStatus();
+        lastError = null;
+        emitChange("sync_ok");
+        return true;
+      } catch (err) {
+        lastError = err?.message || String(err);
+        status = computeReadyStatus();
+        emitChange("sync_error");
+        return false;
+      }
+    }
+
+    async function deleteDocFromCloud(colName, docId) {
+      if (!fb || !fb.db || !currentUser) return false;
+      const cleanId = sanitizeDocId(docId);
+      const { doc, deleteDoc } = fb.mods.fsMod;
+      try {
+        await deleteDoc(doc(fb.db, "users", currentUser.uid, colName, cleanId));
+        return true;
+      } catch (err) {
+        lastError = err?.message || String(err);
+        return false;
+      }
+    }
+
+    async function syncCollectionFromCloud(colName) {
+      if (!fb || !fb.db || !currentUser) return readBucket(colName);
+      const { collection, getDocs, doc, setDoc } = fb.mods.fsMod;
+      const localMap = readBucket(colName);
+      try {
+        const snap = await getDocs(collection(fb.db, "users", currentUser.uid, colName));
+        const cloudMap = {};
+        snap.forEach((d) => {
+          const data = d.data() || {};
+          const updatedAtMs = typeof data.updatedAt === "number"
+            ? data.updatedAt
+            : (typeof data.updatedAt?.toMillis === "function" ? data.updatedAt.toMillis() : 0);
+          cloudMap[d.id] = { ...data, updatedAt: updatedAtMs, id: d.id };
+        });
+
+        const merged = { ...localMap };
+        for (const [id, cItem] of Object.entries(cloudMap)) {
+          const lItem = merged[id];
+          if (!lItem || (cItem.updatedAt || 0) >= (lItem.updatedAt || 0)) {
+            merged[id] = cItem;
+          }
+        }
+        writeBucket(colName, merged);
+
+        // Push any newer local items up to cloud cleanly
+        for (const [id, lItem] of Object.entries(localMap)) {
+          const cItem = cloudMap[id];
+          if (!cItem || (lItem.updatedAt || 0) > (cItem.updatedAt || 0) + 1000) {
+            const sanitized = pickAllowedFields(colName, lItem);
+            if (sanitized.updatedAt) {
+              setDoc(doc(fb.db, "users", currentUser.uid, colName, sanitizeDocId(id)), sanitized).catch(() => {});
+            }
+          }
+        }
+        return merged;
+      } catch (err) {
+        lastError = err?.message || String(err);
+        return localMap;
+      }
+    }
+
+    async function syncAllFromCloud() {
+      if (!fb || !fb.db || !currentUser) return false;
+      status = "syncing";
+      emitChange("sync_all_start");
+      await Promise.all([
+        syncCollectionFromCloud("saves"),
+        syncCollectionFromCloud("maps"),
+        syncCollectionFromCloud("rosters"),
+      ]);
+      // Touch user profile doc cleanly
+      try {
+        const { doc, setDoc } = fb.mods.fsMod;
+        const prof = pickAllowedFields("profile", {
+          displayName: (currentUser.displayName || currentUser.email || "게스트 지휘관").slice(0, 80),
+          updatedAt: Date.now(),
+        });
+        await setDoc(doc(fb.db, "users", currentUser.uid), prof, { merge: true });
+      } catch (_) {}
+      status = computeReadyStatus();
+      emitChange("sync_all_done");
+      return true;
+    }
+
+    // ---- Firebase SDK Lazy Dynamic Import & Auth Initialization ----
+    async function init() {
+      if (initPromise) return initPromise;
+      initPromise = (async () => {
+        if (options.disableNetwork || typeof window === "undefined") {
+          status = "local_only";
+          emitChange("init_local");
+          return getAuthSnapshot();
+        }
+        try {
+          const withTimeout = (p, ms = 6500) => Promise.race([
+            p,
+            new Promise((_, rej) => setTimeout(() => rej(new Error("Firebase SDK load timeout")), ms)),
+          ]);
+          const [appMod, authMod, fsMod] = await withTimeout(Promise.all([
+            import(`https://www.gstatic.com/firebasejs/${SDK_VER}/firebase-app.js`),
+            import(`https://www.gstatic.com/firebasejs/${SDK_VER}/firebase-auth.js`),
+            import(`https://www.gstatic.com/firebasejs/${SDK_VER}/firebase-firestore.js`),
+          ]));
+
+          const app = appMod.getApps().length > 0
+            ? appMod.getApp()
+            : appMod.initializeApp(FIREBASE_WEB_CONFIG);
+          const auth = authMod.getAuth(app);
+          const db = fsMod.getFirestore(app);
+          fb = { app, auth, db, mods: { appMod, authMod, fsMod } };
+
+          await new Promise((resolve) => {
+            let resolved = false;
+            const finish = () => {
+              if (!resolved) { resolved = true; resolve(); }
+            };
+            const timer = setTimeout(finish, 4500);
+            authMod.onAuthStateChanged(auth, async (user) => {
+              if (!user) {
+                try {
+                  const cred = await authMod.signInAnonymously(auth);
+                  currentUser = cred.user;
+                } catch (anonErr) {
+                  currentUser = null;
+                  lastError = translateAuthError(anonErr);
+                }
+              } else {
+                currentUser = user;
+              }
+              status = computeReadyStatus();
+              emitChange("auth_changed");
+              if (currentUser) {
+                syncAllFromCloud().catch(() => {});
+              }
+              clearTimeout(timer);
+              finish();
+            });
+          });
+        } catch (err) {
+          fb = null;
+          currentUser = null;
+          status = "local_only";
+          lastError = err?.message || "오프라인 로컬 저장 모드";
+          emitChange("init_fallback");
+        }
+        return getAuthSnapshot();
+      })();
+      return initPromise;
+    }
+
+    // ---- Auth Flows (Google Sign-In & Email/Password with Seamless Anonymous Account Linking!) ----
+    async function signInWithGoogle() {
+      await init();
+      if (!fb) return { ok: false, error: "클라우드 연결이 오프라인 상태입니다." };
+      const { GoogleAuthProvider, linkWithPopup, signInWithPopup } = fb.mods.authMod;
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      try {
+        if (currentUser && currentUser.isAnonymous) {
+          try {
+            const res = await linkWithPopup(currentUser, provider);
+            currentUser = res.user;
+          } catch (linkErr) {
+            if (linkErr?.code === "auth/credential-already-in-use" || linkErr?.code === "auth/email-already-in-use") {
+              const res = await signInWithPopup(fb.auth, provider);
+              currentUser = res.user;
+            } else {
+              throw linkErr;
+            }
+          }
+        } else {
+          const res = await signInWithPopup(fb.auth, provider);
+          currentUser = res.user;
+        }
+        status = computeReadyStatus();
+        lastError = null;
+        await syncAllFromCloud();
+        emitChange("google_signin");
+        return { ok: true, user: getAuthSnapshot() };
+      } catch (err) {
+        const msg = translateAuthError(err);
+        lastError = msg;
+        emitChange("auth_error");
+        return { ok: false, error: msg };
+      }
+    }
+
+    async function signUpWithEmail(email, password) {
+      await init();
+      if (!fb) return { ok: false, error: "클라우드 연결이 오프라인 상태입니다." };
+      const cleanEmail = String(email || "").trim();
+      const cleanPass = String(password || "");
+      if (!cleanEmail || !cleanEmail.includes("@")) return { ok: false, error: "유효한 이메일을 입력해 주세요." };
+      if (cleanPass.length < 6) return { ok: false, error: "비밀번호는 6자 이상이어야 합니다." };
+
+      const { EmailAuthProvider, linkWithCredential, createUserWithEmailAndPassword } = fb.mods.authMod;
+      try {
+        if (currentUser && currentUser.isAnonymous) {
+          const cred = EmailAuthProvider.credential(cleanEmail, cleanPass);
+          const res = await linkWithCredential(currentUser, cred);
+          currentUser = res.user;
+        } else {
+          const res = await createUserWithEmailAndPassword(fb.auth, cleanEmail, cleanPass);
+          currentUser = res.user;
+        }
+        status = computeReadyStatus();
+        lastError = null;
+        await syncAllFromCloud();
+        emitChange("email_signup");
+        return { ok: true, user: getAuthSnapshot() };
+      } catch (err) {
+        const msg = translateAuthError(err);
+        lastError = msg;
+        emitChange("auth_error");
+        return { ok: false, error: msg };
+      }
+    }
+
+    async function signInWithEmail(email, password) {
+      await init();
+      if (!fb) return { ok: false, error: "클라우드 연결이 오프라인 상태입니다." };
+      const cleanEmail = String(email || "").trim();
+      const cleanPass = String(password || "");
+      if (!cleanEmail || !cleanPass) return { ok: false, error: "이메일과 비밀번호를 입력해 주세요." };
+
+      const { signInWithEmailAndPassword } = fb.mods.authMod;
+      try {
+        const res = await signInWithEmailAndPassword(fb.auth, cleanEmail, cleanPass);
+        currentUser = res.user;
+        status = computeReadyStatus();
+        lastError = null;
+        await syncAllFromCloud();
+        emitChange("email_signin");
+        return { ok: true, user: getAuthSnapshot() };
+      } catch (err) {
+        const msg = translateAuthError(err);
+        lastError = msg;
+        emitChange("auth_error");
+        return { ok: false, error: msg };
+      }
+    }
+
+    async function signOutToGuest() {
+      await init();
+      if (!fb) return { ok: true };
+      const { signOut } = fb.mods.authMod;
+      try {
+        await signOut(fb.auth);
+        emitChange("signout");
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: translateAuthError(err) };
+      }
+    }
+
+    // ---- Battle Saves CRUD ("auto", "slot_1".."slot_5") ----
+    function saveBattleSlot(slotId, docPayload, opts = {}) {
+      const cleanId = sanitizeDocId(slotId, "auto");
+      const sanitized = pickAllowedFields("saves", docPayload);
+      const record = { ...sanitized, id: cleanId };
+      const bucket = readBucket("saves");
+      bucket[cleanId] = record;
+      writeBucket("saves", bucket);
+
+      if (opts.syncOnlyLocal) {
+        emitChange("save_local");
+        return Promise.resolve({ ok: true, id: cleanId, cloud: false });
+      }
+
+      if (opts.debounceMs > 0) {
+        const prev = saveDebounceTimers.get(cleanId);
+        if (prev) clearTimeout(prev);
+        return new Promise((resolve) => {
+          const t = setTimeout(async () => {
+            saveDebounceTimers.delete(cleanId);
+            const cloudOk = await pushDocToCloud("saves", cleanId, sanitized);
+            resolve({ ok: true, id: cleanId, cloud: cloudOk });
+          }, opts.debounceMs);
+          saveDebounceTimers.set(cleanId, t);
+        });
+      }
+
+      return pushDocToCloud("saves", cleanId, sanitized).then((cloudOk) => ({
+        ok: true,
+        id: cleanId,
+        cloud: cloudOk,
+      }));
+    }
+
+    function listBattleSavesSync() {
+      const bucket = readBucket("saves");
+      return Object.values(bucket).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    }
+
+    async function listBattleSaves(refreshCloud = false) {
+      if (refreshCloud && fb && currentUser) await syncCollectionFromCloud("saves");
+      return listBattleSavesSync();
+    }
+
+    function getBattleSaveSync(slotId) {
+      const bucket = readBucket("saves");
+      return bucket[sanitizeDocId(slotId, "auto")] || null;
+    }
+
+    async function deleteBattleSlot(slotId) {
+      const cleanId = sanitizeDocId(slotId, "slot_1");
+      const bucket = readBucket("saves");
+      delete bucket[cleanId];
+      writeBucket("saves", bucket);
+      const cloudOk = await deleteDocFromCloud("saves", cleanId);
+      emitChange("save_deleted");
+      return { ok: true, cloud: cloudOk };
+    }
+
+    // ---- Custom Maps CRUD ----
+    function saveCustomMap(mapId, docPayload) {
+      const cleanId = sanitizeDocId(mapId, `map_${Date.now().toString(36)}`);
+      const sanitized = pickAllowedFields("maps", docPayload);
+      const record = { ...sanitized, id: cleanId };
+      const bucket = readBucket("maps");
+      bucket[cleanId] = record;
+      writeBucket("maps", bucket);
+      emitChange("map_saved");
+      return pushDocToCloud("maps", cleanId, sanitized).then((cloudOk) => ({
+        ok: true,
+        id: cleanId,
+        cloud: cloudOk,
+      }));
+    }
+
+    function listCustomMapsSync() {
+      const bucket = readBucket("maps");
+      return Object.values(bucket).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    }
+
+    async function listCustomMaps(refreshCloud = false) {
+      if (refreshCloud && fb && currentUser) await syncCollectionFromCloud("maps");
+      return listCustomMapsSync();
+    }
+
+    function getCustomMapSync(mapId) {
+      const bucket = readBucket("maps");
+      return bucket[sanitizeDocId(mapId)] || null;
+    }
+
+    async function deleteCustomMap(mapId) {
+      const cleanId = sanitizeDocId(mapId);
+      const bucket = readBucket("maps");
+      delete bucket[cleanId];
+      writeBucket("maps", bucket);
+      const cloudOk = await deleteDocFromCloud("maps", cleanId);
+      emitChange("map_deleted");
+      return { ok: true, cloud: cloudOk };
+    }
+
+    // ---- Custom Rosters CRUD ----
+    function saveCustomRoster(rosterId, docPayload) {
+      const cleanId = sanitizeDocId(rosterId, `roster_${Date.now().toString(36)}`);
+      const sanitized = pickAllowedFields("rosters", docPayload);
+      const record = { ...sanitized, id: cleanId };
+      const bucket = readBucket("rosters");
+      bucket[cleanId] = record;
+      writeBucket("rosters", bucket);
+      emitChange("roster_saved");
+      return pushDocToCloud("rosters", cleanId, sanitized).then((cloudOk) => ({
+        ok: true,
+        id: cleanId,
+        cloud: cloudOk,
+      }));
+    }
+
+    function listCustomRostersSync() {
+      const bucket = readBucket("rosters");
+      return Object.values(bucket).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    }
+
+    async function listCustomRosters(refreshCloud = false) {
+      if (refreshCloud && fb && currentUser) await syncCollectionFromCloud("rosters");
+      return listCustomRostersSync();
+    }
+
+    function getCustomRosterSync(rosterId) {
+      const bucket = readBucket("rosters");
+      return bucket[sanitizeDocId(rosterId)] || null;
+    }
+
+    async function deleteCustomRoster(rosterId) {
+      const cleanId = sanitizeDocId(rosterId);
+      const bucket = readBucket("rosters");
+      delete bucket[cleanId];
+      writeBucket("rosters", bucket);
+      const cloudOk = await deleteDocFromCloud("rosters", cleanId);
+      emitChange("roster_deleted");
+      return { ok: true, cloud: cloudOk };
+    }
+
+    return {
+      init,
+      subscribe,
+      getAuthSnapshot,
+      syncAllFromCloud,
+      signInWithGoogle,
+      signUpWithEmail,
+      signInWithEmail,
+      signOutToGuest,
+      saveBattleSlot,
+      listBattleSavesSync,
+      listBattleSaves,
+      getBattleSaveSync,
+      deleteBattleSlot,
+      saveCustomMap,
+      listCustomMapsSync,
+      listCustomMaps,
+      getCustomMapSync,
+      deleteCustomMap,
+      saveCustomRoster,
+      listCustomRostersSync,
+      listCustomRosters,
+      getCustomRosterSync,
+      deleteCustomRoster,
+      sanitizeDocId,
+      pickAllowedFields,
+    };
+  }
+
+  const EXPORTS = {
+    FIREBASE_WEB_CONFIG,
+    ALLOWED_FIELDS,
+    sanitizeDocId,
+    pickAllowedFields,
+    createCloudV10Client,
+  };
+
+  if (typeof globalThis !== "undefined") globalThis.__V10_CLOUD__ = EXPORTS;
+  if (typeof window !== "undefined") window.createCloudV10Client = createCloudV10Client;
+  if (typeof module !== "undefined" && module.exports) module.exports = EXPORTS;
+})();
+
+// ===== src/runtime/studio_ui_v10.js =====
+/*
+ * 성흔의 잔영 — 흑성 대요새 공성전 (v10 Cloud Studio UI Controller)
+ * Owns:
+ *  - Visual 72x72 Map Editor Palette & Undo Stack (terrain, stairs, arches, walls, pillars, destructibles, props, enemies, deploy zone, erase, pan)
+ *  - Character Stat, Armor, Equipment & Trait Editor Modal (<dialog id="char-editor-modal">) with real-time derived profile preview
+ *  - Cloud Save/Load, Custom Maps, Custom Rosters & Firebase Auth Account Modal (<dialog id="save-load-modal">)
+ */
+
+(function attachStudioUIV10() {
+  function escHtml(v) {
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatRelativeTime(ts) {
+    if (!ts) return "-";
+    const d = new Date(ts);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${mm}/${dd} ${hh}:${mi}`;
+  }
+
+  function createStudioUIController(opts = {}) {
+    const doc = opts.document || (typeof document !== "undefined" ? document : null);
+    const ENG = opts.engine || (typeof window !== "undefined" ? window.V9Engine : globalThis.__V9_ENGINE__);
+    const cloud = opts.cloud || null;
+    if (!doc || !ENG) return null;
+
+    const $ = (id) => doc.getElementById(id);
+
+    const dom = {
+      btnMapEditor:      $("btn-map-editor"),
+      btnCharEditor:     $("btn-char-editor"),
+      btnSaveLoad:       $("btn-save-load"),
+      cloudSyncDot:      $("cloud-sync-dot"),
+      btnDetailToEditor: $("btn-detail-to-editor"),
+      btnDlgResume:      $("btn-dlg-resume"),
+
+      // Map Editor Dock
+      meTopbar:          $("map-editor-topbar"),
+      meConnBadge:       $("me-conn-badge"),
+      meStatsLabel:      $("me-stats-label"),
+      meBtnUndo:         $("me-btn-undo"),
+      meBtnReset:        $("me-btn-reset"),
+      meBtnMapsModal:    $("me-btn-maps-modal"),
+      meBtnPlay:         $("me-btn-play"),
+      meBtnExit:         $("me-btn-exit"),
+      meDock:            $("map-editor-dock"),
+      meBtnCollapse:     $("me-btn-collapse"),
+      meCatTabs:         $("me-cat-tabs"),
+      meSquadWrap:       $("me-squad-wrap"),
+      meSquadSelect:     $("me-squad-select"),
+      meBrushGrid:       $("me-brush-grid"),
+      meActiveHint:      $("me-active-hint"),
+
+      // Character Editor Modal
+      ceModal:           $("char-editor-modal"),
+      btnCeClose:        $("btn-ce-close"),
+      ceTabAllies:       $("ce-tab-allies"),
+      ceTabEnemies:      $("ce-tab-enemies"),
+      ceUnitList:        $("ce-unit-list"),
+      ceUnitPortrait:    $("ce-unit-portrait"),
+      ceUnitNameInput:   $("ce-unit-name-input"),
+      ceUnitSubtitle:    $("ce-unit-subtitle"),
+      ceArmorPills:      $("ce-armor-pills"),
+      ceCoreBars:        $("ce-core-bars"),
+      ceStatsSliders:    $("ce-stats-sliders"),
+      ceEquipWeapon:     $("ce-equip-weapon"),
+      ceEquipArmor:      $("ce-equip-armor"),
+      ceEquipRelic:      $("ce-equip-relic"),
+      ceTraitsGrid:      $("ce-traits-grid"),
+      ceDerivedPreview:  $("ce-derived-preview"),
+      ceRosterNameInput: $("ce-roster-name-input"),
+      ceBtnSaveRoster:   $("ce-btn-save-roster"),
+      ceBtnOpenRosters:  $("ce-btn-open-rosters"),
+      ceBtnResetUnit:    $("ce-btn-reset-unit"),
+      ceBtnResetAll:     $("ce-btn-reset-all"),
+      ceBtnApply:        $("ce-btn-apply"),
+
+      // Save/Load & Account Modal
+      slModal:           $("save-load-modal"),
+      btnSlClose:        $("btn-sl-close"),
+      slAuthBadge:       $("sl-auth-badge"),
+      slAuthUser:        $("sl-auth-user"),
+      slBtnGoogle:       $("sl-btn-google"),
+      slBtnEmailToggle:  $("sl-btn-email-toggle"),
+      slBtnSignout:      $("sl-btn-signout"),
+      slEmailForm:       $("sl-email-form"),
+      slEmailInput:      $("sl-email-input"),
+      slPassInput:       $("sl-pass-input"),
+      slBtnEmailLogin:   $("sl-btn-email-login"),
+      slBtnEmailSignup:  $("sl-btn-email-signup"),
+      slAuthError:       $("sl-auth-error"),
+      slTabSaves:        $("sl-tab-saves"),
+      slTabMaps:         $("sl-tab-maps"),
+      slTabRosters:      $("sl-tab-rosters"),
+      slPanelSaves:      $("sl-panel-saves"),
+      slAutosaveCard:    $("sl-autosave-card"),
+      slSlotsList:       $("sl-slots-list"),
+      slPanelMaps:       $("sl-panel-maps"),
+      slMapNameInput:    $("sl-map-name-input"),
+      slBtnSaveMap:      $("sl-btn-save-map"),
+      slBtnExportMap:    $("sl-btn-export-map"),
+      slBtnImportMap:    $("sl-btn-import-map"),
+      slImportMapFile:   $("sl-import-map-file"),
+      slMapsList:        $("sl-maps-list"),
+      slPanelRosters:    $("sl-panel-rosters"),
+      slRosterNameInput: $("sl-roster-name-input"),
+      slBtnSaveRoster:   $("sl-btn-save-roster"),
+      slRostersList:     $("sl-rosters-list"),
+
+      // Toast
+      toast:             $("studio-toast"),
+      toastText:         $("studio-toast-text"),
+    };
+
+    // ==================== Shared Studio State ====================
+    let toastTimer = null;
+    let customMapActive = false;
+    let activeMapId = "";
+    let activeRosterId = "";
+
+    // Map Editor State
+    let meCategory = "terrain"; // "terrain" | "walls" | "obstacles" | "props" | "enemies" | "tools"
+    let meBrush = { type: "elev", value: 1, label: "고도 1 (회랑)", continuous: true };
+    let meSquadId = "g1_shield";
+    let meCollapsed = false;
+    let meUndoStack = [];
+    const MAX_UNDO = 30;
+
+    // Character Editor State
+    let ceTeamTab = "ally"; // "ally" | "enemy"
+    let ceSelectedUnitId = "hero";
+    let ceDraft = null; // deep clone draft of unit being edited
+
+    // Save/Load Modal State
+    let slActiveTab = "saves"; // "saves" | "maps" | "rosters"
+
+    const sfx = (kind, ...args) => { if (typeof opts.playSfx === "function") opts.playSfx(kind, ...args); };
+    const haptic = (ms = 8) => { if (typeof opts.haptic === "function") opts.haptic(ms); };
+
+    function showToast(msg, tone = "gold") {
+      if (!dom.toast || !dom.toastText) return;
+      dom.toastText.textContent = msg;
+      const border = tone === "error" ? "#f43f5e" : tone === "emerald" ? "#10b981" : "#f2c94c";
+      dom.toast.style.borderColor = border;
+      dom.toast.classList.remove("toast-hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => dom.toast.classList.add("toast-hidden"), 2300);
+    }
+
+    // Progressive MWG <dialog> close with outside-click fallback (Safari <18)
+    function bindDialogBackdropClose(dialogEl, closeFn) {
+      if (!dialogEl) return;
+      dialogEl.addEventListener("click", (e) => {
+        if (e.target === dialogEl) closeFn();
+      });
+    }
+
+    function openDialog(dialogEl) {
+      if (!dialogEl) return;
+      dialogEl.removeAttribute("data-closing");
+      if (!dialogEl.open) {
+        try { dialogEl.showModal(); } catch (_) { dialogEl.setAttribute("open", ""); }
+      }
+    }
+
+    function closeDialog(dialogEl) {
+      if (!dialogEl || !dialogEl.open) return;
+      dialogEl.setAttribute("data-closing", "");
+      setTimeout(() => {
+        dialogEl.removeAttribute("data-closing");
+        try { dialogEl.close(); } catch (_) { dialogEl.removeAttribute("open"); }
+      }, 150);
+    }
+
+    function isAnyModalOpen() {
+      return Boolean((dom.ceModal && dom.ceModal.open) || (dom.slModal && dom.slModal.open));
+    }
+
+    function closeAllStudioModals() {
+      closeDialog(dom.ceModal);
+      closeDialog(dom.slModal);
+    }
+
+    // ==================== Map Editor Brush Catalog ====================
+    const MAP_BRUSH_CATALOG = {
+      terrain: [
+        { id: "elev_-1", type: "elev", value: -1, label: "해자 / 공허", sub: "이동불가", color: "#0ea5e9", continuous: true },
+        { id: "elev_0",  type: "elev", value: 0,  label: "고도 0 (평지)", sub: "외곽·본진", color: "#64748b", continuous: true },
+        { id: "elev_1",  type: "elev", value: 1,  label: "고도 1 (회랑)", sub: "성채 중정", color: "#94a3b8", continuous: true },
+        { id: "elev_2",  type: "elev", value: 2,  label: "고도 2 (고지)", sub: "중앙 단상", color: "#cbd5e1", continuous: true },
+        { id: "elev_3",  type: "elev", value: 3,  label: "고도 3 (성벽)", sub: "망루·성가퀴", color: "#eab308", continuous: true },
+        { id: "elev_4",  type: "elev", value: 4,  label: "고도 4 (성소)", sub: "보스 왕좌", color: "#f2c94c", continuous: true },
+        { id: "stair",   type: "stair", label: "계단 토글", sub: "타일 계단화", color: "#38bdf8", continuous: false },
+        { id: "arch",    type: "arch",  label: "아치 통로", sub: "성문 하부", color: "#a855f7", continuous: false },
+        { id: "dep_add", type: "deploy", value: true,  label: "배치 구역 ＋", sub: "출진 타일", color: "#3b82f6", continuous: true },
+        { id: "dep_del", type: "deploy", value: false, label: "배치 구역 －", sub: "출진 해제", color: "#fb7185", continuous: true },
+      ],
+      walls: [
+        { id: "wall_ne", type: "wall", kind: "wall", orientation: "ne", label: "성벽 (북동)", sub: "고정 차폐", color: "#cbd5e1", continuous: false },
+        { id: "wall_nw", type: "wall", kind: "wall", orientation: "nw", label: "성벽 (북서)", sub: "고정 차폐", color: "#cbd5e1", continuous: false },
+        { id: "gate_ne", type: "wall", kind: "gate_arch", orientation: "ne", label: "성문 교각 NE", sub: "대형 성벽", color: "#f2c94c", continuous: false },
+        { id: "gate_nw", type: "wall", kind: "gate_arch", orientation: "nw", label: "성문 교각 NW", sub: "대형 성벽", color: "#f2c94c", continuous: false },
+        { id: "pil_st",  type: "pillar", variant: "pillar_stone", label: "석주 기둥", sub: "차폐 기둥", color: "#94a3b8", continuous: false },
+        { id: "pil_br",  type: "pillar", variant: "pillar_broken", label: "파손 석주", sub: "폐허 기둥", color: "#64748b", continuous: false },
+        { id: "pil_kn",  type: "pillar", variant: "statue_knight", label: "기사 석상", sub: "광장 석상", color: "#e2e8f0", continuous: false },
+      ],
+      obstacles: [
+        { id: "obs_fence", type: "obstacle", kind: "wood_fence", label: "목책", sub: "HP 110 · 파괴가능", color: "#f59e0b", continuous: false },
+        { id: "obs_bar",   type: "obstacle", kind: "barricade_wood", label: "목재 바리케이드", sub: "HP 160 · 파괴가능", color: "#ea580c", continuous: false },
+        { id: "obs_gate",  type: "obstacle", kind: "wood_gate", label: "성문 목책문", sub: "HP 240 · 파괴가능", color: "#dc2626", continuous: false },
+      ],
+      props: [
+        { id: "pr_brz",   type: "prop", key: "brazier_lit",      label: "화로 (화염)", sub: "조명 프롭", color: "#fb923c", continuous: false },
+        { id: "pr_brzb",  type: "prop", key: "brazier_blue",     label: "청화 화로",   sub: "아군 본진", color: "#38bdf8", continuous: false },
+        { id: "pr_tower", type: "prop", key: "watchtower_mini",  label: "소형 망루",   sub: "대형 장식", color: "#cbd5e1", continuous: false },
+        { id: "pr_tent",  type: "prop", key: "camp_tent",        label: "야영 천막",   sub: "본진 장식", color: "#38bdf8", continuous: false },
+        { id: "pr_bblk",  type: "prop", key: "banner_blackstar", label: "흑성 군기",   sub: "제국 깃발", color: "#f43f5e", continuous: false },
+        { id: "pr_bally", type: "prop", key: "banner_ally",      label: "아군 군기",   sub: "성흔 깃발", color: "#38bdf8", continuous: false },
+        { id: "pr_crate", type: "prop", key: "supply_crates",    label: "보급 상자",   sub: "진지 소품", color: "#d97706", continuous: false },
+        { id: "pr_rack",  type: "prop", key: "weapon_rack",      label: "무기 거치대", sub: "진지 소품", color: "#94a3b8", continuous: false },
+        { id: "pr_core",  type: "prop", key: "obsidian_core",    label: "흑요석 핵",   sub: "왕좌 성물", color: "#f43f5e", continuous: false },
+        { id: "pr_gatei", type: "prop", key: "gate_iron",        label: "철제 성문",   sub: "북쪽 배경문", color: "#f2c94c", continuous: false },
+      ],
+      enemies: Object.keys(ENG.ENEMY_CLASS_TEMPLATES || {}).map((ck) => {
+        const cls = ENG.CLASS_DEFS?.[ck];
+        const tpl = ENG.ENEMY_CLASS_TEMPLATES[ck];
+        return {
+          id: `en_${ck}`,
+          type: "enemy",
+          classKey: ck,
+          portraitKey: tpl.portraitKey,
+          label: cls?.label || ck,
+          sub: `HP ${tpl.hp} · ${ENG.ARMOR_DEFS?.[tpl.armor]?.label || tpl.armor}`,
+          color: ck === "overlord" ? "#f2c94c" : ck === "battalion_captain" ? "#fb7185" : "#f43f5e",
+          continuous: false,
+        };
+      }),
+      tools: [
+        { id: "tool_erase", type: "erase", label: "지우개", sub: "벽·방책·프롭·적 제거", color: "#f43f5e", continuous: true },
+        { id: "tool_pan",   type: "pan",   label: "화면 이동", sub: "드래그로 시점 탐색", color: "#38bdf8", continuous: false },
+      ],
+    };
+
+    function getActiveMapBrush() {
+      return meBrush;
+    }
+
+    function pushMapUndoSnapshot() {
+      const battle = opts.getState();
+      const snap = ENG.exportMapData(battle);
+      meUndoStack.push(snap);
+      if (meUndoStack.length > MAX_UNDO) meUndoStack.shift();
+      syncMapEditorStatus();
+    }
+
+    function undoMapEdit() {
+      if (meUndoStack.length === 0) return false;
+      const prev = meUndoStack.pop();
+      const battle = opts.getState();
+      ENG.applyMapData(prev, battle, battle.difficulty);
+      customMapActive = true;
+      opts.rebakeMinimap?.();
+      opts.syncAllVisPositions?.();
+      opts.updateHUD?.();
+      syncMapEditorStatus();
+      sfx("tick", 480, 0.04, 0.04);
+      showToast("직전 편집을 되돌렸습니다.");
+      return true;
+    }
+
+    function applyMapBrushAt(gx, gy, isStrokeStart = false) {
+      const battle = opts.getState();
+      if (!battle || !ENG.inBounds(gx, gy)) return false;
+      if (meBrush.type === "pan") return false;
+      if (isStrokeStart) pushMapUndoSnapshot();
+
+      let changed = false;
+      if (meBrush.type === "elev") {
+        changed = ENG.editMapElevation(gx, gy, meBrush.value, battle);
+      } else if (meBrush.type === "stair") {
+        changed = ENG.editMapToggleStair(gx, gy);
+      } else if (meBrush.type === "arch") {
+        changed = ENG.editMapToggleArch(gx, gy);
+      } else if (meBrush.type === "deploy") {
+        if (!ENG.isVoidTile(gx, gy) && !ENG.isSolidMapTile(gx, gy)) {
+          const k = `${gx},${gy}`;
+          if (meBrush.value && !battle.deployZone.has(k)) {
+            battle.deployZone.add(k);
+            battle.zonePreset = "custom";
+            changed = true;
+          } else if (!meBrush.value && battle.deployZone.has(k)) {
+            battle.deployZone.delete(k);
+            battle.zonePreset = "custom";
+            changed = true;
+          }
+        }
+      } else if (meBrush.type === "wall") {
+        changed = ENG.editMapPlaceWall(gx, gy, meBrush.kind, meBrush.orientation, battle);
+      } else if (meBrush.type === "pillar") {
+        changed = ENG.editMapPlacePillar(gx, gy, meBrush.variant, battle);
+      } else if (meBrush.type === "obstacle") {
+        changed = ENG.editMapPlaceDestructible(gx, gy, meBrush.kind, battle);
+      } else if (meBrush.type === "prop") {
+        changed = ENG.editMapPlaceProp(gx, gy, meBrush.key);
+      } else if (meBrush.type === "enemy") {
+        const added = ENG.editMapPlaceEnemy(gx, gy, meBrush.classKey, meSquadId, battle);
+        changed = Boolean(added);
+      } else if (meBrush.type === "erase") {
+        changed = ENG.editMapEraseTile(gx, gy, battle);
+      }
+
+      if (changed) {
+        customMapActive = true;
+        opts.rebakeMinimap?.();
+        opts.syncAllVisPositions?.();
+        syncMapEditorStatus();
+        if (isStrokeStart) {
+          sfx("tick", meBrush.type === "erase" ? 360 : 660, 0.035, 0.04);
+          haptic(6);
+        }
+      } else if (isStrokeStart && meUndoStack.length > 0) {
+        // Pop unused undo snapshot if nothing actually changed
+        meUndoStack.pop();
+        syncMapEditorStatus();
+      }
+      return changed;
+    }
+
+    function eraseMapTileDirect(gx, gy) {
+      const battle = opts.getState();
+      if (!battle || !ENG.inBounds(gx, gy)) return false;
+      pushMapUndoSnapshot();
+      const changed = ENG.editMapEraseTile(gx, gy, battle);
+      if (changed) {
+        customMapActive = true;
+        opts.rebakeMinimap?.();
+        opts.syncAllVisPositions?.();
+        syncMapEditorStatus();
+        sfx("tick", 360, 0.04, 0.04);
+      } else if (meUndoStack.length > 0) {
+        meUndoStack.pop();
+        syncMapEditorStatus();
+      }
+      return changed;
+    }
+
+    function syncMapEditorStatus() {
+      const battle = opts.getState();
+      const isEditing = opts.getFlow?.() === "map_editor";
+      if (dom.meTopbar) dom.meTopbar.classList.toggle("hidden", !isEditing);
+      if (dom.meDock) dom.meDock.classList.toggle("hidden", !isEditing);
+      if (dom.btnMapEditor) {
+        dom.btnMapEditor.classList.toggle("border-[#f2c94c]", isEditing);
+        dom.btnMapEditor.classList.toggle("bg-[#f2c94c]/20", isEditing);
+      }
+      if (!isEditing) return;
+
+      const summary = ENG.computeMapSummaryStats(battle);
+      if (dom.meConnBadge) {
+        const ok = summary.connectivity.ok;
+        dom.meConnBadge.textContent = ok
+          ? "연결 OK"
+          : `경로 단절 (${summary.connectivity.unreachable.length})`;
+        dom.meConnBadge.className = ok
+          ? "px-2 py-0.5 text-[11px] font-extrabold tac-chamfer bg-emerald-950/85 border border-emerald-500/70 text-emerald-300 whitespace-nowrap"
+          : "px-2 py-0.5 text-[11px] font-extrabold tac-chamfer bg-rose-950/90 border border-rose-500/75 text-rose-200 whitespace-nowrap";
+      }
+      if (dom.meStatsLabel) {
+        dom.meStatsLabel.textContent = `타일 ${summary.playableTiles} · 적 ${summary.enemyCount} · 방책 ${summary.obstacleCount}`;
+      }
+      if (dom.meBtnUndo) {
+        dom.meBtnUndo.disabled = meUndoStack.length === 0;
+        dom.meBtnUndo.textContent = meUndoStack.length > 0 ? `되돌리기 (${meUndoStack.length})` : "되돌리기";
+      }
+      if (dom.meActiveHint) {
+        dom.meActiveHint.textContent = meBrush.type === "pan"
+          ? "드래그로 시점 이동"
+          : `${meBrush.label} · 클릭/드래그 배치 · 우클릭 지우기`;
+      }
+    }
+
+    function renderMapEditorPalette() {
+      if (!dom.meCatTabs || !dom.meBrushGrid) return;
+      const cats = [
+        { id: "terrain", label: "지형" },
+        { id: "walls", label: "성벽" },
+        { id: "obstacles", label: "방책" },
+        { id: "props", label: "프롭" },
+        { id: "enemies", label: "적군" },
+        { id: "tools", label: "도구" },
+      ];
+      dom.meCatTabs.innerHTML = cats.map((c) => {
+        const active = c.id === meCategory;
+        return `<button type="button" data-me-cat="${c.id}" class="tac-btn tac-chamfer px-2 py-1 text-[11px] font-bold cursor-pointer ${active ? "bg-[#f2c94c]/25 border border-[#f2c94c] text-[#fde047]" : "bg-slate-900/80 border border-slate-700 text-slate-300"}">${c.label}</button>`;
+      }).join("");
+
+      if (dom.meSquadWrap) {
+        dom.meSquadWrap.classList.toggle("hidden", meCategory !== "enemies");
+      }
+      if (dom.meSquadSelect && dom.meSquadSelect.options.length === 0) {
+        dom.meSquadSelect.innerHTML = (ENG.SQUAD_DEFS || []).map((sq) => {
+          const bat = (ENG.BATTALION_DEFS || []).find((b) => b.id === sq.battalionId);
+          return `<option value="${escHtml(sq.id)}">${escHtml(bat?.shortName || "")} · ${escHtml(sq.name)}</option>`;
+        }).join("");
+        dom.meSquadSelect.value = meSquadId;
+      }
+
+      const items = MAP_BRUSH_CATALOG[meCategory] || [];
+      dom.meBrushGrid.innerHTML = items.map((it) => {
+        const active = meBrush.id === it.id;
+        const portrait = it.portraitKey && typeof opts.resolvePortraitUrl === "function"
+          ? opts.resolvePortraitUrl(it.portraitKey)
+          : "";
+        return `
+          <button type="button" data-me-brush="${escHtml(it.id)}"
+            class="tac-btn tac-chamfer text-left p-2 flex items-center gap-2 border cursor-pointer ${active ? "bg-[#f2c94c]/20 border-[#f2c94c] text-white" : "bg-[#0c1423]/90 border-slate-700/80 text-slate-200"}">
+            ${portrait
+              ? `<img src="${escHtml(portrait)}" alt="" class="w-8 h-9 object-cover object-top tac-chamfer border border-slate-600/80 shrink-0 bg-slate-900" />`
+              : `<span class="w-3 h-7 shrink-0 tac-chamfer" style="background:${escHtml(it.color)}"></span>`}
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold truncate leading-tight">${escHtml(it.label)}</div>
+              <div class="text-[10px] text-slate-400 truncate mt-0.5">${escHtml(it.sub)}</div>
+            </div>
+          </button>`;
+      }).join("");
+    }
+
+    // ==================== Character Stat & Equipment Editor Modal ====================
+    function makeDraftFromUnit(unit) {
+      if (!unit) return null;
+      return {
+        id: unit.id,
+        team: unit.team,
+        classKey: unit.classKey,
+        classLabelKo: unit.classLabelKo,
+        portraitKey: unit.portraitKey,
+        name: unit.name,
+        role: unit.role,
+        armor: unit.armor || "leather",
+        hp: unit.hp,
+        maxHp: unit.maxHp,
+        atk: unit.atk,
+        mag: unit.mag,
+        def: unit.def,
+        mv: unit.mv,
+        maxMv: unit.maxMv,
+        ap: unit.ap,
+        maxAp: unit.maxAp,
+        sp: unit.sp,
+        maxSp: unit.maxSp,
+        condBase: unit.condBase,
+        stats: { ...ENG.normalizeUnitStats(unit) },
+        equip: {
+          weapon: unit.equip?.weapon || null,
+          armor: unit.equip?.armor || null,
+          relic: unit.equip?.relic || null,
+        },
+        traits: Array.isArray(unit.traits) ? [...unit.traits] : [],
+      };
+    }
+
+    function openCharEditor(focusUnitId = null) {
+      const battle = opts.getState();
+      if (!battle) return;
+      if (focusUnitId) {
+        const u = ENG.getUnitById(battle, focusUnitId);
+        if (u) {
+          ceTeamTab = u.team === "enemy" ? "enemy" : "ally";
+          ceSelectedUnitId = u.id;
+        }
+      }
+      const selected = ENG.getUnitById(battle, ceSelectedUnitId)
+        || battle.units.find((u) => u.team === ceTeamTab)
+        || battle.units[0];
+      if (!selected) return;
+      ceSelectedUnitId = selected.id;
+      ceTeamTab = selected.team === "enemy" ? "enemy" : "ally";
+      ceDraft = makeDraftFromUnit(selected);
+      renderCharEditorFull();
+      openDialog(dom.ceModal);
+      sfx("tick", 640, 0.04, 0.04);
+    }
+
+    function renderCharEditorUnitList() {
+      const battle = opts.getState();
+      if (!battle || !dom.ceUnitList) return;
+      if (dom.ceTabAllies && dom.ceTabEnemies) {
+        dom.ceTabAllies.className = `tac-btn tac-chamfer px-3 py-1 text-xs font-bold cursor-pointer ${ceTeamTab === "ally" ? "bg-[#38bdf8]/25 border border-[#38bdf8] text-[#7dd3fc]" : "bg-slate-900/80 border border-slate-700 text-slate-300"}`;
+        dom.ceTabEnemies.className = `tac-btn tac-chamfer px-3 py-1 text-xs font-bold cursor-pointer ${ceTeamTab === "enemy" ? "bg-rose-950/80 border border-rose-500 text-rose-200" : "bg-slate-900/80 border border-slate-700 text-slate-300"}`;
+      }
+      const list = battle.units.filter((u) => u.team === ceTeamTab);
+      dom.ceUnitList.innerHTML = list.map((u) => {
+        const active = u.id === ceSelectedUnitId;
+        const src = opts.resolvePortraitUrl ? opts.resolvePortraitUrl(u) : "";
+        return `
+          <button type="button" data-ce-unit="${escHtml(u.id)}"
+            class="tac-btn tac-chamfer shrink-0 px-2 py-1 flex items-center gap-1.5 border cursor-pointer ${active ? "bg-[#f2c94c]/20 border-[#f2c94c] text-white" : "bg-[#0c1422]/90 border-slate-700/80 text-slate-300"}">
+            <img src="${escHtml(src)}" alt="" class="w-7 h-8 object-cover object-top tac-chamfer bg-slate-900 shrink-0" />
+            <span class="text-[11px] font-bold whitespace-nowrap">${escHtml(u.name)}</span>
+          </button>`;
+      }).join("");
+    }
+
+    function renderCharEditorDerivedPreview() {
+      const battle = opts.getState();
+      if (!battle || !ceDraft || !dom.ceDerivedPreview) return;
+      const origUnit = ENG.getUnitById(battle, ceDraft.id);
+      const profNew = ENG.computeUnitDerivedProfile(ceDraft, battle);
+      const profOrig = origUnit ? ENG.computeUnitDerivedProfile(origUnit, battle) : profNew;
+
+      const deltaBadge = (cur, base, suffix = "", invert = false) => {
+        const diff = Number((cur - base).toFixed(2));
+        if (Math.abs(diff) < 0.005) return "";
+        const good = invert ? diff < 0 : diff > 0;
+        const sign = diff > 0 ? "+" : "";
+        return `<span class="ml-1 text-[10px] font-extrabold ${good ? "text-emerald-400" : "text-rose-400"}">${sign}${diff}${suffix}</span>`;
+      };
+
+      const rows = [
+        { k: "물리방어 / 감쇄", v: `${profNew.physDef} (${Math.round(profNew.physMitigation * 100)}%)`, d: deltaBadge(profNew.physDef, profOrig.physDef) },
+        { k: "마법저항 / 감쇄", v: `${profNew.magRes} (${Math.round(profNew.magMitigation * 100)}%)`, d: deltaBadge(profNew.magRes, profOrig.magRes) },
+        { k: "정신저항 / 감쇄", v: `${profNew.mentalRes} (${Math.round(profNew.mentalMitigation * 100)}%)`, d: deltaBadge(profNew.mentalRes, profOrig.mentalRes) },
+        { k: "방어 관통", v: `${Math.round(profNew.armorPen * 100)}%`, d: deltaBadge(Math.round(profNew.armorPen * 100), Math.round(profOrig.armorPen * 100), "%") },
+        { k: "치명률 / 배수", v: `${profNew.critRate}% · ×${profNew.critMult.toFixed(2)}`, d: deltaBadge(profNew.critRate, profOrig.critRate, "%") },
+        { k: "회피율", v: `${profNew.evadeRate}%`, d: deltaBadge(profNew.evadeRate, profOrig.evadeRate, "%") },
+        { k: "피로 저항", v: `${profNew.fatigueResistPct >= 0 ? "+" : ""}${profNew.fatigueResistPct}%`, d: deltaBadge(profNew.fatigueResistPct, profOrig.fatigueResistPct, "%") },
+        { k: "CT 행동 속도", v: `${profNew.ctRate.toFixed(1)}`, d: deltaBadge(profNew.ctRate, profOrig.ctRate) },
+        { k: "기동력 MV", v: `${profNew.maxMv} (+${profNew.mvRegen}/T)`, d: deltaBadge(profNew.maxMv, profOrig.maxMv) },
+        { k: "행동력 AP", v: `${profNew.maxAp} (+${profNew.apRegen}/T)`, d: deltaBadge(profNew.maxAp, profOrig.maxAp) },
+        { k: "성흔 SP 회복", v: `+${profNew.spRegen}/T`, d: deltaBadge(profNew.spRegen, profOrig.spRegen) },
+      ];
+      if (ceDraft.team === "ally" && profNew.respawnTurns) {
+        rows.push({ k: "본진 복귀 턴", v: `${profNew.respawnTurns}라운드`, d: deltaBadge(profNew.respawnTurns, profOrig.respawnTurns || profNew.respawnTurns, "T", true) });
+      }
+
+      dom.ceDerivedPreview.innerHTML = rows.map((r) => `
+        <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-800/80 last:border-b-0">
+          <span class="text-[11px] text-slate-400 font-semibold">${escHtml(r.k)}</span>
+          <span class="font-mono text-xs font-bold text-slate-100 tabular-nums">${escHtml(r.v)}${r.d}</span>
+        </div>`).join("");
+    }
+
+    function renderCharEditorFull() {
+      if (!ceDraft) return;
+      renderCharEditorUnitList();
+
+      if (dom.ceUnitPortrait) {
+        dom.ceUnitPortrait.src = opts.resolvePortraitUrl ? opts.resolvePortraitUrl(ceDraft) : "";
+      }
+      if (dom.ceUnitNameInput) dom.ceUnitNameInput.value = ceDraft.name || "";
+      if (dom.ceUnitSubtitle) {
+        const clsLabel = ceDraft.classLabelKo || ENG.CLASS_DEFS?.[ceDraft.classKey]?.label || ceDraft.classKey;
+        const armLabel = ENG.ARMOR_DEFS?.[ceDraft.armor]?.label || ceDraft.armor;
+        dom.ceUnitSubtitle.textContent = `${ceDraft.team === "ally" ? "아군 영웅" : "제국군"} · ${clsLabel} · ${armLabel}`;
+      }
+
+      // Armor Material Pills
+      if (dom.ceArmorPills) {
+        dom.ceArmorPills.innerHTML = Object.values(ENG.ARMOR_DEFS || {}).map((a) => {
+          const active = ceDraft.armor === a.key;
+          return `<button type="button" data-ce-armor="${escHtml(a.key)}" class="tac-btn tac-chamfer px-2.5 py-1 text-xs font-bold cursor-pointer ${active ? "bg-[#f2c94c]/25 border border-[#f2c94c] text-[#fde047]" : "bg-slate-900/85 border border-slate-700 text-slate-300"}">${escHtml(a.label)}</button>`;
+        }).join("");
+      }
+
+      // Core Combat Numbers (HP / ATK / MAG / DEF)
+      if (dom.ceCoreBars) {
+        const coreSpecs = [
+          { key: "maxHp", label: "최대 HP", min: 80, max: 2000, step: 10, color: "#10b981" },
+          { key: "atk",   label: "물리 ATK", min: 10, max: 200,  step: 1,  color: "#f97316" },
+          { key: "mag",   label: "마법 MAG", min: 5,  max: 200,  step: 1,  color: "#38bdf8" },
+          { key: "def",   label: "기본 DEF", min: 5,  max: 120,  step: 1,  color: "#94a3b8" },
+        ];
+        dom.ceCoreBars.innerHTML = coreSpecs.map((sp) => {
+          const val = ceDraft[sp.key] ?? sp.min;
+          return `
+            <div class="bg-[#0b1220] border border-slate-800 p-2 tac-chamfer">
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <label for="ce-core-${sp.key}" class="font-bold" style="color:${sp.color}">${sp.label}</label>
+                <span id="ce-core-val-${sp.key}" class="font-mono font-extrabold text-white tabular-nums">${val}</span>
+              </div>
+              <input id="ce-core-${sp.key}" type="range" data-ce-core="${sp.key}" min="${sp.min}" max="${sp.max}" step="${sp.step}" value="${val}" class="studio-range w-full" />
+            </div>`;
+        }).join("");
+      }
+
+      // 8 Core Stats Sliders + Steppers
+      if (dom.ceStatsSliders) {
+        dom.ceStatsSliders.innerHTML = (ENG.STAT_META || []).map((st) => {
+          const val = ceDraft.stats[st.key] ?? 12;
+          return `
+            <div class="bg-[#0b1220] border border-slate-800 p-2 tac-chamfer">
+              <div class="flex items-center justify-between gap-1 text-[11px] mb-1">
+                <label for="ce-stat-${st.key}" class="font-extrabold flex items-center gap-1" style="color:${st.color}">
+                  <span>${st.short}</span><span class="text-slate-300 font-semibold">${st.label}</span>
+                </label>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-ce-step="${st.key}" data-delta="-1" aria-label="${st.label} 감소" class="w-6 h-6 flex items-center justify-center bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer">－</button>
+                  <span id="ce-stat-val-${st.key}" class="font-mono font-black text-white w-6 text-center tabular-nums">${val}</span>
+                  <button type="button" data-ce-step="${st.key}" data-delta="1" aria-label="${st.label} 증가" class="w-6 h-6 flex items-center justify-center bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer">＋</button>
+                </div>
+              </div>
+              <input id="ce-stat-${st.key}" type="range" data-ce-stat="${st.key}" min="1" max="40" step="1" value="${val}" class="studio-range w-full" />
+            </div>`;
+        }).join("");
+      }
+
+      // Equipment Selects
+      const fillEquipSelect = (selEl, slot) => {
+        if (!selEl) return;
+        const items = Object.values(ENG.EQUIP_DEFS || {}).filter((it) => it.slot === slot);
+        selEl.innerHTML = `<option value="">(장착 해제)</option>` + items.map((it) =>
+          `<option value="${escHtml(it.id)}">${escHtml(it.name)} — ${escHtml(it.desc)}</option>`
+        ).join("");
+        selEl.value = ceDraft.equip?.[slot] || "";
+      };
+      fillEquipSelect(dom.ceEquipWeapon, "weapon");
+      fillEquipSelect(dom.ceEquipArmor, "armor");
+      fillEquipSelect(dom.ceEquipRelic, "relic");
+
+      // Traits Multi-Toggle (up to 4)
+      if (dom.ceTraitsGrid) {
+        const selectedSet = new Set(ceDraft.traits || []);
+        dom.ceTraitsGrid.innerHTML = Object.entries(ENG.TRAIT_DEFS || {}).map(([tk, td]) => {
+          const active = selectedSet.has(tk);
+          return `<button type="button" data-ce-trait="${escHtml(tk)}" class="px-2 py-1 text-[11px] font-bold tac-chamfer border cursor-pointer ${active ? "bg-[#f2c94c]/25 border-[#f2c94c] text-[#fde047]" : "bg-slate-900/80 border-slate-700/80 text-slate-400"}">${escHtml(td.label)}</button>`;
+        }).join("");
+      }
+
+      renderCharEditorDerivedPreview();
+    }
+
+    function applyCharEditorDraftToBattle() {
+      const battle = opts.getState();
+      if (!battle || !ceDraft) return false;
+      const target = ENG.getUnitById(battle, ceDraft.id);
+      if (!target) return false;
+      ENG.applyUnitEdit(target, {
+        name: ceDraft.name,
+        maxHp: ceDraft.maxHp,
+        atk: ceDraft.atk,
+        mag: ceDraft.mag,
+        def: ceDraft.def,
+        armor: ceDraft.armor,
+        stats: ceDraft.stats,
+        equip: ceDraft.equip,
+        traits: ceDraft.traits,
+      }, battle);
+      opts.updateHUD?.();
+      opts.triggerAutoSave?.("char_edit");
+      sfx("tick", 780, 0.05, 0.06);
+      haptic(12);
+      showToast(`${target.name} 능력치·장비가 전투에 즉시 반영되었습니다.`, "emerald");
+      renderCharEditorDerivedPreview();
+      return true;
+    }
+
+    // ==================== Save / Load & Cloud Account Modal ====================
+    function renderAuthSection() {
+      if (!cloud) return;
+      const snap = cloud.getAuthSnapshot();
+      const dotColor = snap.status === "cloud_user"
+        ? "#10b981"
+        : snap.status === "cloud_guest"
+          ? "#38bdf8"
+          : snap.status === "syncing"
+            ? "#f2c94c"
+            : "#64748b";
+      if (dom.cloudSyncDot) dom.cloudSyncDot.style.backgroundColor = dotColor;
+
+      if (dom.slAuthBadge) {
+        const label = snap.status === "cloud_user"
+          ? "클라우드 계정 동기화"
+          : snap.status === "cloud_guest"
+            ? "게스트 클라우드 저장"
+            : snap.status === "syncing"
+              ? "동기화 중…"
+              : "로컬 저장 모드";
+        dom.slAuthBadge.textContent = label;
+        dom.slAuthBadge.style.borderColor = dotColor;
+        dom.slAuthBadge.style.color = dotColor;
+      }
+
+      if (dom.slAuthUser) {
+        if (snap.status === "cloud_user") {
+          dom.slAuthUser.textContent = snap.email || snap.displayName || "로그인됨";
+        } else if (snap.status === "cloud_guest" && snap.uid) {
+          dom.slAuthUser.textContent = `게스트 #${snap.uid.slice(0, 6)} · 로그인하면 PC/모바일 연동`;
+        } else {
+          dom.slAuthUser.textContent = "이 브라우저에 자동 저장됨";
+        }
+      }
+
+      const isSignedInAccount = snap.status === "cloud_user";
+      if (dom.slBtnGoogle) dom.slBtnGoogle.classList.toggle("hidden", isSignedInAccount);
+      if (dom.slBtnEmailToggle) dom.slBtnEmailToggle.classList.toggle("hidden", isSignedInAccount);
+      if (dom.slBtnSignout) dom.slBtnSignout.classList.toggle("hidden", !isSignedInAccount);
+      if (isSignedInAccount && dom.slEmailForm) dom.slEmailForm.classList.add("hidden");
+    }
+
+    function refreshResumeButtons() {
+      if (!cloud) return;
+      const autoSave = cloud.getBattleSaveSync("auto");
+      const hasValid = Boolean(autoSave && autoSave.stateJson && autoSave.phase !== "result");
+      if (dom.btnDlgResume) {
+        dom.btnDlgResume.classList.toggle("hidden", !hasValid);
+        if (hasValid) {
+          dom.btnDlgResume.textContent = `이어하기 (T${autoSave.turn || 1})`;
+        }
+      }
+    }
+
+    function renderSaveLoadModal() {
+      renderAuthSection();
+      refreshResumeButtons();
+
+      const setTabBtn = (el, active) => {
+        if (!el) return;
+        el.className = `tac-btn tac-chamfer px-3 py-1.5 text-xs font-extrabold cursor-pointer ${active ? "bg-[#f2c94c]/25 border border-[#f2c94c] text-[#fde047]" : "bg-slate-900/80 border border-slate-700 text-slate-300"}`;
+      };
+      setTabBtn(dom.slTabSaves, slActiveTab === "saves");
+      setTabBtn(dom.slTabMaps, slActiveTab === "maps");
+      setTabBtn(dom.slTabRosters, slActiveTab === "rosters");
+
+      if (dom.slPanelSaves) dom.slPanelSaves.classList.toggle("hidden", slActiveTab !== "saves");
+      if (dom.slPanelMaps) dom.slPanelMaps.classList.toggle("hidden", slActiveTab !== "maps");
+      if (dom.slPanelRosters) dom.slPanelRosters.classList.toggle("hidden", slActiveTab !== "rosters");
+
+      if (!cloud) return;
+
+      // 1) Saves Panel
+      if (dom.slAutosaveCard) {
+        const auto = cloud.getBattleSaveSync("auto");
+        if (auto && auto.stateJson) {
+          dom.slAutosaveCard.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 text-[10px] font-black bg-[#f2c94c] text-[#070b12] tac-chamfer">자동 저장</span>
+                  <span class="text-xs font-extrabold text-white truncate">${escHtml(auto.summary || auto.name)}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums">마지막 저장: ${escHtml(formatRelativeTime(auto.updatedAt))}</div>
+              </div>
+              <button type="button" data-sl-load-save="auto" class="tac-btn tac-chamfer px-3.5 py-1.5 bg-[#f2c94c] text-[#070b12] font-extrabold text-xs cursor-pointer">이어하기</button>
+            </div>`;
+        } else {
+          dom.slAutosaveCard.innerHTML = `<div class="text-xs text-slate-400">아직 자동 저장된 전투가 없습니다. 출진 후 턴이 진행되면 자동 저장됩니다.</div>`;
+        }
+      }
+
+      if (dom.slSlotsList) {
+        const slots = ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5"];
+        dom.slSlotsList.innerHTML = slots.map((sid, idx) => {
+          const item = cloud.getBattleSaveSync(sid);
+          return `
+            <div class="bg-[#0b1220] border border-slate-700/80 tac-chamfer p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono text-[10px] font-bold text-[#38bdf8] border border-[#38bdf8]/45 px-1.5 py-0.5">SLOT ${idx + 1}</span>
+                  <span class="text-xs font-bold text-white truncate">${item ? escHtml(item.name) : "비어 있는 슬롯"}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                  ${item ? `${escHtml(item.summary || "")} · ${escHtml(formatRelativeTime(item.updatedAt))}` : "현재 진행 상황을 이 슬롯에 보관합니다."}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-sl-write-save="${sid}" class="tac-btn tac-chamfer px-2.5 py-1 bg-emerald-950/80 border border-emerald-500/60 text-emerald-200 text-xs font-bold cursor-pointer">저장</button>
+                <button type="button" data-sl-load-save="${sid}" ${item ? "" : "disabled"} class="tac-btn tac-chamfer px-2.5 py-1 bg-sky-950/80 border border-sky-500/60 text-sky-200 text-xs font-bold cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed">불러오기</button>
+                ${item ? `<button type="button" data-sl-del-save="${sid}" aria-label="슬롯 삭제" class="tac-btn tac-chamfer px-2 py-1 bg-rose-950/75 border border-rose-500/50 text-rose-300 text-xs font-bold cursor-pointer">✕</button>` : ""}
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      // 2) Custom Maps Panel
+      if (dom.slMapsList) {
+        const maps = cloud.listCustomMapsSync();
+        if (maps.length === 0) {
+          dom.slMapsList.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center border border-dashed border-slate-700/80 tac-chamfer">저장된 커스텀 맵이 없습니다. 맵 에디터에서 지형과 성벽을 꾸민 뒤 저장해 보세요!</div>`;
+        } else {
+          dom.slMapsList.innerHTML = maps.map((m) => `
+            <div class="bg-[#0b1220] border border-slate-700/80 tac-chamfer p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-white truncate">${escHtml(m.name)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums">타일 ${m.playableTiles || "-"} · 적 ${m.enemyCount ?? "-"} · 방책 ${m.obstacleCount ?? "-"} · ${escHtml(formatRelativeTime(m.updatedAt))}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-sl-load-map="${escHtml(m.id)}" class="tac-btn tac-chamfer px-2.5 py-1 bg-[#f2c94c]/20 border border-[#f2c94c]/70 text-[#fde047] text-xs font-bold cursor-pointer">플레이</button>
+                <button type="button" data-sl-edit-map="${escHtml(m.id)}" class="tac-btn tac-chamfer px-2.5 py-1 bg-sky-950/80 border border-sky-500/60 text-sky-200 text-xs font-bold cursor-pointer">편집</button>
+                <button type="button" data-sl-del-map="${escHtml(m.id)}" aria-label="맵 삭제" class="tac-btn tac-chamfer px-2 py-1 bg-rose-950/75 border border-rose-500/50 text-rose-300 text-xs font-bold cursor-pointer">✕</button>
+              </div>
+            </div>`).join("");
+        }
+      }
+
+      // 3) Custom Rosters Panel
+      if (dom.slRostersList) {
+        const rosters = cloud.listCustomRostersSync();
+        if (rosters.length === 0) {
+          dom.slRostersList.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center border border-dashed border-slate-700/80 tac-chamfer">저장된 캐릭터 프리셋이 없습니다. 캐릭터 편집기에서 스탯·장비를 수정한 뒤 저장해 보세요!</div>`;
+        } else {
+          dom.slRostersList.innerHTML = rosters.map((r) => `
+            <div class="bg-[#0b1220] border border-slate-700/80 tac-chamfer p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-white truncate">${escHtml(r.name)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums">수정 유닛 ${r.editedCount ?? 0}명 · ${escHtml(formatRelativeTime(r.updatedAt))}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-sl-load-roster="${escHtml(r.id)}" class="tac-btn tac-chamfer px-2.5 py-1 bg-emerald-950/80 border border-emerald-500/60 text-emerald-200 text-xs font-bold cursor-pointer">적용</button>
+                <button type="button" data-sl-del-roster="${escHtml(r.id)}" aria-label="프리셋 삭제" class="tac-btn tac-chamfer px-2 py-1 bg-rose-950/75 border border-rose-500/50 text-rose-300 text-xs font-bold cursor-pointer">✕</button>
+              </div>
+            </div>`).join("");
+        }
+      }
+    }
+
+    function openSaveLoadModal(tab = "saves") {
+      slActiveTab = tab;
+      renderSaveLoadModal();
+      openDialog(dom.slModal);
+      sfx("tick", 620, 0.04, 0.04);
+      if (cloud) {
+        cloud.syncAllFromCloud().then(() => {
+          if (dom.slModal && dom.slModal.open) renderSaveLoadModal();
+        }).catch(() => {});
+      }
+    }
+
+    function loadBattleSaveById(slotId) {
+      if (!cloud) return false;
+      const item = cloud.getBattleSaveSync(slotId);
+      if (!item || !item.stateJson) {
+        showToast("불러올 저장 데이터가 없습니다.", "error");
+        return false;
+      }
+      try {
+        const res = ENG.deserializeBattleState(item.stateJson);
+        customMapActive = res.customMapActive;
+        activeMapId = res.mapId || "";
+        activeRosterId = res.rosterId || "";
+        opts.restoreBattleState?.(res.state);
+        closeDialog(dom.slModal);
+        sfx("tick", 780, 0.05, 0.06);
+        haptic(14);
+        showToast(`${item.name || "저장 슬롯"} 불러오기 완료 (T${res.state.turn})`, "emerald");
+        return true;
+      } catch (err) {
+        showToast(`불러오기 실패: ${err?.message || "손상된 데이터"}`, "error");
+        return false;
+      }
+    }
+
+    function triggerAutoSave(reason = "turn", syncOnlyLocal = false) {
+      const battle = opts.getState?.();
+      if (!cloud || !battle) return;
+      const flow = opts.getFlow?.();
+      if (flow === "dialogue" || flow === "map_editor") return;
+      // Avoid overwriting a real battle auto-save with an unplaced 0/9 empty deploy screen on fresh boot
+      if (battle.phase === "deploy" && ENG.getLivingUnits(battle, "ally").length === 0 && !customMapActive && reason !== "manual") {
+        return;
+      }
+      const docPayload = ENG.buildSaveDocPayload(battle, "자동 저장", {
+        customMapActive,
+        mapId: activeMapId,
+        rosterId: activeRosterId,
+      });
+      cloud.saveBattleSlot("auto", docPayload, {
+        syncOnlyLocal,
+        debounceMs: syncOnlyLocal ? 0 : 900,
+      });
+      refreshResumeButtons();
+    }
+
+    // ==================== Event Bindings ====================
+    function bindEvents() {
+      // Top-right entry buttons
+      dom.btnMapEditor?.addEventListener("click", () => {
+        sfx("tick", 640, 0.04, 0.04);
+        if (opts.getFlow?.() === "map_editor") {
+          opts.exitMapEditor?.(false);
+        } else {
+          closeAllStudioModals();
+          opts.enterMapEditor?.();
+          renderMapEditorPalette();
+          syncMapEditorStatus();
+        }
+      });
+
+      dom.btnCharEditor?.addEventListener("click", () => {
+        closeDialog(dom.slModal);
+        const sel = opts.getSelectedHudUnit?.();
+        openCharEditor(sel ? sel.id : "hero");
+      });
+
+      dom.btnSaveLoad?.addEventListener("click", () => {
+        closeDialog(dom.ceModal);
+        openSaveLoadModal("saves");
+      });
+
+      dom.btnDetailToEditor?.addEventListener("click", () => {
+        const sel = opts.getSelectedHudUnit?.();
+        opts.closeDetailModal?.();
+        openCharEditor(sel ? sel.id : "hero");
+      });
+
+      dom.btnDlgResume?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        loadBattleSaveById("auto");
+      });
+
+      // Map Editor Controls
+      dom.meBtnUndo?.addEventListener("click", () => undoMapEdit());
+      dom.meBtnReset?.addEventListener("click", () => {
+        const battle = opts.getState();
+        pushMapUndoSnapshot();
+        ENG.resetDefaultMapData(battle, battle.difficulty);
+        customMapActive = false;
+        activeMapId = "";
+        opts.rebakeMinimap?.();
+        opts.syncAllVisPositions?.();
+        opts.updateHUD?.();
+        syncMapEditorStatus();
+        showToast("기본 72×72 흑성 대성채 맵으로 초기화했습니다.");
+      });
+      dom.meBtnMapsModal?.addEventListener("click", () => openSaveLoadModal("maps"));
+      dom.meBtnPlay?.addEventListener("click", () => {
+        const battle = opts.getState();
+        const summary = ENG.computeMapSummaryStats(battle);
+        if (!summary.connectivity.ok) {
+          showToast(`경고: 도달 불가 목표 ${summary.connectivity.unreachable.length}곳 있음 (출진 가능)`, "gold");
+        }
+        opts.exitMapEditor?.(true);
+        triggerAutoSave("custom_map_play");
+      });
+      dom.meBtnExit?.addEventListener("click", () => opts.exitMapEditor?.(false));
+
+      dom.meBtnCollapse?.addEventListener("click", () => {
+        meCollapsed = !meCollapsed;
+        const body = dom.meDock?.querySelector("[data-me-body]");
+        if (body) body.classList.toggle("hidden", meCollapsed);
+        if (dom.meBtnCollapse) dom.meBtnCollapse.textContent = meCollapsed ? "펼치기 ▴" : "접기 ▾";
+      });
+
+      dom.meCatTabs?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-me-cat]");
+        if (!btn) return;
+        meCategory = btn.dataset.meCat;
+        const first = (MAP_BRUSH_CATALOG[meCategory] || [])[0];
+        if (first) meBrush = first;
+        renderMapEditorPalette();
+        syncMapEditorStatus();
+        sfx("tick", 600, 0.035, 0.04);
+      });
+
+      dom.meSquadSelect?.addEventListener("change", (e) => {
+        meSquadId = e.target.value;
+      });
+
+      dom.meBrushGrid?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-me-brush]");
+        if (!btn) return;
+        const found = (MAP_BRUSH_CATALOG[meCategory] || []).find((b) => b.id === btn.dataset.meBrush);
+        if (!found) return;
+        meBrush = found;
+        renderMapEditorPalette();
+        syncMapEditorStatus();
+        sfx("tick", 660, 0.035, 0.04);
+      });
+
+      // Character Editor Events
+      dom.btnCeClose?.addEventListener("click", () => closeDialog(dom.ceModal));
+      bindDialogBackdropClose(dom.ceModal, () => closeDialog(dom.ceModal));
+
+      dom.ceTabAllies?.addEventListener("click", () => {
+        ceTeamTab = "ally";
+        const first = opts.getState()?.units.find((u) => u.team === "ally");
+        if (first) { ceSelectedUnitId = first.id; ceDraft = makeDraftFromUnit(first); }
+        renderCharEditorFull();
+      });
+      dom.ceTabEnemies?.addEventListener("click", () => {
+        ceTeamTab = "enemy";
+        const first = opts.getState()?.units.find((u) => u.team === "enemy");
+        if (first) { ceSelectedUnitId = first.id; ceDraft = makeDraftFromUnit(first); }
+        renderCharEditorFull();
+      });
+
+      dom.ceUnitList?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ce-unit]");
+        if (!btn) return;
+        const u = ENG.getUnitById(opts.getState(), btn.dataset.ceUnit);
+        if (!u) return;
+        ceSelectedUnitId = u.id;
+        ceDraft = makeDraftFromUnit(u);
+        renderCharEditorFull();
+        sfx("tick", 620, 0.03, 0.04);
+      });
+
+      dom.ceUnitNameInput?.addEventListener("input", (e) => {
+        if (ceDraft) ceDraft.name = e.target.value;
+      });
+
+      dom.ceArmorPills?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ce-armor]");
+        if (!btn || !ceDraft) return;
+        ceDraft.armor = btn.dataset.ceArmor;
+        renderCharEditorFull();
+        sfx("tick", 640, 0.03, 0.04);
+      });
+
+      dom.ceCoreBars?.addEventListener("input", (e) => {
+        const key = e.target.dataset?.ceCore;
+        if (!key || !ceDraft) return;
+        const val = Number(e.target.value);
+        ceDraft[key] = val;
+        const valEl = $(`ce-core-val-${key}`);
+        if (valEl) valEl.textContent = String(val);
+        renderCharEditorDerivedPreview();
+      });
+
+      dom.ceStatsSliders?.addEventListener("input", (e) => {
+        const key = e.target.dataset?.ceStat;
+        if (!key || !ceDraft) return;
+        const val = Math.max(1, Math.min(40, Number(e.target.value)));
+        ceDraft.stats[key] = val;
+        const valEl = $(`ce-stat-val-${key}`);
+        if (valEl) valEl.textContent = String(val);
+        renderCharEditorDerivedPreview();
+      });
+
+      dom.ceStatsSliders?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ce-step]");
+        if (!btn || !ceDraft) return;
+        const key = btn.dataset.ceStep;
+        const delta = Number(btn.dataset.delta || 0);
+        const next = Math.max(1, Math.min(40, (ceDraft.stats[key] ?? 12) + delta));
+        ceDraft.stats[key] = next;
+        const slider = $(`ce-stat-${key}`);
+        const valEl = $(`ce-stat-val-${key}`);
+        if (slider) slider.value = String(next);
+        if (valEl) valEl.textContent = String(next);
+        renderCharEditorDerivedPreview();
+        sfx("tick", delta > 0 ? 700 : 520, 0.025, 0.03);
+      });
+
+      const bindEquipChange = (selEl, slot) => {
+        selEl?.addEventListener("change", (e) => {
+          if (!ceDraft) return;
+          ceDraft.equip[slot] = e.target.value || null;
+          renderCharEditorDerivedPreview();
+        });
+      };
+      bindEquipChange(dom.ceEquipWeapon, "weapon");
+      bindEquipChange(dom.ceEquipArmor, "armor");
+      bindEquipChange(dom.ceEquipRelic, "relic");
+
+      dom.ceTraitsGrid?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ce-trait]");
+        if (!btn || !ceDraft) return;
+        const tk = btn.dataset.ceTrait;
+        const idx = ceDraft.traits.indexOf(tk);
+        if (idx >= 0) {
+          ceDraft.traits.splice(idx, 1);
+        } else {
+          if (ceDraft.traits.length >= 4) {
+            showToast("고유 특성은 최대 4개까지 선택할 수 있습니다.", "gold");
+            return;
+          }
+          ceDraft.traits.push(tk);
+        }
+        renderCharEditorFull();
+      });
+
+      dom.ceBtnApply?.addEventListener("click", () => {
+        applyCharEditorDraftToBattle();
+      });
+
+      dom.ceBtnResetUnit?.addEventListener("click", () => {
+        const battle = opts.getState();
+        if (!battle || !ceDraft) return;
+        ENG.resetUnitToDefault(battle, ceDraft.id);
+        const refreshed = ENG.getUnitById(battle, ceDraft.id);
+        if (refreshed) ceDraft = makeDraftFromUnit(refreshed);
+        opts.updateHUD?.();
+        renderCharEditorFull();
+        showToast("해당 캐릭터를 기본값으로 되돌렸습니다.");
+      });
+
+      dom.ceBtnResetAll?.addEventListener("click", () => {
+        const battle = opts.getState();
+        if (!battle) return;
+        ENG.resetUnitToDefault(battle, null);
+        const refreshed = ENG.getUnitById(battle, ceSelectedUnitId);
+        if (refreshed) ceDraft = makeDraftFromUnit(refreshed);
+        activeRosterId = "";
+        opts.updateHUD?.();
+        renderCharEditorFull();
+        showToast("전원 스탯·장비를 기본값으로 초기화했습니다.");
+      });
+
+      dom.ceBtnSaveRoster?.addEventListener("click", async () => {
+        applyCharEditorDraftToBattle();
+        const battle = opts.getState();
+        if (!cloud || !battle) return;
+        const name = (dom.ceRosterNameInput?.value || "").trim() || `커스텀 편성 ${formatRelativeTime(Date.now())}`;
+        const docPayload = ENG.buildRosterDocPayload(name, "", battle);
+        const rosterId = `roster_${Date.now().toString(36)}`;
+        activeRosterId = rosterId;
+        const res = await cloud.saveCustomRoster(rosterId, docPayload);
+        showToast(res.cloud ? `"${name}" 클라우드 저장 완료!` : `"${name}" 로컬 저장 완료!`, "emerald");
+      });
+
+      dom.ceBtnOpenRosters?.addEventListener("click", () => {
+        closeDialog(dom.ceModal);
+        openSaveLoadModal("rosters");
+      });
+
+      // Save/Load & Account Modal Events
+      dom.btnSlClose?.addEventListener("click", () => closeDialog(dom.slModal));
+      bindDialogBackdropClose(dom.slModal, () => closeDialog(dom.slModal));
+
+      dom.slTabSaves?.addEventListener("click", () => { slActiveTab = "saves"; renderSaveLoadModal(); });
+      dom.slTabMaps?.addEventListener("click", () => { slActiveTab = "maps"; renderSaveLoadModal(); });
+      dom.slTabRosters?.addEventListener("click", () => { slActiveTab = "rosters"; renderSaveLoadModal(); });
+
+      dom.slBtnGoogle?.addEventListener("click", async () => {
+        if (!cloud) return;
+        if (dom.slAuthError) dom.slAuthError.classList.add("hidden");
+        const res = await cloud.signInWithGoogle();
+        if (!res.ok) {
+          if (dom.slAuthError) { dom.slAuthError.textContent = res.error; dom.slAuthError.classList.remove("hidden"); }
+        } else {
+          showToast("Google 계정 동기화가 완료되었습니다!", "emerald");
+          renderSaveLoadModal();
+        }
+      });
+
+      dom.slBtnEmailToggle?.addEventListener("click", () => {
+        dom.slEmailForm?.classList.toggle("hidden");
+        if (dom.slAuthError) dom.slAuthError.classList.add("hidden");
+      });
+
+      dom.slBtnSignout?.addEventListener("click", async () => {
+        if (!cloud) return;
+        await cloud.signOutToGuest();
+        showToast("로그아웃 후 게스트 세션으로 전환했습니다.");
+        renderSaveLoadModal();
+      });
+
+      const handleEmailAuth = async (mode) => {
+        if (!cloud) return;
+        const email = dom.slEmailInput?.value || "";
+        const pass = dom.slPassInput?.value || "";
+        if (dom.slAuthError) dom.slAuthError.classList.add("hidden");
+        const res = mode === "signup"
+          ? await cloud.signUpWithEmail(email, pass)
+          : await cloud.signInWithEmail(email, pass);
+        if (!res.ok) {
+          if (dom.slAuthError) { dom.slAuthError.textContent = res.error; dom.slAuthError.classList.remove("hidden"); }
+        } else {
+          showToast(mode === "signup" ? "계정 연동 및 가입 완료!" : "클라우드 계정 로그인 완료!", "emerald");
+          if (dom.slPassInput) dom.slPassInput.value = "";
+          renderSaveLoadModal();
+        }
+      };
+
+      dom.slEmailForm?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        handleEmailAuth("login");
+      });
+      dom.slEmailInput?.addEventListener("keydown", (e) => { if (e.isComposing) return; });
+      dom.slPassInput?.addEventListener("keydown", (e) => { if (e.isComposing) return; });
+      dom.slBtnEmailLogin?.addEventListener("click", () => handleEmailAuth("login"));
+      dom.slBtnEmailSignup?.addEventListener("click", () => handleEmailAuth("signup"));
+
+      // Save Slot Clicks (Delegate on panel)
+      dom.slPanelSaves?.addEventListener("click", async (e) => {
+        const writeBtn = e.target.closest("[data-sl-write-save]");
+        if (writeBtn && cloud) {
+          const sid = writeBtn.dataset.slWriteSave;
+          const battle = opts.getState();
+          const idx = sid.replace("slot_", "");
+          const payload = ENG.buildSaveDocPayload(battle, `슬롯 ${idx} · T${battle.turn}`, {
+            customMapActive,
+            mapId: activeMapId,
+            rosterId: activeRosterId,
+          });
+          const res = await cloud.saveBattleSlot(sid, payload);
+          renderSaveLoadModal();
+          sfx("tick", 760, 0.045, 0.05);
+          showToast(res.cloud ? `슬롯 ${idx} 클라우드 저장 완료!` : `슬롯 ${idx} 로컬 저장 완료!`, "emerald");
+          return;
+        }
+        const loadBtn = e.target.closest("[data-sl-load-save]");
+        if (loadBtn) {
+          loadBattleSaveById(loadBtn.dataset.slLoadSave);
+          return;
+        }
+        const delBtn = e.target.closest("[data-sl-del-save]");
+        if (delBtn && cloud) {
+          await cloud.deleteBattleSlot(delBtn.dataset.slDelSave);
+          renderSaveLoadModal();
+          showToast("저장 슬롯을 삭제했습니다.");
+        }
+      });
+
+      // Custom Maps Actions
+      dom.slBtnSaveMap?.addEventListener("click", async () => {
+        const battle = opts.getState();
+        if (!cloud || !battle) return;
+        const name = (dom.slMapNameInput?.value || "").trim() || `커스텀 흑성 ${formatRelativeTime(Date.now())}`;
+        const docPayload = ENG.buildMapDocPayload(name, "", battle);
+        const mapId = `map_${Date.now().toString(36)}`;
+        activeMapId = mapId;
+        customMapActive = true;
+        const res = await cloud.saveCustomMap(mapId, docPayload);
+        if (dom.slMapNameInput) dom.slMapNameInput.value = "";
+        renderSaveLoadModal();
+        showToast(res.cloud ? `맵 "${name}" 클라우드 저장 완료!` : `맵 "${name}" 로컬 저장 완료!`, "emerald");
+      });
+
+      dom.slBtnExportMap?.addEventListener("click", () => {
+        const battle = opts.getState();
+        const data = ENG.exportMapData(battle);
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = doc.createElement("a");
+        a.href = url;
+        a.download = `remnant_map_${Date.now()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("맵 JSON 파일을 다운로드했습니다.");
+      });
+
+      dom.slBtnImportMap?.addEventListener("click", () => dom.slImportMapFile?.click());
+      dom.slImportMapFile?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            const battle = opts.getState();
+            ENG.applyMapData(parsed, battle, battle.difficulty);
+            customMapActive = true;
+            opts.rebakeMinimap?.();
+            opts.syncAllVisPositions?.();
+            opts.updateHUD?.();
+            syncMapEditorStatus();
+            closeDialog(dom.slModal);
+            showToast("JSON 커스텀 맵을 불러왔습니다!", "emerald");
+          } catch (err) {
+            showToast("유효하지 않은 맵 JSON 파일입니다.", "error");
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      dom.slMapsList?.addEventListener("click", async (e) => {
+        const loadBtn = e.target.closest("[data-sl-load-map]");
+        const editBtn = e.target.closest("[data-sl-edit-map]");
+        const delBtn = e.target.closest("[data-sl-del-map]");
+        if ((loadBtn || editBtn) && cloud) {
+          const id = (loadBtn || editBtn).dataset.slLoadMap || (loadBtn || editBtn).dataset.slEditMap;
+          const item = cloud.getCustomMapSync(id);
+          if (!item || !item.mapJson) return;
+          try {
+            const mapObj = JSON.parse(item.mapJson);
+            const battle = opts.getState();
+            ENG.applyMapData(mapObj, battle, battle.difficulty);
+            customMapActive = true;
+            activeMapId = id;
+            opts.rebakeMinimap?.();
+            opts.syncAllVisPositions?.();
+            closeDialog(dom.slModal);
+            if (editBtn) {
+              opts.enterMapEditor?.();
+              renderMapEditorPalette();
+              syncMapEditorStatus();
+              showToast(`"${item.name}" 맵을 에디터에서 열었습니다.`);
+            } else {
+              opts.startCustomMapDeploy?.();
+              showToast(`"${item.name}" 맵으로 출진 배치를 시작합니다!`, "emerald");
+            }
+          } catch (_) {
+            showToast("맵 데이터를 불러오는 중 오류가 발생했습니다.", "error");
+          }
+          return;
+        }
+        if (delBtn && cloud) {
+          await cloud.deleteCustomMap(delBtn.dataset.slDelMap);
+          renderSaveLoadModal();
+          showToast("커스텀 맵을 삭제했습니다.");
+        }
+      });
+
+      // Custom Rosters Actions
+      dom.slBtnSaveRoster?.addEventListener("click", async () => {
+        const battle = opts.getState();
+        if (!cloud || !battle) return;
+        const name = (dom.slRosterNameInput?.value || "").trim() || `커스텀 편성 ${formatRelativeTime(Date.now())}`;
+        const docPayload = ENG.buildRosterDocPayload(name, "", battle);
+        const rosterId = `roster_${Date.now().toString(36)}`;
+        activeRosterId = rosterId;
+        const res = await cloud.saveCustomRoster(rosterId, docPayload);
+        if (dom.slRosterNameInput) dom.slRosterNameInput.value = "";
+        renderSaveLoadModal();
+        showToast(res.cloud ? `편성 "${name}" 클라우드 저장 완료!` : `편성 "${name}" 로컬 저장 완료!`, "emerald");
+      });
+
+      dom.slRostersList?.addEventListener("click", async (e) => {
+        const loadBtn = e.target.closest("[data-sl-load-roster]");
+        const delBtn = e.target.closest("[data-sl-del-roster]");
+        if (loadBtn && cloud) {
+          const id = loadBtn.dataset.slLoadRoster;
+          const item = cloud.getCustomRosterSync(id);
+          if (!item || !item.rosterJson) return;
+          try {
+            const rosterObj = JSON.parse(item.rosterJson);
+            const battle = opts.getState();
+            const count = ENG.applyRosterOverrides(battle, rosterObj);
+            activeRosterId = id;
+            opts.updateHUD?.();
+            triggerAutoSave("roster_load");
+            closeDialog(dom.slModal);
+            showToast(`"${item.name}" 편성 적용 (${count}명 반영)`, "emerald");
+          } catch (_) {
+            showToast("프리셋 적용 중 오류가 발생했습니다.", "error");
+          }
+          return;
+        }
+        if (delBtn && cloud) {
+          await cloud.deleteCustomRoster(delBtn.dataset.slDelRoster);
+          renderSaveLoadModal();
+          showToast("캐릭터 프리셋을 삭제했습니다.");
+        }
+      });
+
+      // Subscribe to cloud auth/sync changes
+      if (cloud) {
+        cloud.subscribe(() => {
+          renderAuthSection();
+          refreshResumeButtons();
+          if (dom.slModal && dom.slModal.open) renderSaveLoadModal();
+        });
+      }
+    }
+
+    bindEvents();
+    renderAuthSection();
+    refreshResumeButtons();
+
+    return {
+      getActiveMapBrush,
+      applyMapBrushAt,
+      eraseMapTileDirect,
+      undoMapEdit,
+      syncMapEditorStatus,
+      renderMapEditorPalette,
+      openCharEditor,
+      openSaveLoadModal,
+      loadBattleSaveById,
+      triggerAutoSave,
+      refreshResumeButtons,
+      isAnyModalOpen,
+      closeAllStudioModals,
+      showToast,
+      isCustomMapActive: () => customMapActive,
+      setCustomMapActive: (v) => { customMapActive = Boolean(v); },
+    };
+  }
+
+  const EXPORTS = { createStudioUIController };
+  if (typeof globalThis !== "undefined") globalThis.__V10_STUDIO_UI__ = EXPORTS;
+  if (typeof window !== "undefined") window.createStudioUIController = createStudioUIController;
+  if (typeof module !== "undefined" && module.exports) module.exports = EXPORTS;
+})();
+
 // ===== src/runtime/canvas_v9.js =====
 /*
  * 성흔의 잔영 — 흑성 대요새 공성전 (v9 72x72 Canvas Renderer, Animation, Audio & Input Runtime)
@@ -9181,7 +12544,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     minimapBaseCanvas.height = 180;
     const mbCtx = minimapBaseCanvas.getContext("2d");
 
-    (function bakeMinimapBase() {
+    function rebakeMinimapBase() {
       const cell = minimapBaseCanvas.width / GRID_SIZE;
       const elevCols = ["#1c2430", "#293444", "#39465a", "#4b556b", "#645f52"];
       mbCtx.fillStyle = "#05080f";
@@ -9208,7 +12571,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       // Base camp respawn pad highlight
       mbCtx.fillStyle = "rgba(56, 189, 248, 0.32)";
       for (const r of RESPAWN_TILES) mbCtx.fillRect(r.gx * cell, r.gy * cell, cell, cell);
-    })();
+    }
+    rebakeMinimapBase();
 
     // Progressive Popover API polyfill (Modern Web Guidance)
     if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
@@ -9481,6 +12845,23 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       return nearest;
     }
 
+    let flowBeforeMapEditor = "deploy";
+    let mapPaintActive = false;
+    let mapPaintLastKey = "";
+
+    function pickTileIncludeVoid(px, py) {
+      const hit = pickTile(px, py, false);
+      if (hit) return hit;
+      const wx = (px - view.w / 2) / cam.zoom + cam.x;
+      const wy = (py - view.h / 2) / cam.zoom + cam.y;
+      const sum = wy / (BASE_TILE_H / 2) + (GRID_SIZE - 1);
+      const diff = wx / (BASE_TILE_W / 2);
+      const gx = Math.round((sum + diff) / 2);
+      const gy = Math.round((sum - diff) / 2);
+      if (inBounds(gx, gy)) return { gx, gy };
+      return null;
+    }
+
     function pickSpriteUnitAt(px, py) {
       // Check frontmost rendered unit tight torso hit-boxes first (prevents wide front-row sprites from stealing back-row hover/clicks)
       for (let i = lastUnitBoxes.length - 1; i >= 0; i--) {
@@ -9665,6 +13046,162 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       },
     });
 
+    // ==================== Instantiate v10 Cloud & Studio Controllers ====================
+    const cloud = typeof window.createCloudV10Client === "function"
+      ? window.createCloudV10Client()
+      : null;
+
+    function enterMapEditorMode() {
+      if (flow !== "map_editor") {
+        flowBeforeMapEditor = (flow === "dialogue" || flow === "result") ? "deploy" : flow;
+      }
+      dialogueOverlay.classList.add("dialogue-hidden", "pointer-events-none");
+      dialogueOverlay.classList.remove("pointer-events-auto");
+      dlgOnComplete = null;
+      resultModal.classList.add("hidden");
+      deployTray.classList.add("hidden");
+      deployUnitTools.classList.add("cmd-hidden");
+      ui.closeHexMenu();
+      ui.hideHoverTag();
+      if (ui.isDetailModalOpen()) ui.closeDetailModal();
+      flow = "map_editor";
+      uiMode = "move";
+      reachableTiles = []; directAttackTargets = []; directAttackObstacles = []; skillTargetTiles = [];
+      pendingTarget = null; pendingIntercept = null;
+      updateHUD();
+      studio?.syncMapEditorStatus();
+    }
+
+    function startCustomMapDeploy() {
+      dialogueOverlay.classList.add("dialogue-hidden", "pointer-events-none");
+      dialogueOverlay.classList.remove("pointer-events-auto");
+      dlgOnComplete = null;
+      resultModal.classList.add("hidden");
+      battle.phase = "deploy";
+      battle.turn = 1;
+      battle.turnCount = 0;
+      battle.activeUnitId = null;
+      battle.smokeZones = [];
+      battle.telegraph = null;
+      battle.bossAwakened = false;
+      battle.obstacles = ENG.createInitialObstacles();
+      for (const b of Object.values(battle.battalions || {})) {
+        b.alerted = false; b.cleared = false; b.commanderDefeated = false;
+      }
+      for (const s of Object.values(battle.squads || {})) {
+        s.alerted = false; s.cleared = false;
+      }
+      for (const u of battle.units) {
+        u.hp = u.maxHp;
+        u.retired = false;
+        u.deathCount = 0;
+        u.respawnTurnsLeft = 0;
+        u.moved = false;
+        u.acted = false;
+        if (u.team === "ally") {
+          u.placed = false; u.gx = -1; u.gy = -1;
+        }
+      }
+      if (!battle.deployZone || battle.deployZone.size === 0) {
+        battle.deployZone = buildZonePreset("south");
+      }
+      initVisuals();
+      rebakeMinimapBase();
+      enterDeployPhase();
+      autoFillDeployment(battle);
+      syncAllVisPositions();
+      updateHUD();
+    }
+
+    function exitMapEditorMode(playImmediately = false) {
+      mapPaintActive = false;
+      mapPaintLastKey = "";
+      if (playImmediately) {
+        startCustomMapDeploy();
+        studio?.syncMapEditorStatus();
+        return;
+      }
+      const nextFlow = flowBeforeMapEditor || "deploy";
+      if (nextFlow === "deploy" || battle.phase === "deploy") {
+        enterDeployPhase();
+      } else {
+        flow = nextFlow;
+        recomputeHighlights();
+        updateHUD();
+      }
+      studio?.syncMapEditorStatus();
+    }
+
+    function restoreBattleState(newState) {
+      if (!newState) return;
+      dialogueOverlay.classList.add("dialogue-hidden", "pointer-events-none");
+      dialogueOverlay.classList.remove("pointer-events-auto");
+      dlgOnComplete = null;
+      cutinBanner.classList.remove("active");
+      cutinOverlay.classList.add("hidden");
+      resultModal.classList.add("hidden");
+      deployTray.classList.add("hidden");
+      deployUnitTools.classList.add("cmd-hidden");
+      if (ui.isDetailModalOpen()) ui.closeDetailModal();
+
+      difficulty = newState.difficulty === "tactical" ? "tactical" : "standard";
+      battle = newState;
+      initVisuals();
+      rebakeMinimapBase();
+      syncAllVisPositions();
+
+      if (battle.phase === "deploy") {
+        enterDeployPhase();
+      } else if (battle.phase === "result") {
+        const outcome = checkBattleOutcome(battle);
+        triggerOutcome(outcome === "victory" ? "victory" : "defeat");
+      } else {
+        const active = getUnitById(battle, battle.activeUnitId)
+          || getLivingUnits(battle, "ally")[0]
+          || getLivingUnits(battle)[0];
+        if (active && active.team === "ally" && active.hp > 0 && active.placed) {
+          battle.activeUnitId = active.id;
+          selectedUnitId = active.id;
+          flow = "player";
+          battle.phase = "player";
+          uiMode = "move";
+          if (!active.moveAnchor) {
+            active.moveAnchor = { gx: active.gx, gy: active.gy, mvAtAnchor: active.mv, spentFromAnchor: 0 };
+          }
+          focusCameraOnTile(active.gx, active.gy, true);
+          recomputeHighlights();
+          updateHUD();
+        } else {
+          startNextCTBTurn();
+        }
+      }
+      studio?.syncMapEditorStatus();
+    }
+
+    const studio = typeof window.createStudioUIController === "function"
+      ? window.createStudioUIController({
+          engine: ENG,
+          cloud,
+          getState: () => battle,
+          getFlow: () => flow,
+          getSelectedHudUnit,
+          resolvePortraitUrl,
+          playSfx: (kind, ...args) => {
+            sfx.unlock();
+            if (kind === "tick") sfx.playTick(...args);
+          },
+          haptic,
+          rebakeMinimap: rebakeMinimapBase,
+          syncAllVisPositions,
+          updateHUD,
+          closeDetailModal: () => ui.closeDetailModal(),
+          enterMapEditor: enterMapEditorMode,
+          exitMapEditor: exitMapEditorMode,
+          startCustomMapDeploy,
+          restoreBattleState,
+        })
+      : null;
+
     function selectUnitForHud(unitId, panTo = false, fromCTB = false) {
       const u = getUnitById(battle, unitId);
       if (!u) return;
@@ -9760,7 +13297,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
 
     function updateHoverNameplate(px, py) {
-      if (isDraggingCam || isPinching || flow === "dialogue" || flow === "result" || ui.isDetailModalOpen()) {
+      if (isDraggingCam || isPinching || flow === "dialogue" || flow === "result" || flow === "map_editor" || ui.isDetailModalOpen() || (studio && studio.isAnyModalOpen())) {
         hoveredEntity = null;
         ui.hideHoverTag();
         return;
@@ -10074,6 +13611,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         flow = "player"; battle.phase = "player"; uiMode = "move";
         recomputeHighlights();
         updateHUD();
+        studio?.triggerAutoSave("turn_start");
       } else {
         flow = "enemy"; battle.phase = "enemy"; uiMode = "move";
         reachableTiles = []; directAttackTargets = []; directAttackObstacles = []; skillTargetTiles = [];
@@ -10096,6 +13634,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         uiMode = "move";
         recomputeHighlights();
         updateHUD();
+        studio?.triggerAutoSave("action");
       } else {
         enterFacingSelection();
       }
@@ -11286,7 +14825,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         ctx.restore();
       }
 
-      if (flow === "deploy") {
+      if (flow === "deploy" || flow === "map_editor") {
         if (tables.deployIntSet.has(idx)) {
           const sigilTex = BAKED_TILE_TEX.deploy_sigil && BAKED_TILE_TEX.deploy_sigil[elev];
           if (sigilTex) {
@@ -11295,11 +14834,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
             ctx.globalAlpha = 1;
           }
           drawDiamond();
-          ctx.fillStyle = deployEditMode === "zone" ? "rgba(250, 204, 21, 0.20)" : "rgba(59, 130, 246, 0.16)";
+          ctx.fillStyle = (flow === "deploy" && deployEditMode === "zone") ? "rgba(250, 204, 21, 0.20)" : "rgba(59, 130, 246, 0.18)";
           ctx.fill();
-          ctx.strokeStyle = deployEditMode === "zone" ? "rgba(253, 224, 71, 0.78)" : "rgba(96, 165, 250, 0.70)";
+          ctx.strokeStyle = (flow === "deploy" && deployEditMode === "zone") ? "rgba(253, 224, 71, 0.78)" : "rgba(96, 165, 250, 0.72)";
           ctx.lineWidth = 1.2; ctx.stroke();
-        } else if (deployEditMode === "zone" && !isValidCustomDeployPaintTile(gx, gy, battle) && !isSolidMapTile(gx, gy)) {
+        } else if (flow === "deploy" && deployEditMode === "zone" && !isValidCustomDeployPaintTile(gx, gy, battle) && !isSolidMapTile(gx, gy)) {
           drawDiamond();
           ctx.fillStyle = "rgba(15, 23, 42, 0.45)"; ctx.fill();
         }
@@ -12364,7 +15903,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       for (const fl of tileFlashes) flashMap.set(fl.gy * GRID_SIZE + fl.gx, fl);
 
       const deployIntSet = new Set();
-      if (flow === "deploy") {
+      if (flow === "deploy" || (flow === "map_editor" && studio?.getActiveMapBrush?.()?.type === "deploy")) {
         for (const k of battle.deployZone) {
           const sep = k.indexOf(",");
           deployIntSet.add(Number(k.slice(sep + 1)) * GRID_SIZE + Number(k.slice(0, sep)));
@@ -12489,7 +16028,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       for (const p of PILLARS) entities.push({ depth: p.gx + p.gy, kind: "pillar", obj: p });
       for (const w of WALL_BLOCKS) entities.push({ depth: w.gx + w.gy + 0.02, kind: "wall", obj: w });
       // Overhead South Gatehouse Arch spanning x=34..37, y=40 (drawn after units at y<=40 so it fades smoothly when units pass underneath!)
-      entities.push({ depth: 36 + 40 + 0.45, kind: "arch_lintel", obj: null });
+      if (ARCH_TILES.size > 0) {
+        entities.push({ depth: 36 + 40 + 0.45, kind: "arch_lintel", obj: null });
+      }
 
       for (const obs of (battle.obstacles || [])) {
         if (!obs.destroyed && obs.hp > 0) {
@@ -12514,6 +16055,41 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
       drawDirectAttackBrackets();
       drawHoverTileCostPill();
+      if (flow === "map_editor" && hoverTile && inBounds(hoverTile.gx, hoverTile.gy)) {
+        const curElev = ELEV[hoverTile.gy][hoverTile.gx];
+        const sc = isoToScreen(hoverTile.gx, hoverTile.gy, curElev >= 0 ? curElev : 0);
+        const hw = (BASE_TILE_W / 2) * cam.zoom;
+        const hh = (BASE_TILE_H / 2) * cam.zoom;
+        const brush = studio?.getActiveMapBrush?.();
+        const col = brush?.type === "erase" ? "#f43f5e" : (brush?.color || "#f2c94c");
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sc.x, sc.y - hh); ctx.lineTo(sc.x + hw, sc.y);
+        ctx.lineTo(sc.x, sc.y + hh); ctx.lineTo(sc.x - hw, sc.y);
+        ctx.closePath();
+        ctx.fillStyle = brush?.type === "erase" ? "rgba(244, 63, 94, 0.24)" : "rgba(242, 201, 76, 0.22)";
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(1.8, 2.2 * cam.zoom);
+        ctx.stroke();
+
+        const elevTxt = curElev < 0 ? "공허" : `E${curElev}`;
+        const label = `(${hoverTile.gx},${hoverTile.gy}) · ${elevTxt}${brush ? ` · ${brush.label}` : ""}`;
+        ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        const tw = ctx.measureText(label).width + 14;
+        const px = clamp(sc.x - tw / 2, 8, view.w - tw - 8);
+        const py = clamp(sc.y - hh - 26, 8, view.h - 24);
+        ctx.fillStyle = "rgba(8, 13, 22, 0.92)";
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(px, py, tw, 20);
+        ctx.strokeRect(px, py, tw, 20);
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, px + tw / 2, py + 10);
+        ctx.restore();
+      }
       if (flow === "player" && uiMode === "facing" && activeU && activeU.placed) {
         drawFacingArrows(activeU);
       }
@@ -12555,7 +16131,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       animTime += dt;
       if (spotlightTimer > 0) spotlightTimer = Math.max(0, spotlightTimer - dt);
 
-      if (heldPanKeys.size > 0 && flow !== "dialogue" && !ui.isDetailModalOpen()) {
+      if (heldPanKeys.size > 0 && flow !== "dialogue" && !ui.isDetailModalOpen() && !(studio && studio.isAnyModalOpen())) {
         let px = 0, py = 0;
         if (heldPanKeys.has("KeyW") || heldPanKeys.has("ArrowUp")) py -= 1;
         if (heldPanKeys.has("KeyS") || heldPanKeys.has("ArrowDown")) py += 1;
@@ -12821,6 +16397,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
                 ui.openHexMenu("root");
               }
               updateHUD();
+              studio?.triggerAutoSave("move");
             },
           });
           return;
@@ -12842,6 +16419,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     canvas.addEventListener("contextmenu", (e) => {
       e.preventDefault();
+      if (flow === "map_editor" && studio) {
+        const rect = canvas.getBoundingClientRect();
+        const picked = pickTileIncludeVoid(e.clientX - rect.left, e.clientY - rect.top);
+        if (picked) studio.eraseMapTileDirect(picked.gx, picked.gy);
+        return;
+      }
       if (flow === "deploy" && deployEditMode === "place") {
         const rect = canvas.getBoundingClientRect();
         const picked = pickTile(e.clientX - rect.left, e.clientY - rect.top);
@@ -12874,7 +16457,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         pinchStartZoom = cam.zoom;
         pinchWorldX = (midX - view.w / 2) / cam.zoom + cam.x;
         pinchWorldY = (midY - view.h / 2) / cam.zoom + cam.y;
-        isPinching = true; pinchSuppressedTap = true; isDraggingCam = false; paintDragVal = null; cam.panLerp = false;
+        isPinching = true; pinchSuppressedTap = true; isDraggingCam = false; paintDragVal = null; mapPaintActive = false; cam.panLerp = false;
         ui.hideHoverTag();
         return;
       }
@@ -12882,9 +16465,24 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (activePointers.size > 2) return;
 
       primaryPointerId = e.pointerId;
-      isDraggingCam = false; pinchSuppressedTap = false; paintDragVal = null;
+      isDraggingCam = false; pinchSuppressedTap = false; paintDragVal = null; mapPaintActive = false; mapPaintLastKey = "";
       dragStartX = e.clientX; dragStartY = e.clientY;
       camStartX = cam.x; camStartY = cam.y;
+
+      if (flow === "map_editor" && studio) {
+        const brush = studio.getActiveMapBrush();
+        if (brush && brush.type !== "pan") {
+          const rect = canvas.getBoundingClientRect();
+          const picked = pickTileIncludeVoid(e.clientX - rect.left, e.clientY - rect.top);
+          if (picked) {
+            hoverTile = picked;
+            studio.applyMapBrushAt(picked.gx, picked.gy, true);
+            mapPaintLastKey = `${picked.gx},${picked.gy}`;
+            mapPaintActive = true;
+          }
+        }
+        return;
+      }
 
       if (flow === "deploy" && deployEditMode === "zone" && zoneBrushAction !== "pan") {
         const rect = canvas.getBoundingClientRect();
@@ -12927,6 +16525,21 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
 
       if (primaryPointerId === e.pointerId && !pinchSuppressedTap) {
+        if (flow === "map_editor" && studio && mapPaintActive) {
+          const brush = studio.getActiveMapBrush();
+          if (brush && brush.continuous) {
+            const picked = pickTileIncludeVoid(px, py);
+            if (picked) {
+              hoverTile = picked;
+              const key = `${picked.gx},${picked.gy}`;
+              if (key !== mapPaintLastKey) {
+                mapPaintLastKey = key;
+                studio.applyMapBrushAt(picked.gx, picked.gy, false);
+              }
+            }
+          }
+          return;
+        }
         if (flow === "deploy" && deployEditMode === "zone" && paintDragVal !== null) {
           const picked = pickTile(px, py, e.pointerType !== "mouse");
           if (picked && isValidCustomDeployPaintTile(picked.gx, picked.gy, battle)) {
@@ -12951,6 +16564,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           cam.x = cl.x; cam.y = cl.y; cam.targetX = cl.x; cam.targetY = cl.y;
           return;
         }
+      }
+
+      if (flow === "map_editor" && e.pointerType === "mouse" && px >= 0 && py >= 0 && px <= rect.width && py <= rect.height) {
+        hoverTile = pickTileIncludeVoid(px, py);
+        return;
       }
 
       if (flow === "player" && uiMode === "facing" && e.pointerType === "mouse" && !isDraggingCam) {
@@ -13001,13 +16619,13 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
 
       const wasDrag = isDraggingCam;
-      const wasPaint = paintDragVal !== null;
+      const wasPaint = paintDragVal !== null || mapPaintActive;
       const wasPinch = pinchSuppressedTap;
-      primaryPointerId = null; isDraggingCam = false; paintDragVal = null;
+      primaryPointerId = null; isDraggingCam = false; paintDragVal = null; mapPaintActive = false; mapPaintLastKey = "";
       if (activePointers.size === 0) pinchSuppressedTap = false;
       updateCanvasCursor();
 
-      if (canceled || wasDrag || wasPaint || wasPinch) return;
+      if (canceled || wasDrag || wasPaint || wasPinch || flow === "map_editor") return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
 
       const rect = canvas.getBoundingClientRect();
@@ -13229,12 +16847,24 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     const PAN_CODES = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
     window.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+      if (studio && studio.isAnyModalOpen()) return;
       if (ui.isDetailModalOpen()) {
         if (e.code === "KeyI") { e.preventDefault(); ui.closeDetailModal(); }
         return;
       }
       if (PAN_CODES.has(e.code) && flow !== "dialogue") {
         e.preventDefault(); heldPanKeys.add(e.code); return;
+      }
+      if (flow === "map_editor" && studio) {
+        if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") {
+          e.preventDefault(); studio.undoMapEdit(); return;
+        }
+        if (e.code === "Escape") {
+          e.preventDefault(); exitMapEditorMode(false); return;
+        }
       }
       if (flow === "dialogue") {
         if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); advanceDialogue(); }
@@ -13284,11 +16914,18 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     window.addEventListener("blur", () => {
       heldPanKeys.clear();
       activePointers.clear();
-      primaryPointerId = null; isDraggingCam = false; isPinching = false; pinchSuppressedTap = false; paintDragVal = null;
+      primaryPointerId = null; isDraggingCam = false; isPinching = false; pinchSuppressedTap = false; paintDragVal = null; mapPaintActive = false;
       miniDragging = false; miniPointerId = null;
     });
 
-    document.addEventListener("visibilitychange", () => sfx.setHidden(document.hidden || pausedByVisibility));
+    // Synchronous localStorage safety auto-save on tab refresh / close so progress is NEVER wiped!
+    window.addEventListener("pagehide", () => { studio?.triggerAutoSave("pagehide", true); });
+    window.addEventListener("beforeunload", () => { studio?.triggerAutoSave("beforeunload", true); });
+
+    document.addEventListener("visibilitychange", () => {
+      sfx.setHidden(document.hidden || pausedByVisibility);
+      if (document.hidden) studio?.triggerAutoSave("hidden", true);
+    });
     window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (ev) => { reducedMotion = ev.matches; });
 
     if ("contentVisibility" in document.documentElement.style) {
@@ -13323,6 +16960,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       isoToScreen,
       focusCameraOnTile,
       setZoom,
+      cloud,
+      studio,
       getPropOcclusionCount: () => {
         let n = 0;
         for (const a of propAlphaMap.values()) if (a < 0.7) n++;
@@ -13342,6 +16981,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     syncMinimapDrawer();
     focusCameraOnTile(35.5, 58, true);
     startDialogue(DIALOGUES.opening, () => enterDeployPhase());
+    studio?.refreshResumeButtons();
+    if (cloud) {
+      cloud.init().then(() => {
+        studio?.refreshResumeButtons();
+      }).catch(() => {});
+    }
     startLoop();
   })();
 }
