@@ -371,9 +371,9 @@
     }
 
     .hex-petal-wide {
-      width: 92px;
+      width: 104px;
       height: 48px;
-      padding: 2px 11px;
+      padding: 2px 12px;
     }
 
     @media (max-width: 520px), (max-height: 500px) {
@@ -387,9 +387,9 @@
         padding: 2px 8px;
       }
       .hex-petal-wide {
-        width: 82px;
+        width: 92px;
         height: 42px;
-        padding: 2px 9px;
+        padding: 2px 10px;
       }
       .hex-center-hub {
         width: 42px;
@@ -644,6 +644,28 @@
       filter: brightness(1.05) saturate(1.06);
       transform: scale(1);
       transition: filter 200ms ease, transform 200ms var(--ease-out-expo);
+    }
+
+    .skill-icon-img {
+      width: 16px;
+      min-width: 16px;
+      max-width: none;
+      height: 16px;
+      display: block;
+      border-radius: 3px;
+      object-fit: cover;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+    }
+    .status-icon-img {
+      width: 13px;
+      min-width: 13px;
+      max-width: none;
+      height: 13px;
+      display: block;
+      border-radius: 2px;
+      object-fit: cover;
+      flex-shrink: 0;
     }
 
     @keyframes chevron-bob {
@@ -917,6 +939,7 @@
             <span id="fc-target-armor" class="hidden px-1 py-0.5 text-[9px] font-bold bg-slate-800/90 border border-slate-600/70 text-slate-300 leading-none shrink-0">중갑</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5">
+            <img id="fc-skill-icon" src="" alt="" fetchpriority="low" decoding="async" class="hidden w-5 h-5 rounded-[3px] object-cover border border-[#f2c94c]/45 shrink-0" />
             <span id="fc-skill-name" class="text-[11px] font-semibold text-[#f2c94c] truncate">-</span>
             <span id="fc-affinity-badge" class="hidden px-1 py-0.5 text-[9px] font-extrabold border leading-none shrink-0">참격</span>
           </div>
@@ -988,7 +1011,7 @@
     <!-- 16:9 ULTIMATE CUT-IN OVERLAY -->
     <div id="cutin-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-[#04070d]/80 overflow-hidden pointer-events-none">
       <div id="cutin-banner" class="cutin-banner w-[112%] h-[44%] sm:h-[54%] relative border-y-2 border-[#f2c94c] bg-[#0a0f18] overflow-hidden shadow-2xl">
-        <img id="cutin-img" src="" alt="" class="cutin-inner absolute inset-0 w-full h-full object-cover object-center opacity-95" />
+        <img id="cutin-img" src="" alt="" fetchpriority="low" decoding="async" class="cutin-inner absolute inset-0 w-full h-full object-cover object-center opacity-95" />
         <div class="cutin-inner absolute inset-0" style="background: linear-gradient(90deg, rgba(6,9,15,0.92) 0%, rgba(6,9,15,0.22) 52%, rgba(6,9,15,0.72) 100%);"></div>
         <div class="cutin-inner absolute left-8 sm:left-16 bottom-5 sm:bottom-9 space-y-1 pr-8">
           <div id="cutin-speaker" class="text-xs sm:text-sm font-bold text-[#f2c94c]">한설</div>
@@ -999,8 +1022,9 @@
     </div>
 
     <!-- DRAMATIC STORY DIALOGUE OVERLAY -->
-    <div id="dialogue-overlay" class="dialogue-enter dialogue-hidden fixed inset-0 flex flex-col justify-end pointer-events-none cursor-pointer" style="z-index: 45; background: linear-gradient(180deg, rgba(5,8,14,0.12) 0%, rgba(5,8,14,0.62) 65%, rgba(5,8,14,0.94) 100%); padding-bottom: var(--safe-bottom);">
-      <div class="max-w-3xl w-full mx-auto px-3 sm:px-8">
+    <div id="dialogue-overlay" class="dialogue-enter dialogue-hidden fixed inset-0 flex flex-col justify-end pointer-events-none cursor-pointer" style="z-index: 45; background: linear-gradient(180deg, rgba(5,8,14,0.22) 0%, rgba(5,8,14,0.68) 65%, rgba(5,8,14,0.96) 100%); padding-bottom: var(--safe-bottom);">
+      <img id="dlg-backdrop" src="./assets/webp/terrain/bg_title_fortress.webp" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center opacity-40 pointer-events-none" style="z-index: 0; mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.55) 68%, rgba(0,0,0,0.18) 100%); -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.55) 68%, rgba(0,0,0,0.18) 100%);" />
+      <div class="relative z-10 max-w-3xl w-full mx-auto px-3 sm:px-8">
         <div class="flex items-end justify-between px-2 sm:px-4 -mb-4 sm:-mb-5 pointer-events-none">
           <img id="dlg-portrait-left" src="" alt="" class="w-24 sm:w-40 h-auto max-h-[155px] sm:max-h-[240px] object-contain object-bottom tac-chamfer shadow-2xl border border-[#f2c94c]/35 bg-[#0e1522] portrait-inactive" />
           <img id="dlg-portrait-right" src="" alt="" class="w-24 sm:w-40 h-auto max-h-[155px] sm:max-h-[240px] object-contain object-bottom tac-chamfer shadow-2xl border border-[#f2c94c]/35 bg-[#0e1522] portrait-inactive" />
@@ -1017,8 +1041,9 @@
     </div>
 
     <!-- VICTORY / DEFEAT RESULT MODAL -->
-    <div id="result-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#04070d]/85 p-4">
-      <div class="tac-solid tac-chamfer-lg p-6 w-full max-w-sm max-h-[88dvh] overflow-y-auto modal-scroll space-y-4 text-center border-t-2 border-t-[#f2c94c]">
+    <div id="result-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#04070d]/88 p-4 overflow-hidden">
+      <img id="result-backdrop" src="" alt="" fetchpriority="low" decoding="async" class="hidden absolute inset-0 w-full h-full object-cover object-center opacity-35 pointer-events-none" />
+      <div class="relative z-10 tac-solid tac-chamfer-lg p-6 w-full max-w-sm max-h-[88dvh] overflow-y-auto modal-scroll space-y-4 text-center border-t-2 border-t-[#f2c94c]">
         <h2 id="result-title" class="text-2xl font-black text-[#f2c94c]">흑성 함락</h2>
         <dl class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/70 text-xs">
           <div class="bg-[#0b111d] border border-slate-800 p-2.5 tac-chamfer">
@@ -3241,6 +3266,174 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
     })();
 
+    // ---- External 50-Asset Pack Registry (Cut-ins 5 · Props 15 · Icons 20 · Terrain/Backdrops 10) ----
+    const PACK_BASE = "./assets/webp";
+    const PACK_CUTINS = {
+      shield: `${PACK_BASE}/cutins/cutin_shield_citadel.webp`,
+      lancer: `${PACK_BASE}/cutins/cutin_lancer_dragon.webp`,
+      ally:   `${PACK_BASE}/cutins/cutin_ally_moon.webp`,
+      archer: `${PACK_BASE}/cutins/cutin_archer_starlight.webp`,
+      boss:   `${PACK_BASE}/cutins/cutin_boss_overlord.webp`,
+    };
+    const PACK_SKILL_ICONS = {
+      ilseom:          `${PACK_BASE}/icons/icon_skill_ilseom.webp`,
+      gale:            `${PACK_BASE}/icons/icon_skill_gale.webp`,
+      wave:            `${PACK_BASE}/icons/icon_skill_wave.webp`,
+      pacheon:         `${PACK_BASE}/icons/icon_skill_pacheon.webp`,
+      shield_bash:     `${PACK_BASE}/icons/icon_skill_shield_bash.webp`,
+      iron_phalanx:    `${PACK_BASE}/icons/icon_skill_iron_phalanx.webp`,
+      taunt_roar:      `${PACK_BASE}/icons/icon_skill_taunt_roar.webp`,
+      citadel_aegis:   `${PACK_BASE}/icons/icon_skill_citadel_aegis.webp`,
+      long_thrust:     `${PACK_BASE}/icons/icon_skill_long_thrust.webp`,
+      pierce_line:     `${PACK_BASE}/icons/icon_skill_pierce_line.webp`,
+      dragon_lance:    `${PACK_BASE}/icons/icon_skill_dragon_lance.webp`,
+      ice_bolt:        `${PACK_BASE}/icons/icon_skill_ice_bolt.webp`,
+      frost_storm:     `${PACK_BASE}/icons/icon_skill_frost_storm.webp`,
+      azure_heal:      `${PACK_BASE}/icons/icon_skill_azure_heal.webp`,
+      moon_meteor:     `${PACK_BASE}/icons/icon_skill_moon_meteor.webp`,
+      arrow_rain:      `${PACK_BASE}/icons/icon_skill_arrow_rain.webp`,
+      starlight_snipe: `${PACK_BASE}/icons/icon_skill_starlight_snipe.webp`,
+    };
+    const PACK_STATUS_ICONS = {
+      armorBreak: `${PACK_BASE}/icons/icon_status_armor_break.webp`,
+      weaken:     `${PACK_BASE}/icons/icon_status_weaken.webp`,
+      guard:      `${PACK_BASE}/icons/icon_status_guard.webp`,
+    };
+    const PACK_BACKDROPS = {
+      fortress: `${PACK_BASE}/terrain/bg_title_fortress.webp`,
+      throne:   `${PACK_BASE}/terrain/bg_boss_throne.webp`,
+    };
+
+    const PACK_PROP_KEYS = [
+      "pillar_stone", "pillar_broken", "brazier_lit", "brazier_blue",
+      "banner_blackstar", "banner_ally", "barricade_wood", "gate_iron",
+      "statue_knight", "supply_crates", "weapon_rack", "watchtower_mini",
+      "obsidian_core", "sandbag_wall", "camp_tent",
+    ];
+    const PACK_PROP_IMGS = {};
+    for (const key of PACK_PROP_KEYS) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = `${PACK_BASE}/props/prop_${key}.webp`;
+      PACK_PROP_IMGS[key] = img;
+    }
+
+    // Pre-bake 8 isometric diamond floor tile textures into 132x66 canvases per elevation for 60fps rendering
+    const PACK_TILE_DEFS = {
+      stone_dark:      { src: `${PACK_BASE}/terrain/tile_stone_dark.webp`,      sx: 16, sy: 14, sw: 480, sh: 268 },
+      stone_cracked:   { src: `${PACK_BASE}/terrain/tile_stone_cracked.webp`,   sx: 16, sy: 14, sw: 480, sh: 274 },
+      stone_gold_inlay:{ src: `${PACK_BASE}/terrain/tile_stone_gold_inlay.webp`,sx: 16, sy: 14, sw: 480, sh: 282 },
+      moss_cobble:     { src: `${PACK_BASE}/terrain/tile_moss_cobble.webp`,     sx: 16, sy: 14, sw: 480, sh: 264 },
+      stairs_stone:    { src: `${PACK_BASE}/terrain/tile_stairs_stone.webp`,    sx: 48, sy: 42, sw: 416, sh: 344 },
+      grass_highland:  { src: `${PACK_BASE}/terrain/tile_grass_highland.webp`,  sx: 16, sy: 14, sw: 480, sh: 264 },
+      ember_crack:     { src: `${PACK_BASE}/terrain/tile_ember_crack.webp`,     sx: 16, sy: 14, sw: 480, sh: 280 },
+      deploy_sigil:    { src: `${PACK_BASE}/terrain/tile_deploy_sigil.webp`,    sx: 16, sy: 14, sw: 480, sh: 274 },
+    };
+    const BAKED_TILE_TEX = {};
+    (function initPackTileTextures() {
+      const elevShade = {
+        0: "rgba(6, 10, 18, 0.28)",
+        1: "rgba(8, 13, 22, 0.14)",
+        2: null,
+        3: "rgba(242, 201, 76, 0.08)",
+      };
+      for (const [key, def] of Object.entries(PACK_TILE_DEFS)) {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          const perElev = {};
+          for (const e of [0, 1, 2, 3]) {
+            const c = document.createElement("canvas");
+            c.width = 132; c.height = 66;
+            const g = c.getContext("2d");
+            g.beginPath();
+            g.moveTo(66, 0); g.lineTo(132, 33); g.lineTo(66, 66); g.lineTo(0, 33);
+            g.closePath();
+            g.clip();
+            g.drawImage(img, def.sx, def.sy, def.sw, def.sh, 0, 0, 132, 66);
+            const shade = key === "grass_highland" ? "rgba(6, 10, 16, 0.18)"
+              : (key === "ember_crack" || key === "deploy_sigil") ? null
+              : elevShade[e];
+            if (shade) {
+              g.fillStyle = shade;
+              g.fillRect(0, 0, 132, 66);
+            }
+            perElev[e] = c;
+          }
+          BAKED_TILE_TEX[key] = perElev;
+        };
+        img.src = def.src;
+      }
+    })();
+
+    function pickTerrainTileKey(gx, gy) {
+      const elev = ELEV[gy][gx];
+      // Boss sanctum ember accent tiles & grand stairs
+      if ((gy === 0 && (gx === 13 || gx === 18)) || (gy === 1 && (gx === 12 || gx === 19)) || (gy === 5 && (gx === 13 || gx === 18))) {
+        return "ember_crack";
+      }
+      if ((gy === 20 && gx >= 13 && gx <= 18) || (gy === 12 && gx >= 13 && gx <= 18) || (gy === 5 && gx >= 14 && gx <= 17) ||
+          (gx === 23 && gy >= 13 && gy <= 16) || (gy === 13 && gx >= 3 && gx <= 5)) {
+        return "stairs_stone";
+      }
+      if (elev === 3 || (elev === 2 && gx >= 14 && gx <= 17 && gy >= 6 && gy <= 11)) {
+        return "stone_gold_inlay";
+      }
+      if (elev === 0) {
+        if ((gy >= 21 && (gx <= 11 || gx >= 20 || gy >= 26)) || ((gx <= 1 || gx >= 30) && gy >= 14)) {
+          return "grass_highland";
+        }
+        return "moss_cobble";
+      }
+      if (elev === 1 && (gx <= 4 || gx >= 27 || gy >= 19)) {
+        return "moss_cobble";
+      }
+      if (((gx * 17 + gy * 31) % 5) === 0) {
+        return "stone_cracked";
+      }
+      return "stone_dark";
+    }
+
+    // Perimeter & landmark isometric battlefield props (placed off walkable interior tiles so combat paths stay 100% clear)
+    const BATTLEFIELD_DECOR = [
+      // North Citadel Rim (behind Boss Barkas sanctum)
+      { key: "gate_iron",        gx: 15.5, gy: -1.45, elev: 3, scale: 3.15, yOff: 0.35, shadow: false },
+      { key: "obsidian_core",    gx: 15.5, gy: -0.35, elev: 3, scale: 1.42, yOff: 0.25, glow: "rgba(244, 63, 94, 0.34)" },
+      { key: "banner_blackstar", gx: 12.6, gy: -0.60, elev: 3, scale: 1.55, yOff: 0.22 },
+      { key: "banner_blackstar", gx: 18.4, gy: -0.60, elev: 3, scale: 1.55, yOff: 0.22 },
+      { key: "statue_knight",    gx: 10.1, gy: -0.60, elev: 2, scale: 1.65, yOff: 0.28 },
+      { key: "statue_knight",    gx: 20.9, gy: -0.60, elev: 2, scale: 1.65, yOff: 0.28 },
+      { key: "sandbag_wall",     gx: 4.2,  gy: -0.65, elev: 1, scale: 1.75, yOff: 0.30, shadow: false },
+      { key: "sandbag_wall",     gx: 8.1,  gy: -0.65, elev: 2, scale: 1.75, yOff: 0.30, shadow: false },
+      { key: "sandbag_wall",     gx: 22.9, gy: -0.65, elev: 2, scale: 1.75, yOff: 0.30, shadow: false },
+      { key: "sandbag_wall",     gx: 26.8, gy: -0.65, elev: 1, scale: 1.75, yOff: 0.30, shadow: false },
+      { key: "banner_blackstar", gx: 6.1,  gy: -0.60, elev: 1, scale: 1.45, yOff: 0.22 },
+      { key: "banner_blackstar", gx: 24.9, gy: -0.60, elev: 1, scale: 1.45, yOff: 0.22 },
+
+      // West Canyon & East Watchtower Outer Rims
+      { key: "watchtower_mini",  gx: 31.6, gy: 14.5,  elev: 0, scale: 2.35, yOff: 0.32 },
+      { key: "watchtower_mini",  gx: -0.7, gy: 12.4,  elev: 0, scale: 2.25, yOff: 0.32 },
+      { key: "barricade_wood",   gx: 0.4,  gy: 19.6,  elev: 0, scale: 1.38, yOff: 0.24 },
+      { key: "barricade_wood",   gx: 30.8, gy: 19.6,  elev: 0, scale: 1.38, yOff: 0.24 },
+      { key: "supply_crates",    gx: 30.2, gy: 20.6,  elev: 0, scale: 1.22, yOff: 0.24 },
+
+      // South Allied Staging Camp (visible right behind south deployment zone)
+      { key: "camp_tent",        gx: 15.5, gy: 32.35, elev: 0, scale: 1.92, yOff: 0.32 },
+      { key: "banner_ally",      gx: 11.7, gy: 31.55, elev: 0, scale: 1.55, yOff: 0.22 },
+      { key: "banner_ally",      gx: 19.3, gy: 31.55, elev: 0, scale: 1.55, yOff: 0.22 },
+      { key: "brazier_blue",     gx: 13.1, gy: 31.45, elev: 0, scale: 1.18, yOff: 0.22, glow: "rgba(56, 189, 248, 0.36)" },
+      { key: "brazier_blue",     gx: 17.9, gy: 31.45, elev: 0, scale: 1.18, yOff: 0.22, glow: "rgba(56, 189, 248, 0.36)" },
+      { key: "supply_crates",    gx: 10.1, gy: 31.85, elev: 0, scale: 1.25, yOff: 0.24 },
+      { key: "weapon_rack",      gx: 20.9, gy: 31.85, elev: 0, scale: 1.28, yOff: 0.24 },
+    ];
+
+    function getSkillIconHtml(skill, fallbackSvg) {
+      if (skill && PACK_SKILL_ICONS[skill.id]) {
+        return `<img class="skill-icon-img" src="${PACK_SKILL_ICONS[skill.id]}" alt="" fetchpriority="low" decoding="async" />`;
+      }
+      return fallbackSvg;
+    }
+
     const tintCanvas = document.createElement("canvas");
     const tintCtx = tintCanvas.getContext("2d");
 
@@ -3354,6 +3547,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const forecastCard = document.getElementById("forecast-card");
     const fcTargetName = document.getElementById("fc-target-name");
     const fcTargetArmor = document.getElementById("fc-target-armor");
+    const fcSkillIcon = document.getElementById("fc-skill-icon");
     const fcSkillName = document.getElementById("fc-skill-name");
     const fcAffinityBadge = document.getElementById("fc-affinity-badge");
     const fcKillBadge = document.getElementById("fc-kill-badge");
@@ -3379,12 +3573,14 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const cutinSkill = document.getElementById("cutin-skill");
     const cutinLine = document.getElementById("cutin-line");
     const dialogueOverlay = document.getElementById("dialogue-overlay");
+    const dlgBackdrop = document.getElementById("dlg-backdrop");
     const dlgLeft = document.getElementById("dlg-portrait-left");
     const dlgRight = document.getElementById("dlg-portrait-right");
     const dlgSpeaker = document.getElementById("dlg-speaker");
     const dlgText = document.getElementById("dlg-text");
     const btnDlgSkip = document.getElementById("btn-dlg-skip");
     const resultModal = document.getElementById("result-modal");
+    const resultBackdrop = document.getElementById("result-backdrop");
     const resultTitle = document.getElementById("result-title");
     const statTurns = document.getElementById("stat-turns");
     const statMaxDmg = document.getElementById("stat-maxdmg");
@@ -3876,6 +4072,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       clearHexTimers(); hexMenu.open = false; hexMenu.pinned = false; hexMenu.ring = "root";
       inspectedUnitId = null; hideMetricTip(true);
       deployTray.classList.add("hidden");
+      if (dlgBackdrop) {
+        const useThrone = script === DIALOGUES.bossPhase2 || script === DIALOGUES.victory;
+        dlgBackdrop.src = useThrone ? PACK_BACKDROPS.throne : PACK_BACKDROPS.fortress;
+        dlgBackdrop.classList.remove("hidden");
+      }
       dialogueOverlay.classList.remove("dialogue-hidden", "pointer-events-none");
       dialogueOverlay.classList.add("pointer-events-auto");
       renderDialogueLine(); updateHUD();
@@ -4470,18 +4671,18 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     // ---- Bottom-Left Compact Active Actor Chip & On-Demand 1/5 Character Info Sheet ----
     function collectUnitStatusBadges(u) {
       const out = [];
-      if (u.placed && isPhalanxShielded(u, battle)) out.push({ t: "방진", c: "text-[#38bdf8] border-[#38bdf8]/50" });
+      if (u.placed && isPhalanxShielded(u, battle)) out.push({ t: "방진", c: "text-[#38bdf8] border-[#38bdf8]/50", icon: PACK_STATUS_ICONS.guard });
       if (u.regenTurns > 0) out.push({ t: `재생${u.regenTurns}`, c: "text-[#34d399] border-[#34d399]/60" });
       if (u.burnTurns > 0) out.push({ t: `화상${u.burnTurns}`, c: "text-[#fb923c] border-[#fb923c]/60" });
-      if (u.guardTurns > 0) out.push({ t: `철벽${u.guardTurns}`, c: "text-[#38bdf8] border-[#38bdf8]/50" });
+      if (u.guardTurns > 0) out.push({ t: `철벽${u.guardTurns}`, c: "text-[#38bdf8] border-[#38bdf8]/50", icon: PACK_STATUS_ICONS.guard });
       if (u.atkBuffTurns > 0) out.push({ t: `강화${u.atkBuffTurns}`, c: "text-[#34d399] border-[#34d399]/50" });
       if (u.fervorTurns > 0) out.push({ t: `고양${u.fervorTurns}`, c: "text-[#fde047] border-[#fde047]/60" });
       if (u.calmTurns > 0) out.push({ t: `냉정${u.calmTurns}`, c: "text-[#7dd3fc] border-[#7dd3fc]/60" });
       if (u.gloomTurns > 0) out.push({ t: `우울${u.gloomTurns}`, c: "text-[#c084fc] border-[#c084fc]/60" });
       if (u.fearTurns > 0) out.push({ t: `공포${u.fearTurns}`, c: "text-[#fb7185] border-[#fb7185]/70" });
       if (u.illusionTurns > 0) out.push({ t: `환각${u.illusionTurns}`, c: "text-[#e879f9] border-[#e879f9]/60" });
-      if (u.armorBreakTurns > 0) out.push({ t: `파갑${u.armorBreakTurns}`, c: "text-[#fbbf24] border-[#fbbf24]/50" });
-      if (u.weakenTurns > 0) out.push({ t: `위축${u.weakenTurns}`, c: "text-[#fb7185] border-[#fb7185]/50" });
+      if (u.armorBreakTurns > 0) out.push({ t: `파갑${u.armorBreakTurns}`, c: "text-[#fbbf24] border-[#fbbf24]/50", icon: PACK_STATUS_ICONS.armorBreak });
+      if (u.weakenTurns > 0) out.push({ t: `위축${u.weakenTurns}`, c: "text-[#fb7185] border-[#fb7185]/50", icon: PACK_STATUS_ICONS.weaken });
       if (u.slowTurns > 0) out.push({ t: `둔화${u.slowTurns}`, c: "text-[#67e8f9] border-[#67e8f9]/50" });
       if (u.brokenTurns > 0) out.push({ t: "경직", c: "text-[#38bdf8] border-[#38bdf8]/80" });
       return out;
@@ -4548,7 +4749,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }).join("");
 
       const badges = collectUnitStatusBadges(u);
-      sheetStatuses.innerHTML = badges.slice(0, 4).map((b) => `<span class="px-1 py-0.5 text-[10px] font-bold border bg-black/70 leading-none ${b.c}">${b.t}</span>`).join("");
+      sheetStatuses.innerHTML = badges.slice(0, 4).map((b) => {
+        const iconHtml = b.icon ? `<img class="status-icon-img" src="${b.icon}" alt="" fetchpriority="low" decoding="async" />` : "";
+        return `<span class="inline-flex items-center gap-1 px-1 py-0.5 text-[10px] font-bold border bg-black/70 leading-none ${b.c}">${iconHtml}<span>${b.t}</span></span>`;
+      }).join("");
 
       // Right 1/8 Portrait Illustration
       sheetPortrait.src = ASSETS.portraits[u.portraitKey] || "";
@@ -4736,12 +4940,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         const slots = [
           {
             id: "hex-btn-attack", angle: -90, label: "공격", sub: basic ? `${basic.apCost}AP` : "",
-            accent: "#f43f5e", icon: getRootPetalIconSvg("attack"), disabled: !canBasic,
+            accent: "#f43f5e", icon: getSkillIconHtml(basic, getRootPetalIconSvg("attack")), disabled: !canBasic,
             onClick: () => { if (canBasic) { sfx.playTick(720, 0.04, 0.05); haptic(10); enterActionTargeting(basic); } },
           },
           {
             id: "hex-btn-skills", angle: -30, label: ultReady ? "★기술" : "기술", sub: ultReady ? "초필살!" : `${u.sp}%`,
-            accent: ultReady ? "#f2c94c" : "#38bdf8", icon: getRootPetalIconSvg("skills"), disabled: false, glow: ultReady,
+            accent: ultReady ? "#f2c94c" : "#38bdf8", icon: getSkillIconHtml(ultReady ? ult : null, getRootPetalIconSvg("skills")), disabled: false, glow: ultReady,
             onClick: () => { sfx.playTick(680, 0.04, 0.05); haptic(8); switchHexRing("skills"); },
           },
           {
@@ -4821,7 +5025,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
               label: shortLabel,
               sub: subText,
               accent: sk.isUltimate ? "#f2c94c" : aff.color,
-              icon: getSkillShapeSvg(sk),
+              icon: getSkillIconHtml(sk, getSkillShapeSvg(sk)),
               disabled: !usable,
               isUlt: Boolean(sk.isUltimate),
               ultFillPct: sk.isUltimate ? Math.min(100, u.sp) : 0,
@@ -4882,7 +5086,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           btn.innerHTML = `
             ${fillBar}
             <span class="relative flex items-center gap-1 text-[11px] font-extrabold leading-none whitespace-nowrap" style="color:${entry.isUlt ? "#fde047" : "#f8fafc"}">
-              <span style="color:${entry.accent}">${entry.icon}</span>
+              <span class="shrink-0" style="color:${entry.accent}">${entry.icon}</span>
               <span>${entry.label}</span>
             </span>
             <span class="relative font-mono text-[9px] font-bold leading-none tabular-nums mt-0.5" style="color:${entry.isUlt ? "#fde047" : "#7dd3fc"}">${entry.sub}</span>
@@ -4991,6 +5195,15 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         btnFcConfirm.textContent = action.isUltimate ? "★ 발동" : (["heal", "buff", "aegis", "item"].includes(action.type) || action.createSmoke) ? "사용" : "공격";
       }
 
+      if (fcSkillIcon) {
+        const skIcon = PACK_SKILL_ICONS[action.id];
+        if (skIcon) {
+          fcSkillIcon.src = skIcon;
+          fcSkillIcon.classList.remove("hidden");
+        } else {
+          fcSkillIcon.classList.add("hidden");
+        }
+      }
       fcSkillName.textContent = action.name;
       const aff = AFFINITY_DEFS[action.affinity || "slash"];
       if (aff) {
@@ -5195,7 +5408,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         step(dt, t, task) {
           if (!shown) {
             shown = true; sfx.playUltimateDrop();
-            cutinImg.src = caster.id === "hero" ? ASSETS.cutins.hero : ASSETS.portraits[caster.portraitKey];
+            const fallbackPortrait = ASSETS.portraits[caster.portraitKey] || "";
+            const cutinSrc = caster.id === "hero" ? ASSETS.cutins.hero : (PACK_CUTINS[caster.id] || fallbackPortrait);
+            cutinImg.onerror = () => { cutinImg.onerror = null; if (fallbackPortrait) cutinImg.src = fallbackPortrait; };
+            cutinImg.src = cutinSrc;
             cutinSpeaker.textContent = caster.name; cutinSkill.textContent = `★ ${skill.name}`;
             cutinLine.textContent = `"${skill.cutinLine || ""}"`;
             cutinOverlay.classList.remove("hidden");
@@ -5598,6 +5814,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         if (battle.bossAwakened) {
           if (battle.telegraph) {
             const tele = battle.telegraph; battle.telegraph = null;
+            enqueueCutin(enemy, { name: "흑성 패왕파", cutinLine: "어리석은 자들아—흑성의 패왕파 앞에 무릎 꿇어라!" });
             let boomed = false;
             enqueue({
               dur: 0.54, elapsed: 0,
@@ -5749,6 +5966,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         flow = "result";
         resultTitle.textContent = outcome === "victory" ? "흑성 함락" : "작전 실패";
         resultTitle.style.color = outcome === "victory" ? "#f2c94c" : "#f43f5e";
+        if (resultBackdrop) {
+          resultBackdrop.src = outcome === "victory" ? PACK_BACKDROPS.throne : PACK_BACKDROPS.fortress;
+          resultBackdrop.classList.remove("hidden");
+        }
         statTurns.textContent = `${battle.turn}`;
         statMaxDmg.textContent = `${battle.stats.maxDamage}`;
         statSquads.textContent = `${battle.stats.squadsCleared} / 5`;
@@ -5806,10 +6027,13 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         ctx.closePath();
       };
 
+      const tileKey = pickTerrainTileKey(gx, gy);
+      const bakedTex = BAKED_TILE_TEX[tileKey] && BAKED_TILE_TEX[tileKey][elev];
+
       ctx.save();
       drawDiamond(); ctx.clip();
-      ctx.drawImage(TILE_TEX[elev], c.x - hw, c.y - hh, hw * 2, hh * 2);
-      if ((gx + gy) % 2 === 1) { ctx.fillStyle = "rgba(6,10,16,0.13)"; ctx.fill(); }
+      ctx.drawImage(bakedTex || TILE_TEX[elev], c.x - hw, c.y - hh, hw * 2, hh * 2);
+      if ((gx + gy) % 2 === 1) { ctx.fillStyle = "rgba(6,10,16,0.10)"; ctx.fill(); }
       ctx.restore();
 
       drawDiamond();
@@ -5839,10 +6063,18 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
       if (flow === "deploy") {
         if (battle.deployZone.has(key)) {
+          const sigilTex = BAKED_TILE_TEX.deploy_sigil && BAKED_TILE_TEX.deploy_sigil[elev];
+          if (sigilTex) {
+            ctx.save();
+            drawDiamond(); ctx.clip();
+            ctx.globalAlpha = 0.62;
+            ctx.drawImage(sigilTex, c.x - hw, c.y - hh, hw * 2, hh * 2);
+            ctx.restore();
+          }
           drawDiamond();
-          ctx.fillStyle = deployEditMode === "zone" ? "rgba(250, 204, 21, 0.24)" : "rgba(59, 130, 246, 0.24)";
+          ctx.fillStyle = deployEditMode === "zone" ? "rgba(250, 204, 21, 0.20)" : "rgba(59, 130, 246, 0.16)";
           ctx.fill();
-          ctx.strokeStyle = deployEditMode === "zone" ? "rgba(253, 224, 71, 0.75)" : "rgba(96, 165, 250, 0.65)";
+          ctx.strokeStyle = deployEditMode === "zone" ? "rgba(253, 224, 71, 0.78)" : "rgba(96, 165, 250, 0.70)";
           ctx.lineWidth = 1.2; ctx.stroke();
         } else if (deployEditMode === "zone" && !isValidCustomDeployPaintTile(gx, gy, battle) && !isPillarTile(gx, gy)) {
           drawDiamond();
@@ -5863,6 +6095,14 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
 
       if (battle.telegraph && battle.telegraph.tiles.some((t) => t.gx === gx && t.gy === gy)) {
+        const emberTex = BAKED_TILE_TEX.ember_crack && BAKED_TILE_TEX.ember_crack[elev];
+        if (emberTex) {
+          ctx.save();
+          drawDiamond(); ctx.clip();
+          ctx.globalAlpha = 0.78;
+          ctx.drawImage(emberTex, c.x - hw, c.y - hh, hw * 2, hh * 2);
+          ctx.restore();
+        }
         const pulse = reducedMotion ? 0.35 : 0.26 + Math.sin(animTime * 4.5) * 0.1;
         drawDiamond(); ctx.fillStyle = `rgba(220, 38, 38, ${pulse.toFixed(3)})`; ctx.fill();
         ctx.strokeStyle = "#f87171"; ctx.lineWidth = 1.8; ctx.stroke();
@@ -6016,7 +6256,51 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       ctx.restore();
     }
 
+    function drawPropSprite(item) {
+      const img = PACK_PROP_IMGS[item.key];
+      if (!img || !img.complete || img.naturalWidth === 0) return false;
+      const c = isoToScreen(item.gx, item.gy, item.elev);
+      const dh = BASE_TILE_W * (item.scale || 1.35) * cam.zoom;
+      const dw = dh * (img.naturalWidth / img.naturalHeight);
+      const anchorY = c.y + BASE_TILE_H * (item.yOff ?? 0.24) * cam.zoom;
+      if (c.x + dw / 2 < -80 || c.x - dw / 2 > view.w + 80 || anchorY < -80 || anchorY - dh > view.h + 80) return true;
+
+      ctx.save();
+      if (item.shadow !== false) {
+        ctx.fillStyle = "rgba(5, 8, 14, 0.44)";
+        ctx.beginPath();
+        ctx.ellipse(c.x, anchorY - 2 * cam.zoom, Math.min(dw * 0.42, BASE_TILE_W * 0.62 * cam.zoom), BASE_TILE_H * 0.32 * cam.zoom, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (item.glow) {
+        const fl = reducedMotion ? 1 : 0.88 + Math.sin(animTime * 7.5 + item.gx * 1.7 + item.gy) * 0.14;
+        const r = BASE_TILE_W * 0.95 * cam.zoom * fl;
+        const gyPos = anchorY - dh * 0.62;
+        const g = ctx.createRadialGradient(c.x, gyPos, 2, c.x, gyPos, r);
+        g.addColorStop(0, item.glow);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(c.x, gyPos, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.drawImage(img, c.x - dw / 2, anchorY - dh, dw, dh);
+      ctx.restore();
+      return true;
+    }
+
     function drawPillar(gx, gy) {
+      const isBroken = gx === 3 || gx === 9 || gx === 22 || gx === 28;
+      const key = isBroken ? "pillar_broken" : "pillar_stone";
+      const drawn = drawPropSprite({
+        key,
+        gx,
+        gy,
+        elev: ELEV[gy][gx],
+        scale: isBroken ? 1.30 : 1.56,
+        yOff: 0.34,
+        glow: (gx === 28 && gy === 12) ? "rgba(251, 146, 60, 0.30)" : null,
+      });
+      if (drawn) return;
+
       const c = isoToScreen(gx, gy, ELEV[gy][gx]);
       const hw = BASE_TILE_W * 0.34 * cam.zoom, hh = BASE_TILE_H * 0.34 * cam.zoom, h = BASE_TILE_W * 0.9 * cam.zoom;
       if (c.x + hw < -40 || c.x - hw > view.w + 40 || c.y + hh < -40 || c.y - h - hh > view.h + 40) return;
@@ -6029,6 +6313,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
 
     function drawGateAndBraziers() {
+      // Fallback procedural citadel gate only while external WebP prop pack is still loading
+      const gateImg = PACK_PROP_IMGS.gate_iron;
+      if (gateImg && gateImg.complete && gateImg.naturalWidth > 0) return;
       const gC = isoToScreen(15.5, -0.7, 3);
       const gw = BASE_TILE_W * 3.4 * cam.zoom, gh = BASE_TILE_W * 2.2 * cam.zoom;
       if (gC.x + gw > -60 && gC.x - gw < view.w + 60 && gC.y + 40 > -60 && gC.y - gh < view.h + 60) {
@@ -6043,29 +6330,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
           const bx = gC.x + i * (gw * 0.068);
           ctx.beginPath(); ctx.moveTo(bx, gC.y - gh * 0.65); ctx.lineTo(bx, gC.y + 8 * cam.zoom); ctx.stroke();
         }
-        const sway = reducedMotion ? 0 : Math.sin(animTime * 2.6) * 4 * cam.zoom;
-        for (const side of [-1, 1]) {
-          const bx = gC.x + side * (gw * 0.38), by = gC.y - gh * 0.85;
-          ctx.fillStyle = "#7f1d1d"; ctx.strokeStyle = "#c99b42"; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(bx - 10 * cam.zoom, by); ctx.lineTo(bx + 10 * cam.zoom, by);
-          ctx.lineTo(bx + 10 * cam.zoom + sway, by + 54 * cam.zoom); ctx.lineTo(bx + sway, by + 44 * cam.zoom);
-          ctx.lineTo(bx - 10 * cam.zoom + sway, by + 54 * cam.zoom); ctx.closePath(); ctx.fill(); ctx.stroke();
-        }
-        ctx.restore();
-      }
-      for (const b of BRAZIERS) {
-        const p = isoToScreen(b.gx, b.gy, ELEV[b.gy][b.gx]);
-        if (p.x < -80 || p.x > view.w + 80 || p.y < -80 || p.y > view.h + 80) continue;
-        const fl = reducedMotion ? 1 : 0.88 + Math.sin(animTime * 9 + b.gx) * 0.14;
-        ctx.save();
-        const r = BASE_TILE_W * 0.85 * cam.zoom * fl;
-        const g = ctx.createRadialGradient(p.x, p.y - 20 * cam.zoom, 2, p.x, p.y - 20 * cam.zoom, r);
-        g.addColorStop(0, "rgba(251,146,60,0.34)"); g.addColorStop(1, "rgba(251,146,60,0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y - 20 * cam.zoom, r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#2c3442"; ctx.fillRect(p.x - 6 * cam.zoom, p.y - 16 * cam.zoom, 12 * cam.zoom, 16 * cam.zoom);
-        ctx.fillStyle = "#fb923c";
-        ctx.beginPath(); ctx.moveTo(p.x - 6 * cam.zoom, p.y - 17 * cam.zoom);
-        ctx.quadraticCurveTo(p.x, p.y - 36 * cam.zoom * fl, p.x + 6 * cam.zoom, p.y - 17 * cam.zoom); ctx.fill();
         ctx.restore();
       }
     }
@@ -6518,6 +6782,18 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         : null;
 
       const entities = [];
+      for (const d of BATTLEFIELD_DECOR) {
+        const bias = d.gy < 0 ? -0.5 : (d.gy >= 31 ? 0.5 : 0);
+        entities.push({ depth: d.gx + d.gy + bias, kind: "prop", obj: d });
+      }
+      for (const b of BRAZIERS) {
+        if (isPillarTile(b.gx, b.gy)) continue;
+        entities.push({
+          depth: b.gx + b.gy - 0.02,
+          kind: "prop",
+          obj: { key: "brazier_lit", gx: b.gx, gy: b.gy, elev: ELEV[b.gy][b.gx], scale: 1.08, yOff: 0.20, glow: "rgba(251, 146, 60, 0.36)" },
+        });
+      }
       for (const p of PILLARS) entities.push({ depth: p.gx + p.gy, kind: "pillar", obj: p });
       for (const u of getLivingUnits(battle)) {
         const v = ensureUnitVis(u);
@@ -6526,6 +6802,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       entities.sort((a, b) => a.depth - b.depth);
       for (const e of entities) {
         if (e.kind === "pillar") drawPillar(e.obj.gx, e.obj.gy);
+        else if (e.kind === "prop") drawPropSprite(e.obj);
         else drawUnit(e.obj, swappableIds, interceptIds);
       }
 

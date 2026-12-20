@@ -371,9 +371,9 @@
     }
 
     .hex-petal-wide {
-      width: 92px;
+      width: 104px;
       height: 48px;
-      padding: 2px 11px;
+      padding: 2px 12px;
     }
 
     @media (max-width: 520px), (max-height: 500px) {
@@ -387,9 +387,9 @@
         padding: 2px 8px;
       }
       .hex-petal-wide {
-        width: 82px;
+        width: 92px;
         height: 42px;
-        padding: 2px 9px;
+        padding: 2px 10px;
       }
       .hex-center-hub {
         width: 42px;
@@ -644,6 +644,28 @@
       filter: brightness(1.05) saturate(1.06);
       transform: scale(1);
       transition: filter 200ms ease, transform 200ms var(--ease-out-expo);
+    }
+
+    .skill-icon-img {
+      width: 16px;
+      min-width: 16px;
+      max-width: none;
+      height: 16px;
+      display: block;
+      border-radius: 3px;
+      object-fit: cover;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+    }
+    .status-icon-img {
+      width: 13px;
+      min-width: 13px;
+      max-width: none;
+      height: 13px;
+      display: block;
+      border-radius: 2px;
+      object-fit: cover;
+      flex-shrink: 0;
     }
 
     @keyframes chevron-bob {
@@ -917,6 +939,7 @@
             <span id="fc-target-armor" class="hidden px-1 py-0.5 text-[9px] font-bold bg-slate-800/90 border border-slate-600/70 text-slate-300 leading-none shrink-0">중갑</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5">
+            <img id="fc-skill-icon" src="" alt="" fetchpriority="low" decoding="async" class="hidden w-5 h-5 rounded-[3px] object-cover border border-[#f2c94c]/45 shrink-0" />
             <span id="fc-skill-name" class="text-[11px] font-semibold text-[#f2c94c] truncate">-</span>
             <span id="fc-affinity-badge" class="hidden px-1 py-0.5 text-[9px] font-extrabold border leading-none shrink-0">참격</span>
           </div>
@@ -988,7 +1011,7 @@
     <!-- 16:9 ULTIMATE CUT-IN OVERLAY -->
     <div id="cutin-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-[#04070d]/80 overflow-hidden pointer-events-none">
       <div id="cutin-banner" class="cutin-banner w-[112%] h-[44%] sm:h-[54%] relative border-y-2 border-[#f2c94c] bg-[#0a0f18] overflow-hidden shadow-2xl">
-        <img id="cutin-img" src="" alt="" class="cutin-inner absolute inset-0 w-full h-full object-cover object-center opacity-95" />
+        <img id="cutin-img" src="" alt="" fetchpriority="low" decoding="async" class="cutin-inner absolute inset-0 w-full h-full object-cover object-center opacity-95" />
         <div class="cutin-inner absolute inset-0" style="background: linear-gradient(90deg, rgba(6,9,15,0.92) 0%, rgba(6,9,15,0.22) 52%, rgba(6,9,15,0.72) 100%);"></div>
         <div class="cutin-inner absolute left-8 sm:left-16 bottom-5 sm:bottom-9 space-y-1 pr-8">
           <div id="cutin-speaker" class="text-xs sm:text-sm font-bold text-[#f2c94c]">한설</div>
@@ -999,8 +1022,9 @@
     </div>
 
     <!-- DRAMATIC STORY DIALOGUE OVERLAY -->
-    <div id="dialogue-overlay" class="dialogue-enter dialogue-hidden fixed inset-0 flex flex-col justify-end pointer-events-none cursor-pointer" style="z-index: 45; background: linear-gradient(180deg, rgba(5,8,14,0.12) 0%, rgba(5,8,14,0.62) 65%, rgba(5,8,14,0.94) 100%); padding-bottom: var(--safe-bottom);">
-      <div class="max-w-3xl w-full mx-auto px-3 sm:px-8">
+    <div id="dialogue-overlay" class="dialogue-enter dialogue-hidden fixed inset-0 flex flex-col justify-end pointer-events-none cursor-pointer" style="z-index: 45; background: linear-gradient(180deg, rgba(5,8,14,0.22) 0%, rgba(5,8,14,0.68) 65%, rgba(5,8,14,0.96) 100%); padding-bottom: var(--safe-bottom);">
+      <img id="dlg-backdrop" src="./assets/webp/terrain/bg_title_fortress.webp" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover object-center opacity-40 pointer-events-none" style="z-index: 0; mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.55) 68%, rgba(0,0,0,0.18) 100%); -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.55) 68%, rgba(0,0,0,0.18) 100%);" />
+      <div class="relative z-10 max-w-3xl w-full mx-auto px-3 sm:px-8">
         <div class="flex items-end justify-between px-2 sm:px-4 -mb-4 sm:-mb-5 pointer-events-none">
           <img id="dlg-portrait-left" src="" alt="" class="w-24 sm:w-40 h-auto max-h-[155px] sm:max-h-[240px] object-contain object-bottom tac-chamfer shadow-2xl border border-[#f2c94c]/35 bg-[#0e1522] portrait-inactive" />
           <img id="dlg-portrait-right" src="" alt="" class="w-24 sm:w-40 h-auto max-h-[155px] sm:max-h-[240px] object-contain object-bottom tac-chamfer shadow-2xl border border-[#f2c94c]/35 bg-[#0e1522] portrait-inactive" />
@@ -1017,8 +1041,9 @@
     </div>
 
     <!-- VICTORY / DEFEAT RESULT MODAL -->
-    <div id="result-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#04070d]/85 p-4">
-      <div class="tac-solid tac-chamfer-lg p-6 w-full max-w-sm max-h-[88dvh] overflow-y-auto modal-scroll space-y-4 text-center border-t-2 border-t-[#f2c94c]">
+    <div id="result-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#04070d]/88 p-4 overflow-hidden">
+      <img id="result-backdrop" src="" alt="" fetchpriority="low" decoding="async" class="hidden absolute inset-0 w-full h-full object-cover object-center opacity-35 pointer-events-none" />
+      <div class="relative z-10 tac-solid tac-chamfer-lg p-6 w-full max-w-sm max-h-[88dvh] overflow-y-auto modal-scroll space-y-4 text-center border-t-2 border-t-[#f2c94c]">
         <h2 id="result-title" class="text-2xl font-black text-[#f2c94c]">흑성 함락</h2>
         <dl class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/70 text-xs">
           <div class="bg-[#0b111d] border border-slate-800 p-2.5 tac-chamfer">
